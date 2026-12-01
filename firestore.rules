@@ -54,7 +54,7 @@ service cloud.firestore {
           && request.resource.data.earned == resource.data.earned + getAfter(gachaPath(uid)).data.sp)
         || (isAdmin()
           && request.resource.data.sp is int && request.resource.data.sp >= 0
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sp','earned','exchanged','stats','results','attended','name','grade','tPre','tSuf','tAward']));
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sp','earned','exchanged','stats','results','attended','awards','name','grade','tPre','tSuf','tAward']));
 
       allow delete: if false;
 
