@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="SPL（SHUNAN POKER LEAGUE）会員ページ。SPL COINの残高・履歴の確認と、大会でのチップ交換に使う会員証。">
+<meta name="theme-color" content="#0d090a">
+<link rel="icon" href="logo.webp">
+<title>マイページ | SPL</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="spl-member.css">
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
+</head>
+<body>
+<p class="demo" id="demo-bar" hidden>デモモードで表示中：データはこの端末だけに保存されます（本番化は SETUP.md）</p>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./">
+      <img src="logo.webp" alt="" width="40" height="40">
+      <span><b>SPL</b><small>MEMBER PAGE</small></span>
+    </a>
+    <a class="btn line sm" href="./">トップへ</a>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <div class="spin" id="v-loading">読み込み中…</div>
+
+  <!-- ログイン / 新規登録 -->
+  <section id="v-auth" hidden>
+    <h1 class="hd"><small>JOIN</small>SPLアカウント</h1>
+    <p class="sub">登録するとSPL COIN（SP）がたまり、大会でチップに交換できます。<b>はじめに 50 SP</b> プレゼント。</p>
+    <div class="panel" style="margin-top:14px">
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" id="t-reg" aria-selected="true">新規登録</button>
+        <button type="button" role="tab" id="t-login" aria-selected="false">ログイン</button>
+      </div>
+      <form id="f-auth" novalidate>
+        <div id="reg-only">
+          <label for="a-name">ニックネーム <small>（大会の表示名・20文字まで）</small></label>
+          <input id="a-name" maxlength="20" autocomplete="nickname" placeholder="例：ゆうと">
+          <label for="a-grade">学年 <small>（任意）</small></label>
+          <select id="a-grade">
+            <option value="">選ばない</option><option>1年</option><option>2年</option><option>3年</option><option>4年</option><option>大学院</option><option>教職員</option><option>学外</option>
+          </select>
+        </div>
+        <label for="a-email">メールアドレス</label>
+        <input id="a-email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com">
+        <label for="a-pw">パスワード <small>（6文字以上）</small></label>
+        <input id="a-pw" type="password" autocomplete="new-password" minlength="6">
+        <div class="form-actions">
+          <button class="btn block" id="a-submit" type="submit">登録して 50 SP をもらう</button>
+          <button class="linkbtn" id="a-forgot" type="button" hidden>パスワードを忘れた</button>
+        </div>
+        <p class="msg" id="a-msg" role="alert" hidden></p>
+      </form>
+    </div>
+    <p class="note">SPはサークル内のイベントだけで使えるポイントです。お金で買うことも、お金や景品に換えることもできません。</p>
+  </section>
+
+  <!-- プロフィール未作成（登録の途中で止まった場合） -->
+  <section id="v-setup" hidden>
+    <h1 class="hd"><small>SETUP</small>プロフィール作成</h1>
+    <form class="panel" id="f-setup">
+      <label for="s-name">ニックネーム</label>
+      <input id="s-name" maxlength="20" required>
+      <label for="s-grade">学年 <small>（任意）</small></label>
+      <select id="s-grade"><option value="">選ばない</option><option>1年</option><option>2年</option><option>3年</option><option>4年</option><option>大学院</option><option>教職員</option><option>学外</option></select>
+      <div class="form-actions"><button class="btn block" type="submit">はじめる</button></div>
+      <p class="msg err" id="s-msg" hidden></p>
+    </form>
+  </section>
+
+  <!-- マイページ -->
+  <section id="v-me" hidden>
+    <div class="card" id="card">
+      <span class="sheen" aria-hidden="true"></span>
+      <div class="row1">
+        <div>
+          <p class="lbl" id="m-tier">SPL MEMBER</p>
+          <p class="name" id="m-name"></p>
+          <p class="grade" id="m-grade"></p>
+          <p class="titlebadge" id="m-title" hidden></p>
+        </div>
+        <img class="logo" src="logo.webp" alt="" width="46" height="46">
+      </div>
+      <div class="bal"><b id="m-sp">0</b><span>SP</span></div>
+      <p class="eq" id="m-eq"></p>
+      <div class="row2">
+        <div>
+          <p class="lbl">会員番号</p>
+          <p class="code" id="m-code"></p>
+          <div class="chipline"><span class="pill" id="m-earned"></span></div>
+        </div>
+        <button class="qr" id="m-qr" type="button" aria-label="QRコードを大きく表示"></button>
+      </div>
+    </div>
+    <p class="note center">大会の受付で、この画面（QRか会員番号）を運営に見せてください。</p>
+
+    <h2 class="hd"><small>RANK</small>ランク</h2>
+    <div class="panel">
+      <div class="rank">
+        <div class="gem" id="r-gem">♠</div>
+        <div class="grow">
+          <p class="t" id="r-name"></p>
+          <p class="sub" id="r-next"></p>
+          <div class="bar"><i id="r-bar" style="width:0"></i></div>
+        </div>
+      </div>
+      <div class="tierrow" id="r-row"></div>
+      <p class="note">ランクは「これまでにもらったSPの合計」で上がります。チップに交換しても下がりません。会員証の色もランクで変わります。</p>
+    </div>
+
+    <h2 class="hd"><small>TITLE</small>称号</h2>
+    <p class="sub" style="margin-bottom:10px">手に入れた称号をタップすると、会員証に表示されます。</p>
+    <div class="titles" id="titles"></div>
+
+    <h2 class="hd"><small>EXCHANGE</small>チップに交換</h2>
+    <div class="panel">
+      <ol class="steps">
+        <li>大会の受付でマイページを開く</li>
+        <li>運営に「◯SP 交換したい」と伝えてQRを見せる</li>
+        <li>運営がSPを引いて、そのぶんのチップをスタックに追加</li>
+      </ol>
+      <ul class="list" style="margin-top:14px">
+        <li><span>交換レート</span><b id="r-rate"></b></li>
+        <li><span>1大会で交換できる上限</span><b id="r-max"></b></li>
+      </ul>
+      <p class="note">チップはその大会の中だけで使う得点です。大会が終わるとリセットされます。</p>
+    </div>
+
+    <h2 class="hd"><small>EARN</small>SPのため方</h2>
+    <ul class="list" id="earn"></ul>
+
+    <h2 class="hd"><small>HISTORY</small>履歴</h2>
+    <ul class="list hist" id="hist"></ul>
+
+    <h2 class="hd"><small>SETTING</small>設定</h2>
+    <form class="panel" id="f-edit">
+      <label for="e-name">ニックネーム</label>
+      <input id="e-name" maxlength="20" required>
+      <label for="e-grade">学年</label>
+      <select id="e-grade"><option value="">選ばない</option><option>1年</option><option>2年</option><option>3年</option><option>4年</option><option>大学院</option><option>教職員</option><option>学外</option></select>
+      <div class="form-actions">
+        <button class="btn alt block" type="submit">保存する</button>
+      </div>
+      <p class="msg" id="e-msg" hidden></p>
+    </form>
+    <div class="form-actions">
+      <a class="btn line block" id="to-admin" href="admin.html" hidden>運営ページへ</a>
+      <button class="btn line block" id="logout" type="button">ログアウト</button>
+    </div>
+    <p class="note" id="m-email"></p>
+  </section>
+</main>
+
+<script type="module">
+import { api, isDemo, errText, tierOf, titlesOf } from "./spl-core.js";
+import { GRANT_PRESETS, CHIPS_PER_SP, MAX_SP_PER_EVENT, TIERS } from "./spl-config.js";
+
+const $ = id => document.getElementById(id);
+const fmt = n => Number(n || 0).toLocaleString("ja-JP");
+const views = ["v-loading", "v-auth", "v-setup", "v-me"];
+const show = v => views.forEach(x => ($(x).hidden = x !== v));
+const say = (el, text, ok) => { el.textContent = text; el.className = "msg " + (ok ? "ok" : "err"); el.hidden = !text; };
+
+$("demo-bar").hidden = !isDemo;
+$("r-rate").textContent = `1 SP → ${fmt(CHIPS_PER_SP)} チップ`;
+$("r-max").textContent = `${fmt(MAX_SP_PER_EVENT)} SP（${fmt(MAX_SP_PER_EVENT * CHIPS_PER_SP)} チップ）`;
+for (const p of GRANT_PRESETS) {
+  const li = document.createElement("li");
+  const a = document.createElement("span"); a.textContent = p.label;
+  const b = document.createElement("b"); b.className = "plus"; b.textContent = `+${fmt(p.sp)} SP`;
+  li.append(a, b); $("earn").append(li);
+}
+
+/* ---- ログイン / 登録 ---- */
+let mode = "reg";
+function setMode(m) {
+  mode = m;
+  $("t-reg").setAttribute("aria-selected", m === "reg");
+  $("t-login").setAttribute("aria-selected", m === "login");
+  $("reg-only").hidden = m !== "reg";
+  $("a-forgot").hidden = m !== "login";
+  $("a-pw").autocomplete = m === "reg" ? "new-password" : "current-password";
+  $("a-submit").textContent = m === "reg" ? "登録して 50 SP をもらう" : "ログイン";
+  say($("a-msg"), "");
+}
+$("t-reg").onclick = () => setMode("reg");
+$("t-login").onclick = () => setMode("login");
+
+$("f-auth").onsubmit = async e => {
+  e.preventDefault();
+  const email = $("a-email").value, pw = $("a-pw").value, name = $("a-name").value.trim();
+  if (mode === "reg" && !name) return say($("a-msg"), "ニックネームを入れてください。");
+  $("a-submit").disabled = true;
+  try {
+    if (mode === "reg") await api.register(email, pw, name, $("a-grade").value);
+    else await api.login(email, pw);
+  } catch (err) { say($("a-msg"), errText(err)); }
+  $("a-submit").disabled = false;
+};
+$("a-forgot").onclick = async () => {
+  const email = $("a-email").value.trim();
+  if (!email) return say($("a-msg"), "メールアドレスを入れてから押してください。");
+  try { await api.resetPassword(email); say($("a-msg"), isDemo ? "デモモードではメールは送られません。" : "再設定用のメールを送りました。", true); }
+  catch (err) { say($("a-msg"), errText(err)); }
+};
+
+$("f-setup").onsubmit = async e => {
+  e.preventDefault();
+  try { await api.createProfile(me.uid, $("s-name").value, $("s-grade").value); }
+  catch (err) { say($("s-msg"), errText(err)); }
+};
+
+/* ---- マイページ ---- */
+let me = null, stopP = null, stopH = null, qrFor = null;
+
+function drawQR(uid) {
+  const box = $("m-qr");
+  if (qrFor === uid) return;
+  if (!window.qrcode) { box.hidden = true; return; }
+  const qr = window.qrcode(0, "M");
+  qr.addData("SPL1:" + uid); qr.make();
+  box.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+  box.hidden = false; qrFor = uid;
+}
+$("m-qr").onclick = () => $("m-qr").classList.toggle("big");
+
+const TYPE = { welcome: "🎁", grant: "＋", exchange: "♠", fix: "✎" };
+function renderHistory(list) {
+  const ul = $("hist"); ul.textContent = "";
+  if (!list.length) { const p = document.createElement("li"); p.className = "empty"; p.textContent = "まだ履歴はありません"; ul.append(p); return; }
+  for (const h of list) {
+    const li = document.createElement("li");
+    const left = document.createElement("span");
+    const title = document.createElement("span");
+    title.textContent = (TYPE[h.type] || "") + " " + (h.type === "exchange" ? `チップ交換（${h.reason || ""}）` : (h.reason || ""));
+    const meta = document.createElement("span"); meta.className = "meta";
+    const d = new Date(h.at);
+    meta.textContent = `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`
+      + (h.chips ? ` ・ ${fmt(h.chips)} チップ` : "") + ` ・ 残り ${fmt(h.balance)} SP`;
+    left.append(title, meta);
+    const amt = document.createElement("b");
+    amt.className = h.amount >= 0 ? "plus" : "minus";
+    amt.textContent = (h.amount >= 0 ? "+" : "") + fmt(h.amount) + " SP";
+    li.append(left, amt); ul.append(li);
+  }
+}
+
+const GEM = { bronze: "♣", silver: "♦", gold: "♥", platinum: "♠", black: "★", ruby: "◆" };
+let cur = null;
+function renderRank(p) {
+  const t = tierOf(p.earned);
+  $("card").className = "card " + t.id;
+  $("m-tier").textContent = t.name + " MEMBER";
+  $("r-gem").className = "gem " + t.id; $("r-gem").textContent = GEM[t.id] || "♠";
+  $("r-name").textContent = t.name;
+  if (t.next) {
+    const pct = Math.max(0, Math.min(100, ((p.earned - t.min) / (t.next.min - t.min)) * 100));
+    $("r-bar").style.width = pct + "%";
+    $("r-next").textContent = `${t.next.name} まで あと ${fmt(t.next.min - p.earned)} SP`;
+  } else { $("r-bar").style.width = "100%"; $("r-next").textContent = t.hidden ? "隠しランクに到達。ごく一部の猛者だけの特別枠です" : "最高ランクです"; }
+  const row = $("r-row"); row.textContent = "";
+  for (const x of TIERS.filter(x => !x.hidden || x.id === t.id)) {
+    const sp = document.createElement("span");
+    sp.className = "tg " + x.id + (p.earned >= x.min ? " on" : "") + (x.id === t.id ? " cur" : "");
+    sp.textContent = x.name;
+    const sm = document.createElement("small"); sm.textContent = (x.min >= 1000 ? x.min / 1000 + "k" : x.min) + "〜"; sp.append(sm);
+    row.append(sp);
+  }
+}
+function renderTitles(p) {
+  const list = titlesOf(p), box = $("titles"); box.textContent = "";
+  const shown = list.find(t => t.got && t.id === p.title);
+  $("m-title").hidden = !shown; if (shown) $("m-title").textContent = "★ " + shown.name;
+  for (const t of list) {
+    const b = document.createElement("button"); b.type = "button";
+    b.className = "ttl" + (t.got ? "" : " lock");
+    b.setAttribute("aria-pressed", String(!!shown && shown.id === t.id));
+    if (!t.got) b.disabled = true;
+    const n = document.createElement("b"); n.textContent = t.name;
+    const d = document.createElement("small"); d.textContent = t.desc;
+    b.append(n, d);
+    b.onclick = async () => {
+      try { await api.updateProfile(me.uid, { name: cur.name, grade: cur.grade, title: cur.title === t.id ? "" : t.id }); }
+      catch (err) { alertMsg(errText(err)); }
+    };
+    box.append(b);
+  }
+}
+function alertMsg(t) { say($("e-msg"), t); }
+
+function renderProfile(p) {
+  if (!p) { show("v-setup"); return; }
+  cur = p; renderRank(p); renderTitles(p);
+  $("m-name").textContent = p.name;
+  $("m-grade").textContent = p.grade || "";
+  $("m-sp").textContent = fmt(p.sp);
+  $("m-eq").textContent = `= 最大 ${fmt(Math.min(p.sp, MAX_SP_PER_EVENT) * CHIPS_PER_SP)} チップ分（1大会あたり）`;
+  $("m-code").textContent = p.code;
+  $("m-earned").textContent = `累計獲得 ${fmt(p.earned)} SP`;
+  if (document.activeElement !== $("e-name")) $("e-name").value = p.name;
+  $("e-grade").value = p.grade || "";
+  drawQR(p.uid);
+  show("v-me");
+}
+
+$("f-edit").onsubmit = async e => {
+  e.preventDefault();
+  if (!$("e-name").value.trim()) return say($("e-msg"), "ニックネームを入れてください。");
+  try { await api.updateProfile(me.uid, { name: $("e-name").value, grade: $("e-grade").value, title: cur && cur.title }); say($("e-msg"), "保存しました。", true); }
+  catch (err) { say($("e-msg"), errText(err)); }
+};
+$("logout").onclick = () => api.logout();
+
+api.onUser(async u => {
+  stopP && stopP(); stopH && stopH(); stopP = stopH = null; qrFor = null;
+  me = u;
+  if (!u) { show("v-auth"); return; }
+  $("m-email").textContent = "ログイン中：" + u.email;
+  stopP = api.watchProfile(u.uid, renderProfile);
+  stopH = api.watchHistory(u.uid, renderHistory);
+  $("to-admin").hidden = !(await api.isAdmin(u.uid));
+});
+window.addEventListener("load", () => me && drawQR(me.uid)); // QRライブラリが後から届いた場合
+</script>
+</body>
+</html>
