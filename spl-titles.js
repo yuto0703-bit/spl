@@ -12,8 +12,21 @@ const rname = r => r;
 function gachaNames(kind) {
   return POOL.filter(x => x.kind === kind).map(x => ({ id: x.id, name: x.name, cond: `デイリーガチャで出る（${rname(x.r)}）`, p: f => n(f.items.has(x.id) ? 1 : 0, 1), gacha: x.r, show: x.show }));
 }
-/* 特別賞（ガチャで集める） */
-export const AWARDS = POOL.filter(x => x.kind === "award").map(x => ({ id: x.id, name: x.name, cond: `デイリーガチャで出る（${rname(x.r)}）`, gacha: x.r, show: x.show }));
+/* 運営特別賞（大会のあとに運営が選んで贈る。ガチャでは出ない） */
+export const AWARDS = [
+  ["aw-mvp", "MVP", "その大会でいちばん光った人"],
+  ["aw-bluff", "ベストブラフ賞", "いちばんきれいなブラフ"],
+  ["aw-fold", "ナイスフォールド賞", "いちばんえらいフォールド"],
+  ["aw-mood", "ムードメーカー賞", "テーブルを明るくした人"],
+  ["aw-manner", "ベストマナー賞", "マナーが光った人"],
+  ["aw-rookie", "ルーキー賞", "初参加で光った人"],
+  ["aw-kanto", "敢闘賞", "最後まで粘った人"],
+  ["aw-gyakuten", "大逆転賞", "ショートスタックから大逆転"],
+  ["aw-heart", "鉄の心臓賞", "大勝負に踏み込んだ人"],
+  ["aw-river", "リバーの奇跡賞", "リバーで奇跡を起こした人"],
+  ["aw-dendo", "殿堂入り", "SPLに長く大きく貢献した人"],
+  ["aw-taisho", "SPL大賞", "その年いちばんの活躍をした人（年間表彰）"],
+].map(([id, name, cond]) => ({ id, name, cond }));
 
 /* 二つ名・前半（〜の） */
 export const PRE = [
@@ -36,9 +49,9 @@ export const PRE = [
   { id: "renpa", name: "連覇の", cond: "2大会連続で優勝", p: f => n(f.repeat ? 1 : 0, 1) },
   { id: "mukan", name: "無冠の", cond: "参加10回で優勝なし（優勝すると消えます）", p: f => n(f.win1 ? 0 : f.plays, 10) },
   { id: "obutai", name: "大舞台の", cond: "20人以上の大会で入賞", p: f => n(f.bigStage, 1) },
-  { id: "kotsukotsu", name: "コツコツの", cond: "累計 1,000 SP", p: f => n(f.earned, 1000) },
+  { id: "kotsukotsu", name: "コツコツの", cond: "累計 2,000 SP", p: f => n(f.earned, 2000) },
   { id: "fugo", name: "富豪の", cond: "累計 5,000 SP", p: f => n(f.earned, 5000) },
-  { id: "daifugo", name: "大富豪の", cond: "累計 10,000 SP", p: f => n(f.earned, 10000) },
+  { id: "daifugo", name: "大富豪の", cond: "累計 15,000 SP", p: f => n(f.earned, 15000) },
   { id: "kimae", name: "気前のいい", cond: "チップ交換10回", p: f => n(f.exchange, 10) },
   { id: "sewayaki", name: "世話焼きの", cond: "運営のお手伝い3回", p: f => n(f.help, 3) },
   { id: "ennoshita", name: "縁の下の", cond: "運営のお手伝い10回", p: f => n(f.help, 10) },
@@ -48,6 +61,7 @@ export const PRE = [
   { id: "fuyu", name: "冬の", cond: "1〜3月の大会に参加", p: f => n(f.season.has("winter") ? 1 : 0, 1) },
   { id: "hakugin", name: "白銀の", cond: "SILVER到達（累計 300 SP）", p: f => n(f.earned, 300) },
   { id: "ougon", name: "黄金の", cond: "GOLD到達（累計 1,000 SP）", p: f => n(f.earned, 1000) },
+  { id: "hakkin", name: "白金の", cond: "PLATINUM到達（累計 3,000 SP）", p: f => n(f.earned, 3000) },
   { id: "shikkoku", name: "漆黒の", cond: "BLACK到達（累計 10,000 SP）", p: f => n(f.earned, 10000) },
   { id: "shinku", name: "真紅の", cond: "？？？", p: f => n(f.earned, 30000), hidden: true },
   // 猛者の中の猛者だけ
@@ -67,7 +81,7 @@ export const SUF = [
   { id: "big-blind", name: "ビッグブラインド", cond: "参加10回", p: f => n(f.plays, 10) },
   { id: "veteran", name: "ベテラン", cond: "参加20回", p: f => n(f.plays, 20) },
   { id: "finalist", name: "ファイナリスト", cond: "入賞1回", p: f => n(f.podium, 1) },
-  { id: "yomishi", name: "読み師", cond: "入賞15回", p: f => n(f.podium, 15) },
+  { id: "yominooni", name: "読みの鬼", cond: "入賞15回", p: f => n(f.podium, 15) },
   { id: "champion", name: "チャンピオン", cond: "優勝1回", p: f => n(f.win1, 1) },
   { id: "ace", name: "エース", cond: "優勝3回", p: f => n(f.win1, 3) },
   { id: "king", name: "キング", cond: "優勝5回", p: f => n(f.win1, 5) },
@@ -100,7 +114,7 @@ export const BADGES = [
   { id: "streak", name: "連続出場", unit: "大会連続", steps: [3, 12, 24], v: f => f.streak },
   { id: "suits", name: "スート図鑑", unit: "種類", steps: [2, 3, 4], v: f => f.suits, note: "♠優勝 ♥友だち紹介 ♦チップ交換 ♣お手伝い" },
   { id: "rankup", name: "ランクアップ", unit: "段階あげた", steps: [5, 10, 15], v: f => f.stepIdx },
-  { id: "award-collector", name: "特別賞コレクター", unit: "個", steps: [3, 7, 14], v: f => f.awards, note: "デイリーガチャで特別賞を集める" },
+  { id: "award-collector", name: "特別賞コレクター", unit: "種類", steps: [1, 5, 12], v: f => f.awards, note: "運営特別賞を集める" },
   { id: "title-collector", name: "称号コレクター", unit: "個", steps: [10, 25, 0], v: f => f.count, meta: true }, // 0 = 全部
 ];
 export const MEDAL = ["", "銅", "銀", "金"];
@@ -144,7 +158,7 @@ export function factsOf(p, events = []) {
   return {
     ...s, plays: s.join, podium: s.win1 + s.win2 + s.win3, earned: p.earned || 0,
     streak, podStreak, repeat, season, winStreak,
-    items, awards: AWARDS.filter(a => items.has(a.id)).length,
+    items, awards: AWARDS.filter(a => (p.awards || {})[a.id] > 0).length,
     days: Math.floor((now - created) / 864e5),
     founding: past.slice(0, 4).some(e => att.has(e.id)),
     founder: past.length > 0 && att.has(past[0].id),
@@ -153,7 +167,7 @@ export function factsOf(p, events = []) {
     stepIdx: Math.min(tierOf(p.earned).idx, 15),
     lucky7: !!s.lucky7,
     beginnerWin, upset: beginnerWin && firstRes.n >= 10,
-    count: 0, total: 0,
+    count: 0, total: 0, awardMap: p.awards || {},
   };
 }
 
@@ -170,7 +184,7 @@ export function collectionOf(p, events) {
       return { ...b, steps, value: v, level };
     });
     const hidden = HIDDEN.map(h => ({ ...h, got: !!h.ok(f) }));
-    const awards = AWARDS.map(a => ({ ...a, got: f.items.has(a.id) }));
+    const awards = AWARDS.map(a => ({ ...a, got: (f.awardMap[a.id] || 0) > 0, times: f.awardMap[a.id] || 0 }));
     return { names, badges, hidden, awards };
   };
   // 1回目：コレクター系を除いた数を数える → 2回目：その数でコレクター系を判定
@@ -197,7 +211,7 @@ export function labelOfKey(col, k) {
   const [t, id, lv] = k.split(":");
   if (t === "n") { const x = col.names.find(y => y.id === id); return x ? { kind: x.part === "pre" ? "二つ名（前半）" : "二つ名（後半）", name: x.name } : null; }
   if (t === "b") { const x = col.badges.find(y => y.id === id); return x ? { kind: "やり込み称号", name: `${x.name}【${MEDAL[+lv]}】` } : null; }
-  if (t === "a") { const x = col.awards.find(y => y.id === id); return x ? { kind: "特別賞", name: x.name } : null; }
+  if (t === "a") { const x = col.awards.find(y => y.id === id); return x ? { kind: "運営特別賞", name: "🏆" + x.name } : null; }
   const x = col.hidden.find(y => y.id === id); return x ? { kind: "隠し称号", name: x.name } : null;
 }
 
