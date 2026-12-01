@@ -389,3 +389,8 @@ textarea{width:100%;border-radius:12px;border:2px solid var(--dim);background:#f
 .fxbox.gacha.secret{border-color:#fff;background:linear-gradient(135deg,#ff2d55,#ffcc00,#34c759,#0a84ff,#bf5af2);box-shadow:0 0 70px rgba(255,255,255,.7)}
 .fxbox.gacha.secret .fxkind{color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.6)}
 .tkrow{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+
+/* 運営特別賞 */
+.ztile.award{border-color:#ffe14a;background:linear-gradient(160deg,#3a2c00,#1b1315)}
+.ztile .aw-sub{font-size:11px;color:var(--mute);font-weight:700}
+.ztile.award .aw-sub{color:#ffe14a}
