@@ -161,7 +161,7 @@
   <!-- デイリーガチャ -->
   <div class="tabp" id="tab-gacha" hidden>
     <h2 class="hd"><small>DAILY</small>デイリーガチャ</h2>
-    <p class="sub">1日1回、無料で回せます（日本時間0時にリセット）。二つ名・特別賞・SPが出ます。もう持っている景品が出たら「かけら」になり、10個でコモン景品と交換できます。</p>
+    <p class="sub">1日1回、無料で回せます（日本時間0時にリセット）。二つ名とSPが出ます。もう持っている景品が出たら「かけら」になり、10個でコモン景品と交換できます。</p>
     <div class="machine" id="g-machine">
       <svg viewBox="0 0 220 260" aria-hidden="true">
         <defs>
@@ -367,7 +367,7 @@ function drawQR(uid) {
 }
 $("m-qr").onclick = () => $("m-qr").classList.toggle("big");
 
-const TYPE = { welcome: "🎁", grant: "＋", exchange: "♠", fix: "✎" };
+const TYPE = { welcome: "🎁", grant: "＋", exchange: "♠", fix: "✎", gacha: "♣", award: "" };
 function renderHistory(list) {
   const ul = $("hist"); ul.textContent = "";
   if (!list.length) { const p = document.createElement("li"); p.className = "empty"; p.textContent = "まだ履歴はありません"; ul.append(p); return; }
@@ -383,7 +383,8 @@ function renderHistory(list) {
     left.append(title, meta);
     const amt = document.createElement("b");
     amt.className = h.amount >= 0 ? "plus" : "minus";
-    amt.textContent = (h.amount >= 0 ? "+" : "") + fmt(h.amount) + " SP";
+    amt.textContent = h.type === "award" ? "受賞" : (h.amount >= 0 ? "+" : "") + fmt(h.amount) + " SP";
+    if (h.type === "award") amt.className = "plus";
     li.append(left, amt); ul.append(li);
   }
 }
@@ -535,7 +536,10 @@ function renderZukan() {
       tile("badge m" + bd.level + (cur.tAward === "b-" + bd.id && bd.level ? " use" : ""), bd.name + (bd.level ? `【${MEDAL[bd.level]}】` : ""), sub, isNew, () => openZ({ type: "badge", bd }));
     });
   } else if (zcat === "award") {
-    col.awards.forEach(a => tile((a.got ? "got" : "lock" + (a.show ? "" : " secret")) + " ga r-" + a.gacha + (cur.tAward === a.id && a.got ? " use" : ""), a.got || a.show ? a.name : "？？？", null, a.got && !seen.has("a:" + a.id), () => openZ({ type: "award", a })));
+    col.awards.forEach(a => {
+      const sub = document.createElement("small"); sub.className = "aw-sub"; sub.textContent = a.got ? (a.times > 1 ? `${a.times}回受賞` : "受賞！") : "運営が贈る賞";
+      tile((a.got ? "got award" : "lock") + (cur.tAward === a.id && a.got ? " use" : ""), "🏆" + a.name, sub, a.got && !seen.has("a:" + a.id), () => openZ({ type: "award", a }));
+    });
   } else {
     col.hidden.forEach(h => tile(h.got ? "got" + (cur.tAward === h.id ? " use" : "") : "lock secret", h.got ? h.name : "？？？", null, h.got && !seen.has("h:" + h.id), () => openZ({ type: "hidden", h })));
   }
@@ -568,9 +572,9 @@ function openZ(x) {
     if (bd.level > 0) medalButton("b-" + bd.id, acts);
   } else if (x.type === "award") {
     const a = x.a;
-    $("zm-kind").textContent = "特別賞 ・ " + a.gacha;
-    $("zm-name").textContent = a.got || a.show ? a.name : "？？？";
-    $("zm-cond").textContent = a.got ? "デイリーガチャで手に入れた特別賞。称号の3つ目の枠に付けられます。" : "デイリーガチャで出る特別賞。何が出るかはお楽しみ。";
+    $("zm-kind").textContent = "運営特別賞" + (a.times ? ` ・ ${a.times}回受賞` : "");
+    $("zm-name").textContent = "🏆" + a.name;
+    $("zm-cond").textContent = a.cond + "。" + (a.got ? "勲章の枠に付けられます。" : "大会のあと、運営が選んで贈ります。");
     if (a.got) {
       seen.add("a:" + a.id);
       const using = cur.tAward === a.id, b = document.createElement("button"); b.type = "button"; b.className = "btn" + (using ? " line" : "");
@@ -684,7 +688,7 @@ function renderGacha() {
   const sh = Math.max(0, shardsOf(myGacha));
   $("g-shards").textContent = `${sh} / ${SHARDS_NEED}`;
   $("g-shbar").style.width = Math.min(100, (sh / SHARDS_NEED) * 100) + "%";
-  const owned = ownedSet(), cands = POOL.filter(x => x.r === "C" && ["pre", "suf", "award"].includes(x.kind) && !owned.has(x.id));
+  const owned = ownedSet(), cands = POOL.filter(x => x.r === "C" && ["pre", "suf"].includes(x.kind) && !owned.has(x.id));
   $("g-exbox").hidden = sh < SHARDS_NEED || !cands.length;
   const sel = $("g-exsel"), keep = sel.value; sel.textContent = "";
   cands.forEach(x => { const o = document.createElement("option"); o.value = x.id; o.textContent = `${KIND[x.kind]}：${x.name}`; sel.append(o); });
