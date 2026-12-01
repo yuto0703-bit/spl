@@ -18,7 +18,8 @@ export const RARITY = [
 export const SECRET_RATE = 20;
 
 /* 景品
-   kind: sp=SPがその場で増える / ticket=SP引換券（運営が確認して付与）/ pre=二つ名前半 / suf=二つ名後半 / award=特別賞
+   kind: sp=SPがその場で増える / ticket=SP引換券（運営が確認して付与）/ pre=二つ名前半 / suf=二つ名後半
+   （特別賞はガチャには入れず、運営が大会で贈ります → spl-titles.js の AWARDS）
    show: true のものだけ、手に入れる前から名前を見せる（ほかは？？？） */
 const P = (r, kind, list, show = 0) => list.map((x, i) => ({ id: x[0], name: x[1], kind, r, show: i < show, ...(x[2] || {}) }));
 export const POOL = [
@@ -32,33 +33,27 @@ export const POOL = [
   // 二つ名・前半
   ...P("C", "pre", [["c-nemu", "ねむたげな"], ["c-nori", "ノリノリの"], ["c-hiyoko", "ひよこの"], ["c-oshaberi", "おしゃべりな"], ["c-kao", "すぐ顔に出る"], ["c-fold", "フォールドしがちな"],
     ["c-call", "コールしがちな"], ["c-yofukashi", "夜ふかしの"], ["c-girigiri", "ギリギリの"], ["c-tsuyogari", "強がりの"], ["c-kazoeru", "チップを数える"], ["c-mattari", "まったりの"],
-    ["c-oseru", "推せる"], ["c-fuwafuwa", "ふわふわの"], ["c-ichiman", "一万人に一人の"], ["c-mori", "森の"], ["c-yurufuwa", "ゆるふわ"],
+    ["c-oseru", "推せる"], ["c-fuwafuwa", "ふわふわの"], ["c-mori", "森の"], ["c-yurufuwa", "ゆるふわ"],
     ["c-mofumofu", "もふもふの"], ["c-fushigi", "不思議の国の"], ["c-iwayuru", "いわゆる"], ["c-heart", "ハートを撃ちぬく"],
     ["c-equal", "＝"], ["c-cross", "×"], ["c-heartmark", "♡"], ["c-infinity", "∞"]], 3),
   ...P("R", "pre", [["r-bluff", "ブラフ好きの"], ["r-yomiai", "読み合いの"], ["r-tsuyoki", "強気な"], ["r-shincho", "慎重な"], ["r-kan", "勘のいい"],
     ["r-mabataki", "まばたきしない"], ["r-choppiri", "ちょっぴり強い"], ["r-orirarenai", "降りられない"], ["r-allin", "オールインしがちな"], ["r-akiramenai", "あきらめない"]], 2),
-  ...P("RR", "pre", [["rr-reisei", "冷静沈着な"], ["rr-tetsu", "鉄の心臓の"], ["rr-tensai", "天才肌の"], ["rr-arashi", "嵐を呼ぶ"], ["rr-muhyojo", "無表情な"]], 1),
-  ...P("SR", "pre", [["sr-tasogare", "黄昏の"], ["sr-shinen", "深淵の"], ["sr-erabareshi", "選ばれし"], ["sr-densetsukyu", "幻の"], ["sr-tsukiyo", "月夜の"]]),
-  ...P("SSR", "pre", [["ssr-nazo", "謎の"], ["ssr-shinshutsu", "神出鬼没の"], ["ssr-tenka", "唯一無二の"], ["ssr-toki", "時を止める"]]),
+  ...P("RR", "pre", [["rr-reisei", "冷静沈着な"], ["rr-kimottama", "肝っ玉の"], ["rr-tensai", "天才肌の"], ["rr-arashi", "嵐を呼ぶ"], ["rr-muhyojo", "無表情な"]], 1),
+  ...P("SR", "pre", [["sr-ichiman", "一万人に一人の"], ["sr-datenshi", "堕天使の"], ["sr-moteki", "モテ期な"], ["sr-tasogare", "黄昏の"], ["sr-shinen", "深淵の"], ["sr-erabareshi", "選ばれし"], ["sr-densetsukyu", "幻の"], ["sr-tsukiyo", "月夜の"]]),
+  ...P("SSR", "pre", [["ssr-ikkaku", "一攫千金な"], ["ssr-chogekirea", "チョー激レアな"], ["ssr-nazo", "謎の"], ["ssr-shinshutsu", "神出鬼没の"], ["ssr-tenka", "唯一無二の"], ["ssr-toki", "時を止める"]]),
 
   // 二つ名・後半
   ...P("C", "suf", [["c-minarai", "見習い"], ["c-chipgakari", "チップ係"], ["c-cardzuki", "カード好き"], ["c-highcard", "ハイカード"], ["c-onepair", "ワンペア"],
-    ["c-kansen", "観戦者"], ["c-callma", "コール魔"], ["c-foldshoku", "フォールド職人"], ["c-mood", "ムードメーカー"], ["c-shiniri", "新入り"],
+    ["c-kansen", "観戦者"], ["c-callma", "コール魔"], ["c-foldshoku", "フォールド職人"], ["c-moriage", "盛り上げ役"], ["c-shiniri", "新入り"],
     ["c-idol", "アイドル"], ["c-akachan", "赤ちゃん"], ["c-tenshi", "天使"], ["c-soncho", "村長"], ["c-dojikko", "ドジっ子"],
     ["c-neko", "ネコ"], ["c-princess", "プリンセス"], ["c-mama", "ママ"], ["c-meganekko", "めがねっ子"],
     ["c-love", "ラブ"], ["c-love-en", "Love"], ["c-100", "100%"]], 3),
   ...P("R", "suf", [["r-twopair", "ツーペア"], ["r-three", "スリーカード"], ["r-pokerface", "ポーカーフェイス"], ["r-allinshoku", "オールイン職人"],
     ["r-nutshunter", "ナッツハンター"], ["r-stack", "スタック番長"], ["r-shobushi", "勝負師"], ["r-bluffminarai", "ブラフ見習い"]], 2),
-  ...P("RR", "suf", [["rr-nuts", "ナッツ使い"], ["rr-yominooni", "読みの鬼"], ["rr-showdown", "ショーダウンの主役"]], 1),
-  ...P("SR", "suf", [["sr-river", "リバーの申し子"], ["sr-trump", "トランプ"], ["sr-chipmagic", "チップの魔術師"]]),
-  ...P("SSR", "suf", [["ssr-joker", "ジョーカー"], ["ssr-ace", "エースオブスペード"], ["ssr-kesshin", "SPLの化身"]]),
+  ...P("RR", "suf", [["rr-nuts", "ナッツ使い"], ["rr-yomishi", "読み師"], ["rr-showdown", "ショーダウンの主役"]], 1),
+  ...P("SR", "suf", [["sr-daigakusei", "大学生"], ["sr-hero", "ヒーロー"], ["sr-river", "リバーの申し子"], ["sr-trump", "トランプ"], ["sr-chipmagic", "チップの魔術師"]]),
+  ...P("SSR", "suf", [["ssr-luckyman", "ラッキーマン"], ["ssr-shujinko", "主人公"], ["ssr-joker", "ジョーカー"], ["ssr-ace", "エースオブスペード"], ["ssr-kesshin", "SPLの化身"]]),
 
-  // 特別賞（3つ目の称号枠に付けられる）
-  ...P("C", "award", [["aw-fold", "ナイスフォールド賞"], ["aw-manner", "ベストマナー賞"], ["aw-kanto", "敢闘賞"], ["aw-kaikin", "皆勤賞"]], 2),
-  ...P("R", "award", [["aw-mood", "ムードメーカー賞"], ["aw-rookie", "ルーキー賞"], ["aw-call", "ナイスコール賞"]], 1),
-  ...P("RR", "award", [["aw-bluff", "ベストブラフ賞"], ["aw-heart", "鉄の心臓賞"], ["aw-gyakuten", "大逆転賞"]]),
-  ...P("SR", "award", [["aw-river", "リバーの奇跡賞"], ["aw-mvp", "MVP"]]),
-  ...P("SSR", "award", [["aw-dendo", "殿堂入り"], ["aw-taisho", "SPL大賞"]]),
 ];
 
 export const itemOf = id => POOL.find(x => x.id === id);
@@ -87,7 +82,7 @@ export function drawFor(uid, day, owned = new Set()) {
   const secretRoll = rnd() * 100;
   if (r.id === "SSR" && secretRoll < SECRET_RATE) pool = POOL.filter(p => p.secret);
   const item = pool[Math.floor(rnd() * pool.length) % pool.length];
-  const collectible = item.kind === "pre" || item.kind === "suf" || item.kind === "award";
+  const collectible = item.kind === "pre" || item.kind === "suf";
   const dup = collectible && owned.has(item.id);
   return { item, rarity: r, dup, sp: item.kind === "sp" ? item.sp : 0, ticket: item.kind === "ticket" ? item.sp : 0 };
 }
