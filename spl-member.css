@@ -175,3 +175,8 @@ input::placeholder{color:#8f8587}
 .sb:active{transform:translate(1px,1px)}
 .prev{margin-top:8px;font-weight:900;color:var(--yellow);min-height:1.7em}
 .prev.over{color:var(--red-l)}
+
+/* ホーム画面に追加の案内 */
+.install{position:relative;margin:6px 0 4px;border-color:var(--yellow)}
+.install .it{font-weight:900;font-size:16px;padding-right:30px}
+.install .x{position:absolute;top:8px;right:8px;width:40px;height:40px;border-radius:10px;border:0;background:transparent;color:var(--mute);font-size:22px;cursor:pointer}
