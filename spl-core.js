@@ -122,6 +122,7 @@ export function errText(e) {
     "ticket-used": "この引換券はもう使われています。",
     "ticket-bad": "この引換券は確認できませんでした（無効）。",
     "no-shards": "かけらが足りません。",
+    "no-award": "特別賞を選んでください。",
     "already-results": "この大会の結果はもう登録されています。",
     "event-closed": "このイベントは申し込みを締め切っています。",
     "no-ev": "イベントが見つかりません。",
@@ -206,6 +207,11 @@ function demoApi() {
       const g = (db.gacha[uid] ||= {}); const st = shardsOf(gachaList(Object.entries(g)));
       if (st < SHARDS_NEED) throw fail("no-shards");
       g["x" + Date.now()] = { item, ex: true, at: Date.now() }; save();
+    },
+    async giveAward(uid, awardId, label, by) {
+      const u = db.users[uid]; if (!u) throw fail("no-member"); if (!awardId) throw fail("no-award");
+      u.awards = { ...(u.awards || {}), [awardId]: ((u.awards || {})[awardId] || 0) + 1 };
+      addHist(uid, { type: "award", amount: 0, reason: label, balance: u.sp, by }); save();
     },
     async redeemTicket(uid, day, by) {
       const x = (db.gacha[uid] || {})[day]; if (!x || !x.ticket) throw fail("ticket-bad"); if (x.redeemed) throw fail("ticket-used");
@@ -359,6 +365,16 @@ async function firebaseApi() {
       const list = await this.getGacha(uid);
       if (shardsOf(list) < SHARDS_NEED) throw fail("no-shards");
       await F.setDoc(F.doc(fs, "users", uid, "gacha", "x" + Date.now()), { item, ex: true, at: F.serverTimestamp() });
+    },
+    async giveAward(uid, awardId, label, by) {
+      if (!awardId) throw fail("no-award");
+      const uRef = F.doc(fs, "users", uid);
+      return F.runTransaction(fs, async t => {
+        const us = await t.get(uRef); if (!us.exists()) throw fail("no-member");
+        const u = us.data();
+        t.update(uRef, new F.FieldPath("awards", awardId), ((u.awards || {})[awardId] || 0) + 1);
+        t.set(F.doc(F.collection(fs, "users", uid, "history")), { type: "award", amount: 0, reason: label, balance: u.sp || 0, by, at: F.serverTimestamp() });
+      });
     },
     async redeemTicket(uid, day, by) {
       const uRef = F.doc(fs, "users", uid), gRef = F.doc(fs, "users", uid, "gacha", String(day));
