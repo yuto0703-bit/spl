@@ -214,6 +214,27 @@ h1 em{font-style:normal;display:inline-block;background:var(--red);color:#ffffff
 .secret .q{font-family:var(--f-d);font-size:clamp(54px,17vw,96px);line-height:1;color:var(--yellow);letter-spacing:.08em}
 .secret .lbl{font-family:var(--f-d);font-size:15px;letter-spacing:.3em;color:var(--paper)}
 .secret p{color:var(--mute);font-weight:700;max-width:26em}
+/* マイページの見出し：ヒーローの「em」と同じ、傾いた赤い帯 */
+.secret .q.mp{font-size:clamp(38px,11vw,60px);letter-spacing:.02em;line-height:1.2;margin:6px 0 10px}
+.secret .q.mp em{font-style:normal;display:inline-block;background:var(--red);color:#fff;padding:.04em .22em;transform:rotate(-2.5deg);box-shadow:6px 6px 0 var(--yellow)}
+.secret.open{box-shadow:6px 6px 0 var(--paper),0 0 40px rgba(255,225,74,.35)}
+.secret .burst{position:absolute;top:8px;right:8px;z-index:2;width:92px;height:92px;display:grid;place-items:center;font-family:var(--f-d);font-size:20px;color:#fff;background:var(--red);clip-path:polygon(50% 0,61% 18%,82% 10%,80% 32%,100% 40%,85% 56%,96% 76%,74% 78%,68% 100%,50% 86%,32% 100%,26% 78%,4% 76%,15% 56%,0 40%,20% 32%,18% 10%,39% 18%);transform:rotate(12deg)}
+.secret .unlock{font-size:40px;line-height:1}
+.secret .kick{color:var(--red-l,#ff6471);font-family:var(--f-d);font-size:20px;margin:0}
+.secret .lead2{color:var(--paper);font-size:16px;line-height:1.7}
+.secret .lead2 b{color:var(--yellow)}
+.btn.big{min-height:60px;font-size:18px;padding:0 30px}
+.mini3{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
+.mini3 li{border:3px solid var(--paper);border-radius:14px;padding:10px 4px;text-align:center;font-weight:900;font-size:13px;line-height:1.35;background:var(--panel,#1b1315)}
+.mini3 b{display:block;font-family:var(--f-d);font-weight:400;font-size:22px;color:var(--yellow)}
+.sub.small{font-size:13px}
+.newtile{position:relative;box-shadow:0 0 0 3px var(--yellow),6px 6px 0 var(--paper)}
+.newb{position:absolute;top:-10px;right:-6px;font-style:normal;font-family:var(--f-d);font-size:13px;background:var(--yellow);color:var(--black);border:2px solid var(--black);border-radius:8px;padding:0 8px;transform:rotate(8deg)}
+.unlocks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%;max-width:360px}
+.unlocks span{border-radius:14px;border:3px solid var(--yellow);padding:8px 2px;display:flex;flex-direction:column;align-items:center;font-weight:900;font-size:12px;color:var(--paper)}
+.unlocks i{font-style:normal;font-size:24px;line-height:1.2;color:var(--yellow)}
+.secret .gift{color:var(--paper);font-size:14px}
+.secret .gift b{color:var(--yellow)}
 .locks{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .locks span{width:64px;height:64px;border-radius:14px;border:3px dashed var(--dim);display:grid;place-items:center;font-family:var(--f-d);font-size:24px;color:var(--dim)}
 
@@ -324,6 +345,12 @@ h1 em{margin:.06em 0}
   .btn.start{animation:beat 1.6s ease-in-out infinite}
   .follow .btn{animation:beat 1.8s ease-in-out infinite}
   @keyframes beat{50%{transform:scale(1.06)}}
+  .btn.pulse{animation:beat 1.4s ease-in-out infinite}
+  .secret .burst{animation:burst 1.8s ease-in-out infinite}
+  @keyframes burst{50%{transform:rotate(-6deg) scale(1.12)}}
+  .secret .unlock{animation:unlock 2.4s ease-in-out infinite}
+  @keyframes unlock{0%,60%,100%{transform:none}70%{transform:translateY(-6px) rotate(-12deg)}80%{transform:translateY(0) rotate(8deg)}}
+  .newb{animation:beat 1.2s ease-in-out infinite}
   .ticker.y div{animation-direction:reverse}
   /* 常に少し動くもの */
   .tile i{animation:tilt 4s ease-in-out infinite}
@@ -405,7 +432,7 @@ h1 em{margin:.06em 0}
     </div>
   </section>
 
-  <div class="ticker" aria-hidden="true"><div><span>SHUNAN POKER LEAGUE</span><span>♠</span><span>BEYOND THE GAME</span><span>♥</span><span>TEXAS HOLD'EM</span><span>♦</span><span>SPL CUP</span><span>♣</span><span>SHUNAN POKER LEAGUE</span><span>♠</span><span>BEYOND THE GAME</span><span>♥</span><span>TEXAS HOLD'EM</span><span>♦</span><span>SPL CUP</span><span>♣</span><span>SHUNAN POKER LEAGUE</span><span>♠</span><span>BEYOND THE GAME</span><span>♥</span><span>TEXAS HOLD'EM</span><span>♦</span><span>SPL CUP</span><span>♣</span><span>SHUNAN POKER LEAGUE</span><span>♠</span><span>BEYOND THE GAME</span><span>♥</span><span>TEXAS HOLD'EM</span><span>♦</span><span>SPL CUP</span><span>♣</span></div></div>
+  <div class="ticker" aria-hidden="true"><div><span>SHUNAN POKER LEAGUE</span><span>♠</span><span>BEYOND THE GAME</span><span>♥</span><span>TEXAS HOLD'EM</span><span>♦</span><span>NEW！ マイページ解禁</span><span>♣</span><span>SHUNAN POKER LEAGUE</span><span>♠</span><span>BEYOND THE GAME</span><span>♥</span><span>TEXAS HOLD'EM</span><span>♦</span><span>NEW！ マイページ解禁</span><span>♣</span><span>SHUNAN POKER LEAGUE</span><span>♠</span><span>BEYOND THE GAME</span><span>♥</span><span>TEXAS HOLD'EM</span><span>♦</span><span>NEW！ マイページ解禁</span><span>♣</span><span>SHUNAN POKER LEAGUE</span><span>♠</span><span>BEYOND THE GAME</span><span>♥</span><span>TEXAS HOLD'EM</span><span>♦</span><span>NEW！ マイページ解禁</span><span>♣</span></div></div>
 
   <nav class="jump" id="menu" aria-label="ページ内メニュー">
     <div class="wrap">
@@ -415,8 +442,7 @@ h1 em{margin:.06em 0}
       <a class="tile y" href="#join"><i aria-hidden="true">♦</i><small>JOIN</small>参加方法</a>
       <a class="tile k" href="#about"><i aria-hidden="true">♣</i><small>ABOUT</small>SPLって？</a>
       <a class="tile" href="#quiz"><i aria-hidden="true">♥</i><small>QUIZ</small>役クイズ</a>
-      <a class="tile r" href="#secret"><i aria-hidden="true">？</i><small>SECRET</small>？？？</a>
-      <a class="tile y" href="member.html" style="grid-column:1/-1;min-height:84px"><i aria-hidden="true">◎</i><small>MEMBER</small>マイページ</a>
+      <a class="tile r newtile" href="#member"><i aria-hidden="true">🔓</i><small>MEMBER</small>マイページ<em class="newb">NEW</em></a>
     </div>
   </nav>
 
@@ -485,19 +511,34 @@ h1 em{margin:.06em 0}
     </div>
   </section>
 
-  <section class="sec" id="secret">
+  <section class="sec" id="member">
     <div class="wrap">
-      <span class="ghost" aria-hidden="true">SECRET</span>
-      <h2 class="hd">シークレット</h2>
-      <div class="secret">
+      <span class="ghost" aria-hidden="true">MEMBER</span>
+      <h2 class="hd">マイページ</h2>
+      <div class="secret open">
+        <span class="burst" aria-hidden="true">NEW!</span>
         <div class="in">
-          <span class="lbl">SECRET PROJECT</span>
-          <span class="q" aria-label="ひみつ">？？？</span>
-          <p>SPLだけの、あるしくみを準備しています。公開までお待ちください。</p>
-          <div class="locks" id="locks"><button type="button" aria-label="ロックされた箱">？</button><button type="button" aria-label="ロックされた箱">？</button><button type="button" aria-label="ロックされた箱">？</button><button type="button" aria-label="ロックされた箱">？</button></div>
-          <p class="lockmsg" id="lock-msg" role="status" aria-live="polite"></p>
+          <span class="unlock" aria-hidden="true">🔓</span>
+          <span class="lbl">SECRET UNLOCKED</span>
+          <p class="kick">ついに解禁！</p>
+          <span class="q mp"><em>マイページ</em></span>
+          <p class="lead2">大会に出るなら、まずはマイページ。<br>受付で見せる<b>会員証</b>になります。</p>
+          <div class="unlocks">
+            <span><i aria-hidden="true">♠</i>会員証</span>
+            <span><i aria-hidden="true">♥</i>大会申込</span>
+            <span><i aria-hidden="true">♣</i>ガチャ</span>
+            <span><i aria-hidden="true">♦</i>称号</span>
+          </div>
+          <a class="btn big pulse" href="member.html"><span>マイページを作る</span></a>
+          <p class="gift">無料・1分 ／ 登録で <b>50 SP</b> プレゼント</p>
         </div>
       </div>
+      <ol class="mini3">
+        <li><b>1</b>登録する</li>
+        <li><b>2</b>大会に申し込む</li>
+        <li><b>3</b>当日QRを見せる</li>
+      </ol>
+      <p class="sub small">SPはサークル内だけのポイント。お金で買ったり、お金や景品に換えたりはできません。</p>
     </div>
   </section>
 
@@ -505,7 +546,7 @@ h1 em{margin:.06em 0}
     <div class="wrap">
       <span class="ghost" aria-hidden="true">JOIN</span>
       <h2 class="hd">参加するには</h2>
-      <p class="sub">参加の申し込みは、InstagramのDMで受け付けています。本名は必要ありません。</p>
+      <p class="sub">大会・イベントに出るには<a href="#member">マイページ</a>が必要です（受付で会員証を使います）。わからないことは、InstagramのDMで気軽に聞いてください。本名は必要ありません。</p>
       <ol class="steps">
         <li><b>Instagramを開く</b>公式アカウント @spl_poker を開きます。</li>
         <li><b>DMを送る</b>下の4つを書いて、メッセージを送ります。</li>
@@ -536,7 +577,7 @@ h1 em{margin:.06em 0}
         <details><summary><span>ポーカーをやったことがありません。</span></summary><p>大歓迎です。ルールの説明から始めるので、何も知らない状態で来てください。</p></details>
         <details><summary><span>お金はかかりますか？賭けますか？</span></summary><p>お金を賭けることは一切ありません。チップはゲームの中だけで使う得点で、現金とは交換できません。</p></details>
         <details><summary><span>ほかの大学の学生や、学生以外でも参加できますか？</span></summary><p>SPLは、他大学や地域の方との交流を目指しています。参加できるイベントは、イベント情報とInstagramでお知らせします。</p></details>
-        <details><summary><span>どうやって参加すればいいですか？</span></summary><p>InstagramのDMで受け付けています。ニックネーム、参加したいイベント、ポーカー経験を書いて送ってください。</p></details>
+        <details><summary><span>どうやって参加すればいいですか？</span></summary><p>まず<a href="member.html">マイページ</a>を作ってください（無料）。イベントへの申し込みはマイページの「イベント」タブからできます。わからないことはInstagramのDMで受け付けています。</p></details>
       </div>
     </div>
   </section>
@@ -868,12 +909,6 @@ var EVENTS = [
     }
   } };
 
-  /* シークレットの箱 */
-  $("locks").addEventListener("click", function(e){
-    var b = e.target.closest("button"); if (!b) return;
-    b.classList.remove("no"); void b.offsetWidth; b.classList.add("no");
-    $("lock-msg").textContent = "LOCKED — まだ開けられません。";
-  });
 })();
 </script>
 </body>
