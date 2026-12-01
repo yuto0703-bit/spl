@@ -6,6 +6,12 @@
 <meta name="description" content="SPL（SHUNAN POKER LEAGUE）会員ページ。SPL COINの残高・履歴の確認と、大会でのチップ交換に使う会員証。">
 <meta name="theme-color" content="#0d090a">
 <link rel="icon" href="logo.webp">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="SPL">
 <title>マイページ | SPL</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
 <link rel="stylesheet" href="spl-member.css">
@@ -24,6 +30,13 @@
 </header>
 
 <main class="wrap">
+
+  <div class="panel install" id="install" hidden>
+    <button class="x" id="install-x" type="button" aria-label="閉じる">×</button>
+    <p class="it">📲 ホーム画面に追加しよう</p>
+    <p class="sub">アプリみたいに、SPLアイコンから1タップで会員証を開けます。</p>
+    <ol class="steps" id="install-steps" style="margin-top:10px"></ol>
+  </div>
 
   <div class="spin" id="v-loading">読み込み中…</div>
 
@@ -97,6 +110,7 @@
       </div>
     </div>
     <p class="note center">大会の受付で、この画面（QRか会員番号）を運営に見せてください。</p>
+
 
     <h2 class="hd"><small>RANK</small>ランク</h2>
     <div class="panel">
@@ -325,6 +339,24 @@ api.onUser(async u => {
   $("to-admin").hidden = !(await api.isAdmin(u.uid));
 });
 window.addEventListener("load", () => me && drawQR(me.uid)); // QRライブラリが後から届いた場合
+
+/* ---- ホーム画面に追加の案内 ---- */
+(function () {
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  let closed = false; try { closed = localStorage.getItem("spl-install-closed") === "1"; } catch {}
+  if (standalone || closed) return;
+  const ua = navigator.userAgent;
+  const inApp = /Instagram|FBAN|FBAV|Line\//i.test(ua);
+  const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const steps = inApp
+    ? ["右上の「…」から「ブラウザで開く」を選ぶ（アプリ内ブラウザでは追加できません）", ios ? "Safariで下の共有ボタン（□に↑）を押す" : "Chromeで右上の「︙」を押す", "「ホーム画面に追加」を選んで「追加」"]
+    : ios ? ["下（または上）の共有ボタン（□に↑）を押す", "「ホーム画面に追加」を選ぶ", "名前が「SPL」になっているのを確認して「追加」"]
+          : ["右上の「︙」メニューを押す", "「ホーム画面に追加」または「アプリをインストール」を選ぶ", "「追加」を押す"];
+  const ol = $("install-steps");
+  for (const t of steps) { const li = document.createElement("li"); li.textContent = t; ol.append(li); }
+  $("install").hidden = false;
+  $("install-x").onclick = () => { $("install").hidden = true; try { localStorage.setItem("spl-install-closed", "1"); } catch {} };
+})();
 </script>
 </body>
 </html>
