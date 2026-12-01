@@ -72,6 +72,10 @@
         </div>
         <p class="note" id="s-used"></p>
         <button class="btn alt block" id="s-checkin" type="button" hidden style="margin-top:10px"></button>
+        <div class="awbox" style="margin-top:12px">
+          <p class="gh">🏆 運営特別賞を贈る</p>
+          <div style="display:flex;gap:8px;margin-top:8px"><select id="s-aw"></select><button class="btn alt sm" id="s-awgo" type="button">贈る</button></div>
+        </div>
         <div id="s-tickets" hidden style="margin-top:12px">
           <p class="gh">🎟 ガチャのSP引換券</p>
           <ul class="list" id="s-tklist" style="margin-top:8px"></ul>
@@ -192,6 +196,7 @@
 import { api, isDemo, errText, eventKey, tierOf, capOf } from "./spl-core.js";
 import { fmtWhen } from "./spl-ui.js";
 import { drawFor, itemOf } from "./spl-gacha.js";
+import { AWARDS } from "./spl-titles.js";
 import { GRANT_PRESETS, CHIPS_PER_SP, MAX_SP_PER_EVENT, EXCHANGE_STEPS } from "./spl-config.js";
 
 const $ = id => document.getElementById(id);
@@ -393,6 +398,19 @@ async function doGrant(sp, reason, key) {
   } catch (e) { showErr(e); }
   busy = false;
 }
+
+/* ---- 運営特別賞 ---- */
+AWARDS.forEach(x => { const o = document.createElement("option"); o.value = x.id; o.textContent = "🏆" + x.name; $("s-aw").append(o); });
+$("s-awgo").onclick = async () => {
+  if (!sel || busy) return;
+  const aw = AWARDS.find(x => x.id === $("s-aw").value); if (!aw) return;
+  const ev = $("ev").value.trim(), label = `🏆${aw.name}` + (ev ? `（${ev}）` : "");
+  if (!(await ask(`${sel.name} さんに ${aw.name} を贈る`, `${aw.cond}。図鑑と履歴に残ります。`))) return;
+  busy = true;
+  try { await api.giveAward(sel.uid, aw.id, label, staff.uid); showResult("🏆 " + aw.name, `${sel.name} さんに贈りました`); }
+  catch (e) { showErr(e); }
+  busy = false;
+};
 
 /* ---- ガチャの引換券（本物かどうかを会員ID＋日付から計算し直して確認） ---- */
 async function loadTickets(uid) {
