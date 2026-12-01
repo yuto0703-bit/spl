@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0d090a">
+<link rel="icon" href="logo.webp">
+<title>運営ページ | SPL</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="spl-member.css">
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
+</head>
+<body>
+<p class="demo" id="demo-bar" hidden>デモモード：この端末で最初に登録した人が運営になります</p>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./">
+      <img src="logo.webp" alt="" width="40" height="40">
+      <span><b>SPL</b><small>STAFF ONLY</small></span>
+    </a>
+    <a class="btn line sm" href="member.html">マイページ</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="spin" id="v-loading">読み込み中…</div>
+
+  <section id="v-deny" hidden>
+    <h1 class="hd"><small>STAFF</small>運営ページ</h1>
+    <div class="panel">
+      <p id="deny-text"></p>
+      <div class="form-actions"><a class="btn block" href="member.html">マイページでログイン</a></div>
+    </div>
+  </section>
+
+  <section id="v-admin" hidden>
+    <h1 class="hd"><small>STAFF</small>運営ページ</h1>
+
+    <div class="panel">
+      <label for="ev" style="margin-top:0">いまの大会・イベント名 <small>（交換上限はこの名前ごとに数えます）</small></label>
+      <input id="ev" maxlength="40" placeholder="例：第0回 SPL CUP">
+    </div>
+
+    <h2 class="hd"><small>MEMBER</small>会員をえらぶ</h2>
+    <div class="panel">
+      <button class="btn alt block" id="scan" type="button">📷 会員証のQRを読む</button>
+      <div id="reader" hidden></div>
+      <label for="q">会員番号・ニックネームで探す</label>
+      <input id="q" autocomplete="off" autocapitalize="characters" placeholder="例：K7M2QX / ゆうと">
+      <ul class="list memberlist" id="found" style="margin-top:10px"></ul>
+    </div>
+
+    <div id="sel" hidden>
+      <h2 class="hd"><small>SELECTED</small>選択中の会員</h2>
+      <div class="panel">
+        <div class="who">
+          <div><p class="n" id="s-name"></p><p class="c" id="s-code"></p></div>
+          <div class="s"><b id="s-sp"></b><br><small>SP</small></div>
+        </div>
+        <p class="note" id="s-used"></p>
+      </div>
+
+      <div class="tabs" role="tablist" style="margin-top:14px">
+        <button type="button" role="tab" id="tab-ex" aria-selected="true">♠ チップ交換</button>
+        <button type="button" role="tab" id="tab-gr" aria-selected="false">＋ SPを付与</button>
+      </div>
+
+      <div class="panel" id="p-ex">
+        <p class="sub">交換するSPを選ぶと確認が出ます。</p>
+        <div class="grid4" id="ex-steps" style="margin-top:10px"></div>
+        <label for="ex-n">数を指定 <small>（1 SP = 100チップ単位で調整）</small></label>
+        <div class="stepper">
+          <button type="button" class="sb" data-d="-10">−10</button>
+          <button type="button" class="sb" data-d="-1">−1</button>
+          <input id="ex-n" type="number" inputmode="numeric" min="1" value="1" aria-describedby="ex-prev">
+          <button type="button" class="sb" data-d="1">＋1</button>
+          <button type="button" class="sb" data-d="10">＋10</button>
+        </div>
+        <p class="prev" id="ex-prev"></p>
+        <div class="form-actions"><button class="btn block" id="ex-go" type="button">この数で交換する</button></div>
+      </div>
+
+      <div class="panel" id="p-gr" hidden>
+        <div class="grid2" id="gr-presets"></div>
+        <label for="gr-n">数と理由を指定 <small>（マイナスで減らす・訂正）</small></label>
+        <input id="gr-n" type="number" inputmode="numeric" placeholder="例：150">
+        <input id="gr-r" maxlength="40" placeholder="理由 例：ベストハンド賞" style="margin-top:8px">
+        <div class="form-actions"><button class="btn alt block" id="gr-go" type="button">付与する</button></div>
+      </div>
+
+      <div class="result" id="result" hidden></div>
+      <p class="msg err" id="err" hidden></p>
+
+      <h2 class="hd"><small>HISTORY</small>この会員の履歴</h2>
+      <ul class="list hist" id="hist"></ul>
+    </div>
+  </section>
+</main>
+
+<div class="modal" id="confirm" hidden>
+  <div class="panel">
+    <h3 id="c-title"></h3>
+    <p class="sub" id="c-body"></p>
+    <div class="form-actions grid2">
+      <button class="btn line" id="c-no" type="button">やめる</button>
+      <button class="btn" id="c-yes" type="button">OK</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { api, isDemo, errText, eventKey, tierOf } from "./spl-core.js";
+import { GRANT_PRESETS, CHIPS_PER_SP, MAX_SP_PER_EVENT, EXCHANGE_STEPS } from "./spl-config.js";
+
+const $ = id => document.getElementById(id);
+const fmt = n => Number(n || 0).toLocaleString("ja-JP");
+const show = v => ["v-loading", "v-deny", "v-admin"].forEach(x => ($(x).hidden = x !== v));
+$("demo-bar").hidden = !isDemo;
+
+let staff = null, members = [], sel = null, stopP = null, stopH = null, busy = false;
+
+/* ---- 大会名（この端末に記憶） ---- */
+try { $("ev").value = localStorage.getItem("spl-admin-event") || ""; } catch {}
+$("ev").oninput = () => { try { localStorage.setItem("spl-admin-event", $("ev").value); } catch {} renderSel(); };
+
+/* ---- 確認ダイアログ ---- */
+function ask(title, body) {
+  return new Promise(res => {
+    $("c-title").textContent = title; $("c-body").textContent = body; $("confirm").hidden = false;
+    const done = v => { $("confirm").hidden = true; res(v); };
+    $("c-yes").onclick = () => done(true); $("c-no").onclick = () => done(false);
+    $("c-yes").focus();
+  });
+}
+function showErr(e) { $("err").textContent = typeof e === "string" && /[^\x00-\x7f]/.test(e) ? e : errText(e); $("err").hidden = false; $("result").hidden = true; }
+function showResult(main, sub) {
+  $("err").hidden = true; const r = $("result"); r.textContent = "";
+  const b = document.createElement("big"); b.textContent = main;
+  const s = document.createElement("span"); s.textContent = sub;
+  r.append(b, s); r.hidden = false;
+}
+
+/* ---- 会員検索 ---- */
+async function loadMembers() { try { members = await api.listMembers(); } catch (e) { members = []; showErr(e); } renderFound(); }
+function renderFound() {
+  const q = $("q").value.trim(), ul = $("found"); ul.textContent = "";
+  if (!q) return;
+  const Q = q.toUpperCase().replace(/^SPL-?/, "");
+  const hits = members.filter(m => m.code === Q || m.code.startsWith(Q) || m.name.toLowerCase().includes(q.toLowerCase())).slice(0, 8);
+  if (!hits.length) { const li = document.createElement("li"); li.className = "empty"; li.textContent = "見つかりません"; ul.append(li); return; }
+  for (const m of hits) {
+    const li = document.createElement("li"); li.tabIndex = 0;
+    const a = document.createElement("span"); a.textContent = `${m.name}（${m.code}）`;
+    const b = document.createElement("b"); b.textContent = fmt(m.sp) + " SP";
+    li.append(a, b);
+    li.onclick = li.onkeydown = ev => { if (ev.type === "keydown" && ev.key !== "Enter") return; pick(m.uid); };
+    ul.append(li);
+  }
+}
+$("q").oninput = renderFound;
+$("q").onfocus = () => { if (!members.length) loadMembers(); };
+
+/* ---- QR読み取り ---- */
+let scanner = null;
+$("scan").onclick = async () => {
+  if (scanner) { await stopScan(); return; }
+  if (!window.Html5Qrcode) return showErr("QR読み取りを読み込めませんでした。会員番号で探してください。");
+  $("reader").hidden = false; $("scan").textContent = "読み取りをやめる";
+  scanner = new Html5Qrcode("reader");
+  try {
+    await scanner.start({ facingMode: "environment" }, { fps: 10, qrbox: 220 }, async text => {
+      const m = /^SPL1:(.+)$/.exec(text);
+      if (!m) return;
+      await stopScan(); pick(m[1]);
+    });
+  } catch (e) { await stopScan(); showErr("カメラを使えませんでした。ブラウザのカメラ許可を確認してください。"); }
+};
+async function stopScan() {
+  try { await scanner?.stop(); } catch {}
+  scanner = null; $("reader").hidden = true; $("reader").textContent = ""; $("scan").textContent = "📷 会員証のQRを読む";
+}
+
+/* ---- 会員を選ぶ ---- */
+function pick(uid) {
+  stopP && stopP(); stopH && stopH();
+  $("result").hidden = true; $("err").hidden = true;
+  $("found").textContent = ""; $("q").value = "";
+  stopP = api.watchProfile(uid, p => {
+    if (!p) { sel = null; $("sel").hidden = true; return showErr("no-member"); }
+    sel = p; renderSel(); $("sel").hidden = false;
+  });
+  stopH = api.watchHistory(uid, renderHistory);
+  setTimeout(() => $("sel").scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+}
+
+function usedHere() { const k = eventKey($("ev").value); return (sel && k && sel.exchanged && sel.exchanged[k]) || 0; }
+function renderSel() {
+  if (!sel) return;
+  $("s-name").textContent = sel.name + (sel.grade ? `（${sel.grade}）` : "");
+  $("s-code").textContent = "会員番号 " + sel.code + " ・ " + tierOf(sel.earned).name;
+  $("s-sp").textContent = fmt(sel.sp);
+  const ev = $("ev").value.trim(), used = usedHere(), left = Math.min(sel.sp, MAX_SP_PER_EVENT - used);
+  $("s-used").textContent = ev ? `「${ev}」での交換：${fmt(used)} / ${fmt(MAX_SP_PER_EVENT)} SP（あと ${fmt(Math.max(left, 0))} SP 交換できます）` : "上で大会名を入れると交換できます";
+  document.querySelectorAll("#ex-steps .preset").forEach(b => (b.disabled = !ev || +b.dataset.sp > left));
+  $("ex-go").disabled = !ev;
+  renderPrev();
+}
+
+function renderHistory(list) {
+  const ul = $("hist"); ul.textContent = "";
+  if (!list.length) { const li = document.createElement("li"); li.className = "empty"; li.textContent = "履歴なし"; ul.append(li); return; }
+  for (const h of list.slice(0, 20)) {
+    const li = document.createElement("li");
+    const a = document.createElement("span");
+    const t = document.createElement("span"); t.textContent = h.type === "exchange" ? `チップ交換（${h.reason}）` : h.reason;
+    const m = document.createElement("span"); m.className = "meta"; const d = new Date(h.at);
+    m.textContent = `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}` + (h.chips ? ` ・ ${fmt(h.chips)} チップ` : "");
+    a.append(t, m);
+    const b = document.createElement("b"); b.className = h.amount >= 0 ? "plus" : "minus"; b.textContent = (h.amount >= 0 ? "+" : "") + fmt(h.amount) + " SP";
+    li.append(a, b); ul.append(li);
+  }
+}
+
+/* ---- タブ ---- */
+function tab(t) {
+  $("tab-ex").setAttribute("aria-selected", t === "ex"); $("tab-gr").setAttribute("aria-selected", t === "gr");
+  $("p-ex").hidden = t !== "ex"; $("p-gr").hidden = t !== "gr";
+}
+$("tab-ex").onclick = () => tab("ex"); $("tab-gr").onclick = () => tab("gr");
+
+/* ---- チップ交換 ---- */
+for (const sp of EXCHANGE_STEPS) {
+  const b = document.createElement("button"); b.type = "button"; b.className = "preset"; b.dataset.sp = sp;
+  const big = document.createElement("b"); big.textContent = `${fmt(sp)} SP`;
+  b.append(big, document.createTextNode(`${fmt(sp * CHIPS_PER_SP)}チップ`));
+  b.onclick = () => doExchange(sp);
+  $("ex-steps").append(b);
+}
+$("ex-go").onclick = () => doExchange(parseInt($("ex-n").value, 10));
+function leftHere() { return sel ? Math.max(0, Math.min(sel.sp, MAX_SP_PER_EVENT - usedHere())) : MAX_SP_PER_EVENT; }
+function renderPrev() {
+  const n = parseInt($("ex-n").value, 10) || 0, left = leftHere();
+  $("ex-prev").textContent = n > 0 ? `${fmt(n)} SP → ${fmt(n * CHIPS_PER_SP)} チップ` + (n > left ? `（あと ${fmt(left)} SP までしか交換できません）` : "") : "";
+  $("ex-prev").classList.toggle("over", n > left);
+}
+document.querySelectorAll(".stepper .sb").forEach(b => b.onclick = () => {
+  const n = (parseInt($("ex-n").value, 10) || 0) + +b.dataset.d;
+  $("ex-n").value = Math.max(1, Math.min(MAX_SP_PER_EVENT, n)); renderPrev();
+});
+$("ex-n").oninput = renderPrev;
+
+async function doExchange(sp) {
+  if (!sel || busy) return;
+  const ev = $("ev").value.trim();
+  if (!ev) return showErr("no-event");
+  if (!Number.isInteger(sp) || sp <= 0) return showErr("bad-amount");
+  if (!(await ask(`${sel.name} さん：${fmt(sp)} SP をチップに交換`, `「${ev}」で ${fmt(sp * CHIPS_PER_SP)} チップを渡します。よろしいですか？`))) return;
+  busy = true;
+  try {
+    const r = await api.exchange(sel.uid, sp, ev, staff.uid);
+    showResult(`${fmt(r.chips)} チップ`, `を渡してください（残り ${fmt(r.balance)} SP）`);
+    $("ex-n").value = 1; renderPrev();
+  } catch (e) { showErr(e); }
+  busy = false;
+}
+
+/* ---- SP付与 ---- */
+for (const p of GRANT_PRESETS) {
+  const b = document.createElement("button"); b.type = "button"; b.className = "preset";
+  const big = document.createElement("b"); big.textContent = `+${fmt(p.sp)}`;
+  b.append(big, document.createTextNode(p.label));
+  b.onclick = () => doGrant(p.sp, p.label, p.key);
+  $("gr-presets").append(b);
+}
+$("gr-go").onclick = () => doGrant(parseInt($("gr-n").value, 10), $("gr-r").value);
+
+async function doGrant(sp, reason, key) {
+  if (!sel || busy) return;
+  if (!Number.isInteger(sp) || sp === 0) return showErr("bad-amount");
+  reason = String(reason || "").trim();
+  if (!reason) return showErr("no-reason");
+  const ev = $("ev").value.trim();
+  const full = ev && !reason.includes(ev) ? `${reason}（${ev}）` : reason;
+  const verb = sp > 0 ? `+${fmt(sp)} SP 付与` : `${fmt(sp)} SP 減らす`;
+  if (!(await ask(`${sel.name} さんに ${verb}`, `理由：${full}`))) return;
+  busy = true;
+  try {
+    const r = await api.grant(sel.uid, sp, full, staff.uid, key);
+    showResult(sp > 0 ? `+${fmt(sp)} SP` : `${fmt(sp)} SP`, `${sel.name} さん（残り ${fmt(r.balance)} SP）`);
+    $("gr-n").value = ""; $("gr-r").value = "";
+  } catch (e) { showErr(e); }
+  busy = false;
+}
+
+/* ---- 起動 ---- */
+api.onUser(async u => {
+  staff = u;
+  if (!u) { $("deny-text").textContent = "運営アカウントでログインしてください。"; return show("v-deny"); }
+  if (!(await api.isAdmin(u.uid))) { $("deny-text").textContent = "このアカウントには運営の権限がありません。代表に追加してもらってください。"; return show("v-deny"); }
+  show("v-admin"); loadMembers();
+});
+</script>
+</body>
+</html>
