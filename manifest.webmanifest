@@ -1,0 +1,12 @@
+{
+  "name": "SPL SHUNAN POKER LEAGUE",
+  "short_name": "SPL",
+  "start_url": "./member.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d090a",
+  "theme_color": "#0d090a",
+  "icons": [
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
