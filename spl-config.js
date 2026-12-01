@@ -31,33 +31,24 @@ export const GRANT_PRESETS = [
 ];
 
 // ⑤ ランク：これまでに「もらった」SPの合計（累計獲得SP）で決まります。
+//    各ランクは★1〜★3の3段階（stars は★1・★2・★3になる累計SP）。
 //    チップに交換して残高が減っても、ランクは下がりません。
 export const TIERS = [
-  { id: "bronze", name: "BRONZE", min: 0 },
-  { id: "silver", name: "SILVER", min: 300 },
-  { id: "gold", name: "GOLD", min: 1000 },
-  { id: "platinum", name: "PLATINUM", min: 3000 },
-  { id: "black", name: "BLACK", min: 10000 },
-  // 隠しランク：hidden のランクは、到達するまで一覧にも「次のランク」にも出ません
-  { id: "ruby", name: "RUBY", min: 30000, hidden: true },
+  { id: "bronze", name: "BRONZE", stars: [0, 100, 200] },
+  { id: "silver", name: "SILVER", stars: [300, 500, 700] },
+  { id: "gold", name: "GOLD", stars: [1000, 1600, 2300] },
+  { id: "platinum", name: "PLATINUM", stars: [3000, 5000, 7500] },
+  { id: "black", name: "BLACK", stars: [10000, 15000, 22000] },
+  // 隠しランク：到達するまで一覧にも「次のランク」にも出ません（★なし）
+  { id: "ruby", name: "RUBY", stars: [30000], hidden: true },
 ];
 
-// ⑥ 称号：条件を満たすと自動で手に入り、プロフィールに1つ表示できます。
-//    s は回数の記録（join=参加, win1〜3=入賞, invite=紹介, help=お手伝い, exchange=チップ交換）
-export const TITLES = [
-  { id: "first-step", name: "FIRST STEP", desc: "はじめて大会・練習会に参加", ok: s => s.join + s.first >= 1 },
-  { id: "regular", name: "REGULAR", desc: "参加 5回", ok: s => s.join >= 5 },
-  { id: "veteran", name: "VETERAN", desc: "参加 20回", ok: s => s.join >= 20 },
-  { id: "challenger", name: "CHALLENGER", desc: "大会で3位以内に入る", ok: s => s.win1 + s.win2 + s.win3 >= 1 },
-  { id: "champion", name: "CHAMPION", desc: "大会で優勝する", ok: s => s.win1 >= 1 },
-  { id: "dynasty", name: "DYNASTY", desc: "大会で3回優勝する", ok: s => s.win1 >= 3 },
-  { id: "community", name: "COMMUNITY", desc: "友だち紹介か運営のお手伝い", ok: s => s.invite + s.help >= 1 },
-  { id: "stacker", name: "STACKER", desc: "はじめてチップに交換", ok: s => s.exchange >= 1 },
-];
+// ⑥ 称号（二つ名・やり込み・隠し）の名前と条件は spl-titles.js にあります。
 
 // ④ チップ交換
-//    1 SP = CHIPS_PER_SP チップ。1回の大会で交換できる上限は MAX_SP_PER_EVENT。
-//    上限があることで、ポイントを貯めた人だけが極端に有利にならないようにしています。
+//    1 SP = CHIPS_PER_SP チップ。
+//    交換の上限は大会ごとに運営ページのイベント設定で決めます。
+//    MAX_SP_PER_EVENT は「イベントで上限を決めていないとき」の上限です。
 export const CHIPS_PER_SP = 100;
 export const MAX_SP_PER_EVENT = 100;
 // 運営ページの交換ボタン（SP）。この下の「数を指定」で1 SP単位にも調整できます
