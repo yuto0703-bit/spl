@@ -7,10 +7,12 @@
 //    apiKey が "YOUR_API_KEY" のままだと「デモモード」で動きます。
 //    デモモードはこの端末のブラウザにだけ保存される試用版です。
 export const FIREBASE_CONFIG = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_PROJECT.firebaseapp.com",
-  projectId: "YOUR_PROJECT",
-  appId: "YOUR_APP_ID",
+  apiKey: "AIzaSyDvgCES14urotcBL1kVoMpKcFmJCPk9s3k",
+  authDomain: "spl-poker.firebaseapp.com",
+  projectId: "spl-poker",
+  storageBucket: "spl-poker.firebasestorage.app",
+  messagingSenderId: "102520804762",
+  appId: "1:102520804762:web:789e0c3da0ee95b8a8d623",
 };
 
 // ② 新規登録ボーナス（firestore.rules の WELCOME と同じ値にすること）
