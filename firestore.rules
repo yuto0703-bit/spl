@@ -1,0 +1,72 @@
+rules_version = '2';
+// SPL 会員システムのセキュリティルール
+// ・会員が自分で変えられるのは「名前」「学年」「表示する称号」だけ。SPは運営しか動かせません。
+// ・新規登録のときだけ、ボーナス 50 SP（WELCOME）で口座を作れます。
+// ・運営かどうかは admins/{uid} のドキュメントがあるかで決まります（SETUP.md 参照）。
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    function okName(d) { return d.name is string && d.name.size() >= 1 && d.name.size() <= 20; }
+    function okGrade(d) { return d.grade is string && d.grade.size() <= 10; }
+    // 表示する称号は、条件を満たしたものだけ選べる（spl-config.js の TITLES と同じ条件）
+    function okTitle(t, st) {
+      return t == ''
+        || (t == 'first-step' && st.get('join', 0) + st.get('first', 0) >= 1)
+        || (t == 'regular' && st.get('join', 0) >= 5)
+        || (t == 'veteran' && st.get('join', 0) >= 20)
+        || (t == 'challenger' && st.get('win1', 0) + st.get('win2', 0) + st.get('win3', 0) >= 1)
+        || (t == 'champion' && st.get('win1', 0) >= 1)
+        || (t == 'dynasty' && st.get('win1', 0) >= 3)
+        || (t == 'community' && st.get('invite', 0) + st.get('help', 0) >= 1)
+        || (t == 'stacker' && st.get('exchange', 0) >= 1);
+    }
+
+    match /admins/{uid} {
+      allow read: if isMe(uid);
+      allow write: if false; // 運営の追加は Firebase コンソールから手で行う
+    }
+
+    match /users/{uid} {
+      allow read: if isMe(uid) || isAdmin();
+
+      // 新規登録（WELCOME = 50）
+      allow create: if isMe(uid)
+        && request.resource.data.keys().hasOnly(['name','grade','code','sp','earned','exchanged','createdAt'])
+        && okName(request.resource.data) && okGrade(request.resource.data)
+        && request.resource.data.code is string && request.resource.data.code.matches('^[A-HJ-NP-Z2-9]{6}$')
+        && request.resource.data.sp == 50
+        && request.resource.data.earned == 50
+        && request.resource.data.exchanged == {}
+        && request.resource.data.createdAt == request.time;
+
+      // 本人は名前・学年・表示する称号だけ変更できる
+      allow update: if (isMe(uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','grade','title'])
+          && okName(request.resource.data) && okGrade(request.resource.data)
+          && okTitle(request.resource.data.get('title', ''), resource.data.get('stats', {})))
+        || (isAdmin()
+          && request.resource.data.sp is int && request.resource.data.sp >= 0
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sp','earned','exchanged','stats','name','grade','title']));
+
+      allow delete: if false;
+
+      match /history/{hid} {
+        allow read: if isMe(uid) || isAdmin();
+        // 本人が作れるのは登録ボーナスの1件だけ
+        allow create: if isAdmin()
+          || (isMe(uid) && hid == 'welcome'
+              && request.resource.data.keys().hasOnly(['type','amount','reason','balance','at'])
+              && request.resource.data.type == 'welcome'
+              && request.resource.data.amount == 50
+              && request.resource.data.balance == 50
+              && request.resource.data.at == request.time);
+        allow update, delete: if false; // 履歴は書き換え不可
+      }
+    }
+  }
+}
