@@ -1,7 +1,10 @@
 rules_version = '2';
 // SPL 会員システムのセキュリティルール
-// ・会員が自分で変えられるのは「名前」「学年」「表示する称号」だけ。SPは運営しか動かせません。
+// ・会員が自分で変えられるのは名前・学年・二つ名（前半・後半）だけ。
+//   SP・ランク・戦績は運営しか動かせません。
 // ・新規登録のときだけ、ボーナス 50 SP（WELCOME）で口座を作れます。
+// ・イベントへの申込とキャンセルは本人ができます（受付・結果は運営だけ）。
+// ・デイリーガチャは1日1回。本人が増やせるSPはガチャで当たった分（最大30）だけ。100SP以上は引換券を運営が確認して付与します。
 // ・運営かどうかは admins/{uid} のドキュメントがあるかで決まります（SETUP.md 参照）。
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -13,18 +16,10 @@ service cloud.firestore {
     }
     function okName(d) { return d.name is string && d.name.size() >= 1 && d.name.size() <= 20; }
     function okGrade(d) { return d.grade is string && d.grade.size() <= 10; }
-    // 表示する称号は、条件を満たしたものだけ選べる（spl-config.js の TITLES と同じ条件）
-    function okTitle(t, st) {
-      return t == ''
-        || (t == 'first-step' && st.get('join', 0) + st.get('first', 0) >= 1)
-        || (t == 'regular' && st.get('join', 0) >= 5)
-        || (t == 'veteran' && st.get('join', 0) >= 20)
-        || (t == 'challenger' && st.get('win1', 0) + st.get('win2', 0) + st.get('win3', 0) >= 1)
-        || (t == 'champion' && st.get('win1', 0) >= 1)
-        || (t == 'dynasty' && st.get('win1', 0) >= 3)
-        || (t == 'community' && st.get('invite', 0) + st.get('help', 0) >= 1)
-        || (t == 'stacker' && st.get('exchange', 0) >= 1);
-    }
+    // 日本時間の「日」の番号（spl-gacha.js の dayNumber と同じ計算）
+    function today() { return string(int((request.time.toMillis() + 32400000) / 86400000)); }
+    function gachaPath(uid) { return /databases/$(database)/documents/users/$(uid)/gacha/$(today()); }
+    function okId(d, k) { return !(k in d) || (d[k] is string && d[k].matches('^[a-z0-9-]{0,24}$')); }
 
     match /admins/{uid} {
       allow read: if isMe(uid);
@@ -32,7 +27,8 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow read: if isMe(uid) || isAdmin();
+      // プロフィールと戦績は会員どうしで見られる（SPの履歴は本人と運営だけ）
+      allow read: if signedIn();
 
       // 新規登録（WELCOME = 50）
       allow create: if isMe(uid)
@@ -44,14 +40,21 @@ service cloud.firestore {
         && request.resource.data.exchanged == {}
         && request.resource.data.createdAt == request.time;
 
-      // 本人は名前・学年・表示する称号だけ変更できる
+      // 本人はプロフィールだけ変更できる
       allow update: if (isMe(uid)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','grade','title'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','grade','tPre','tSuf','tAward'])
           && okName(request.resource.data) && okGrade(request.resource.data)
-          && okTitle(request.resource.data.get('title', ''), resource.data.get('stats', {})))
+          && okId(request.resource.data, 'tPre') && okId(request.resource.data, 'tSuf') && okId(request.resource.data, 'tAward'))
+        // デイリーガチャで当たったSP（その日のガチャを引いたときだけ、当たった分＝最大30だけ増やせる。100以上は引換券で運営が付与）
+        || (isMe(uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sp','earned'])
+          && !exists(gachaPath(uid)) && existsAfter(gachaPath(uid))
+          && getAfter(gachaPath(uid)).data.sp > 0
+          && request.resource.data.sp == resource.data.sp + getAfter(gachaPath(uid)).data.sp
+          && request.resource.data.earned == resource.data.earned + getAfter(gachaPath(uid)).data.sp)
         || (isAdmin()
           && request.resource.data.sp is int && request.resource.data.sp >= 0
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sp','earned','exchanged','stats','name','grade','title']));
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sp','earned','exchanged','stats','results','attended','name','grade','tPre','tSuf','tAward']));
 
       allow delete: if false;
 
@@ -64,8 +67,57 @@ service cloud.firestore {
               && request.resource.data.type == 'welcome'
               && request.resource.data.amount == 50
               && request.resource.data.balance == 50
+              && request.resource.data.at == request.time)
+          // ガチャで当たったSPの履歴（1日1件）
+          || (isMe(uid) && hid == 'g' + today()
+              && request.resource.data.keys().hasOnly(['type','amount','reason','balance','at'])
+              && request.resource.data.type == 'gacha'
+              && request.resource.data.amount == getAfter(gachaPath(uid)).data.sp
+              && request.resource.data.balance == getAfter(/databases/$(database)/documents/users/$(uid)).data.sp
               && request.resource.data.at == request.time);
         allow update, delete: if false; // 履歴は書き換え不可
+      }
+
+      // デイリーガチャ：1日1回（ドキュメントIDが今日の番号）、その場で増えるSPは最大30
+      // かけら交換は x〜 のIDで記録。引換券の「使用済み」は運営だけが付けられる
+      match /gacha/{day} {
+        allow read: if signedIn();
+        allow create: if isMe(uid) && (
+          (day == today()
+            && request.resource.data.keys().hasOnly(['item','sp','at','dup','ticket'])
+            && request.resource.data.item is string && request.resource.data.item.size() <= 24
+            && request.resource.data.sp is int && request.resource.data.sp >= 0 && request.resource.data.sp <= 30
+            && (!('ticket' in request.resource.data) || request.resource.data.ticket in [100, 300, 1000])
+            && (!('dup' in request.resource.data) || request.resource.data.dup == true)
+            && request.resource.data.at == request.time)
+          || (day.matches('^x[0-9]+$')
+            && request.resource.data.keys().hasOnly(['item','ex','at'])
+            && request.resource.data.item is string && request.resource.data.item.size() <= 24
+            && request.resource.data.ex == true
+            && request.resource.data.at == request.time));
+        allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['redeemed']);
+        allow delete: if false;
+      }
+    }
+
+    match /events/{eid} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+
+      function evOpen() { return get(/databases/$(database)/documents/events/$(eid)).data.status == 'open'; }
+
+      match /entries/{uid} {
+        allow read: if signedIn();
+        // 申込：本人が、受付前の状態でだけ作れる
+        allow create: if isAdmin()
+          || (isMe(uid) && evOpen()
+              && request.resource.data.keys().hasOnly(['name','at','checkedIn'])
+              && request.resource.data.checkedIn == false
+              && request.resource.data.at == request.time
+              && request.resource.data.name is string && request.resource.data.name.size() <= 20);
+        // キャンセル：受付前なら本人が消せる
+        allow delete: if isAdmin() || (isMe(uid) && evOpen() && resource.data.checkedIn == false);
+        allow update: if isAdmin();
       }
     }
   }
