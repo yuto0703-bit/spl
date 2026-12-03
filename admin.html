@@ -61,6 +61,8 @@
       <label for="q">会員番号・ニックネームで探す</label>
       <input id="q" autocomplete="off" autocapitalize="characters" placeholder="例：K7M2QX / ゆうと">
       <ul class="list memberlist" id="found" style="margin-top:10px"></ul>
+      <button class="btn alt sm block" id="chk" type="button" style="margin-top:10px">⚠ 要チェックの会員を見る（サブ垢・警告・凍結）</button>
+      <ul class="list memberlist" id="chklist" hidden style="margin-top:8px"></ul>
     </div>
 
     <div id="sel" hidden>
@@ -75,6 +77,16 @@
         <div class="awbox" style="margin-top:12px">
           <p class="gh">🏆 運営特別賞を贈る</p>
           <div style="display:flex;gap:8px;margin-top:8px"><select id="s-aw"></select><button class="btn alt sm" id="s-awgo" type="button">贈る</button></div>
+        </div>
+        <div class="flagbox" id="s-flagbox" style="margin-top:12px">
+          <p class="gh">🛡 アカウントの状態 <span class="flagst" id="s-flagst"></span></p>
+          <p class="note" id="s-devs"></p>
+          <input id="s-fnote" maxlength="60" placeholder="本人に見せるひとこと（なくてもOK）" style="margin-top:8px">
+          <div class="flagbtns">
+            <button class="btn alt sm" type="button" data-f="">✅ 通常</button>
+            <button class="btn alt sm" type="button" data-f="warn">⚠ 警告</button>
+            <button class="btn sm" type="button" data-f="ban">⛔ 凍結</button>
+          </div>
         </div>
         <div id="s-tickets" hidden style="margin-top:12px">
           <p class="gh">🎟 ガチャのSP引換券</p>
@@ -123,12 +135,34 @@
     <div id="ev-home">
       <button class="btn block" id="ev-new" type="button">＋ 新しいイベントを作る</button>
       <ul class="list memberlist" id="ev-list" style="margin-top:14px"></ul>
+
+      <h2 class="hd" style="margin-top:22px"><small>GIFT</small>プレゼント配布</h2>
+      <div class="panel">
+        <p class="note">期間中にマイページを開いた会員が「受け取る」を押すと、ガチャチケットがもらえます（1人1回）。</p>
+        <ul class="list" id="gf-list" style="margin-top:8px"></ul>
+        <button class="btn alt sm block" id="gf-xmas" type="button" style="margin-top:10px">🎄 クリスマスの内容を入れる</button>
+        <label for="gf-label">名前</label>
+        <input id="gf-label" maxlength="30" placeholder="例：クリスマスプレゼント">
+        <div style="display:flex;gap:8px">
+          <div style="flex:1"><label for="gf-from">はじまり</label><input id="gf-from" type="date"></div>
+          <div style="flex:1"><label for="gf-to">おわり</label><input id="gf-to" type="date"></div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <div style="flex:1"><label for="gf-t">🎟 ガチャチケット</label><select id="gf-t"><option>0</option><option selected>1</option><option>2</option><option>3</option></select></div>
+          <div style="flex:1"><label for="gf-r">✨ RR以上確定</label><select id="gf-r"><option>0</option><option selected>1</option><option>2</option><option>3</option></select></div>
+        </div>
+        <button class="btn block" id="gf-save" type="button" style="margin-top:12px">プレゼントを用意する</button>
+        <p class="msg err" id="gf-msg" hidden></p>
+      </div>
     </div>
 
     <form class="panel" id="ev-form" hidden style="margin-top:4px">
       <h3 class="fh" id="ef-title">新しいイベント</h3>
       <label for="ef-name">イベント名</label>
       <input id="ef-name" maxlength="40" required placeholder="例：第1回 SPL CUP">
+      <label for="ef-kind">種類 <small>（参加SP・入賞SPが変わります）</small></label>
+      <select id="ef-kind"></select>
+      <p class="note" id="ef-kindinfo" style="margin-top:4px"></p>
       <label for="ef-date">日時</label>
       <input id="ef-date" type="datetime-local" required>
       <label for="ef-place">場所</label>
@@ -193,11 +227,11 @@
 </div>
 
 <script type="module">
-import { api, isDemo, errText, eventKey, tierOf, capOf } from "./spl-core.js";
+import { api, isDemo, errText, eventKey, tierOf, capOf, isFrozen, deviceGroups, kindOf } from "./spl-core.js";
 import { fmtWhen } from "./spl-ui.js";
-import { drawFor, itemOf } from "./spl-gacha.js";
+import { drawFor, itemOf, dayNumber, OLD_RATES } from "./spl-gacha.js";
 import { AWARDS } from "./spl-titles.js";
-import { GRANT_PRESETS, CHIPS_PER_SP, MAX_SP_PER_EVENT, EXCHANGE_STEPS } from "./spl-config.js";
+import { GRANT_PRESETS, CHIPS_PER_SP, MAX_SP_PER_EVENT, EXCHANGE_STEPS, EVENT_KINDS } from "./spl-config.js";
 
 const $ = id => document.getElementById(id);
 const fmt = n => Number(n || 0).toLocaleString("ja-JP");
@@ -228,7 +262,9 @@ function showResult(main, sub) {
 }
 
 /* ---- 会員検索 ---- */
-async function loadMembers() { try { members = await api.listMembers(); } catch (e) { members = []; showErr(e); } renderFound(); }
+let groups = {};
+async function loadMembers() { try { members = await api.listMembers(); } catch (e) { members = []; showErr(e); } groups = deviceGroups(members); renderFound(); renderSel(); }
+const flagMark = m => (m.flag === "ban" ? "⛔" : m.flag === "warn" ? "⚠" : "") + (groups[m.uid] ? "📱" : "");
 function renderFound() {
   const q = $("q").value.trim(), ul = $("found"); ul.textContent = "";
   if (!q) return;
@@ -237,7 +273,7 @@ function renderFound() {
   if (!hits.length) { const li = document.createElement("li"); li.className = "empty"; li.textContent = "見つかりません"; ul.append(li); return; }
   for (const m of hits) {
     const li = document.createElement("li"); li.tabIndex = 0;
-    const a = document.createElement("span"); a.textContent = `${m.name}（${m.code}）`;
+    const a = document.createElement("span"); a.textContent = `${flagMark(m)}${m.name}（${m.code}）`;
     const b = document.createElement("b"); b.textContent = fmt(m.sp) + " SP";
     li.append(a, b);
     li.onclick = li.onkeydown = ev => { if (ev.type === "keydown" && ev.key !== "Enter") return; pick(m.uid); };
@@ -245,6 +281,25 @@ function renderFound() {
   }
 }
 $("q").oninput = renderFound;
+/* 要チェック：同じ端末で複数アカウント・警告中・凍結中 */
+$("chk").onclick = async () => {
+  const ul = $("chklist");
+  if (!ul.hidden) { ul.hidden = true; return; }
+  await loadMembers(); ul.textContent = ""; ul.hidden = false;
+  const hits = members.filter(m => m.flag || groups[m.uid]);
+  if (!hits.length) { const li = document.createElement("li"); li.className = "empty"; li.textContent = "いまは気になる会員はいません"; ul.append(li); return; }
+  hits.forEach(m => {
+    const li = document.createElement("li"); li.tabIndex = 0;
+    const a = document.createElement("span"); a.textContent = `${flagMark(m)}${m.name}（${m.code}）`;
+    const sub = document.createElement("span"); sub.className = "meta";
+    sub.textContent = groups[m.uid] ? "同じ端末：" + groups[m.uid].map(u => (members.find(x => x.uid === u) || {}).name || "?").join("・") : (m.flag === "ban" ? "凍結中" : "警告中");
+    a.append(sub);
+    const b = document.createElement("b"); b.textContent = fmt(m.sp) + " SP";
+    li.append(a, b);
+    li.onclick = li.onkeydown = ev => { if (ev.type === "keydown" && ev.key !== "Enter") return; pick(m.uid); };
+    ul.append(li);
+  });
+};
 $("q").onfocus = () => { if (!members.length) loadMembers(); };
 
 /* ---- QR読み取り ---- */
@@ -273,6 +328,7 @@ $("scan").onclick = () => startScan("scan", "reader", "📷 会員証のQRを読
 /* ---- 会員を選ぶ ---- */
 function pick(uid) {
   stopP && stopP(); stopH && stopH();
+  if (!members.length) loadMembers();
   $("result").hidden = true; $("err").hidden = true;
   $("found").textContent = ""; $("q").value = "";
   stopP = api.watchProfile(uid, p => {
@@ -288,14 +344,17 @@ function usedHere() { const k = eventKey($("ev").value); return (sel && k && sel
 function renderSel() {
   if (!sel) return;
   $("s-name").textContent = sel.name + (sel.grade ? `（${sel.grade}）` : "");
-  $("s-code").textContent = "会員番号 " + sel.code + " ・ " + tierOf(sel.earned).label;
+  $("s-code").textContent = "会員番号 " + sel.code + " ・ " + tierOf(sel).label;
   $("s-sp").textContent = fmt(sel.sp);
   const ev = $("ev").value.trim(), used = usedHere(), cap = capNow(), left = Math.min(sel.sp, cap - used);
   $("s-used").textContent = !ev ? "上で大会名を入れると交換できます"
     : cap === 0 ? `「${ev}」はチップ交換なしの大会です`
     : `「${ev}」での交換：${fmt(used)} / 上限 ${fmt(cap)} SP（あと ${fmt(Math.max(left, 0))} SP 交換できます）` + (curEvByName() ? "" : "　※イベント設定がないので標準の上限");
-  document.querySelectorAll("#ex-steps .preset").forEach(b => (b.disabled = !ev || +b.dataset.sp > left));
-  $("ex-go").disabled = !ev;
+  const frz = isFrozen(sel);
+  if (frz) $("s-used").textContent = "⛔ 凍結中の会員です。チップ交換はできません";
+  document.querySelectorAll("#ex-steps .preset").forEach(b => (b.disabled = frz || !ev || +b.dataset.sp > left));
+  $("ex-go").disabled = !ev || frz;
+  renderFlagBox();
   renderPrev();
   const evo = events.find(x => x.name === ev && x.status !== "done");
   $("s-checkin").hidden = !evo;
@@ -321,7 +380,7 @@ function renderHistory(list) {
     const m = document.createElement("span"); m.className = "meta"; const d = new Date(h.at);
     m.textContent = `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}` + (h.chips ? ` ・ ${fmt(h.chips)} チップ` : "");
     a.append(t, m);
-    const b = document.createElement("b"); b.className = h.amount >= 0 ? "plus" : "minus"; b.textContent = (h.amount >= 0 ? "+" : "") + fmt(h.amount) + " SP";
+    const b = document.createElement("b"); b.className = h.amount >= 0 ? "plus" : "minus"; b.textContent = h.type === "flag" ? "🛡" : h.type === "award" ? "🏆" : (h.amount >= 0 ? "+" : "") + fmt(h.amount) + " SP";
     li.append(a, b); ul.append(li);
   }
 }
@@ -371,6 +430,33 @@ async function doExchange(sp) {
   busy = false;
 }
 
+/* ---- アカウントの状態（警告・凍結） ---- */
+function renderFlagBox() {
+  if (!sel) return;
+  const f = sel.flag || "";
+  $("s-flagst").textContent = f === "ban" ? "⛔ 凍結中" : f === "warn" ? "⚠ 警告中" : "✅ 通常";
+  $("s-flagst").className = "flagst " + f;
+  const g = groups[sel.uid];
+  $("s-devs").textContent = g ? "📱 同じ端末でログインしたアカウント：" + g.map(u => { const m = members.find(x => x.uid === u); return m ? `${m.name}（${m.code}）` : "?"; }).join("、") + "　※家族や友だちのスマホを借りてログインした場合もここに出ます"
+    : "同じ端末の別アカウントは見つかっていません";
+  if (document.activeElement !== $("s-fnote")) $("s-fnote").value = sel.flagNote || "";
+  document.querySelectorAll("#s-flagbox [data-f]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.f === f)));
+}
+document.querySelectorAll("#s-flagbox [data-f]").forEach(b => b.onclick = async () => {
+  if (!sel || busy) return;
+  const f = b.dataset.f, note = $("s-fnote").value.trim();
+  const title = f === "ban" ? `${sel.name} さんを凍結` : f === "warn" ? `${sel.name} さんに警告` : `${sel.name} さんを通常に戻す`;
+  const body = f === "ban" ? "ガチャ・スタンプ・チップ交換ができなくなります。マイページに「運営に連絡してください」と出ます。" : f === "warn" ? "マイページに警告が出ます（機能はそのまま使えます）。" : "警告・凍結を解除します。";
+  if (!(await ask(title, body + (note ? `　ひとこと：${note}` : "")))) return;
+  busy = true;
+  try {
+    await api.setFlag(sel.uid, f, note, staff.uid);
+    showResult(f === "ban" ? "⛔ 凍結しました" : f === "warn" ? "⚠ 警告しました" : "✅ 通常に戻しました", sel.name + " さん");
+    const m = members.find(x => x.uid === sel.uid); if (m) Object.assign(m, { flag: f, flagNote: note });
+  } catch (e) { showErr(e); }
+  busy = false;
+});
+
 /* ---- SP付与 ---- */
 for (const p of GRANT_PRESETS) {
   const b = document.createElement("button"); b.type = "button"; b.className = "preset";
@@ -418,11 +504,13 @@ async function loadTickets(uid) {
   const box = $("s-tickets"), ul = $("s-tklist"); ul.textContent = "";
   box.hidden = !list.length;
   list.forEach(x => {
-    const truth = drawFor(uid, x.day).item, ok = truth.id === x.item && truth.kind === "ticket" && truth.sp === x.ticket;
+    // 今の確率でも、変える前の確率でも一致すれば本物（確率の変更前に当たった券もそのまま使える）
+    const same = t => t.id === x.item && t.kind === "ticket" && t.sp === x.ticket;
+    const ok = same(drawFor(uid, x.tk ? x.id : x.day).item) || same(drawFor(uid, x.tk ? x.id : x.day, new Set(), OLD_RATES).item);
     const li = document.createElement("li");
     const a = document.createElement("span"); a.textContent = `${x.ticket} SP 引換券`;
     const m = document.createElement("span"); m.className = "meta";
-    const d = new Date(x.day * 864e5); m.textContent = `${d.getUTCMonth() + 1}/${d.getUTCDate()} に当選 ・ ` + (ok ? "✓ 本物" : "✗ 記録と一致しません（無効）");
+    const d = new Date((x.tk ? x.stampDay : x.day) * 864e5); m.textContent = `${d.getUTCMonth() + 1}/${d.getUTCDate()} に当選${x.tk ? "（チケット）" : ""} ・ ` + (ok ? "✓ 本物" : "✗ 記録と一致しません（無効）");
     a.append(m); li.append(a);
     if (x.redeemed) { const b = document.createElement("b"); b.textContent = "使用済み"; li.append(b); }
     else if (ok) {
@@ -430,7 +518,7 @@ async function loadTickets(uid) {
       b.onclick = async () => {
         if (busy || !(await ask(`${x.ticket} SP 引換券を使う`, `${sel ? sel.name : ""} さんに ${x.ticket} SP を付与します。`))) return;
         busy = true;
-        try { const r = await api.redeemTicket(uid, x.day, staff.uid); showResult(`+${fmt(x.ticket)} SP`, `引換券を使いました（残り ${fmt(r.balance)} SP）`); loadTickets(uid); }
+        try { const r = await api.redeemTicket(uid, x.tk ? x.id : x.day, staff.uid); showResult(`+${fmt(x.ticket)} SP`, `引換券を使いました（残り ${fmt(r.balance)} SP）`); loadTickets(uid); }
         catch (e) { showErr(e); }
         busy = false;
       };
@@ -459,7 +547,7 @@ function renderEvList() {
   for (const e of events) {
     const li = document.createElement("li"); li.tabIndex = 0;
     const a = document.createElement("span"); const t = document.createElement("span"); t.textContent = e.name;
-    const m = document.createElement("span"); m.className = "meta"; m.textContent = fmtWhen(e.date) + (e.place ? " ・ " + e.place : "");
+    const m = document.createElement("span"); m.className = "meta"; m.textContent = kindOf(e).label + " ・ " + fmtWhen(e.date) + (e.place ? " ・ " + e.place : "");
     a.append(t, m);
     const b = document.createElement("b"); b.textContent = ST[e.status] || ""; b.className = e.status === "open" ? "plus" : "";
     li.append(a, b);
@@ -475,15 +563,21 @@ function openForm(e) {
   $("ef-place").value = e ? e.place || "" : ""; $("ef-cap").value = e ? e.capacity || 0 : 0;
   $("ef-status").value = e ? e.status : "open"; $("ef-note").value = e ? e.note || "" : "";
   $("ef-max").value = e && Number.isInteger(e.maxSp) ? e.maxSp : "";
+  $("ef-kind").value = kindOf(e).id; kindInfo();
   $("ef-del").hidden = !e; $("ef-msg").hidden = true; evShow("form");
 }
 $("ev-new").onclick = () => openForm(null);
 $("ef-cancel").onclick = () => (editing ? openEv(editing) : evShow("home"));
+/* イベントの種類 */
+const kindText = k => `参加 +${k.join} SP` + (k.places.some(x => x) ? ` ・ 1位 +${k.places[0]} ／ 2位 +${k.places[1]} ／ 3位 +${k.places[2]}` + (k.top8 ? ` ／ 4〜8位 +${k.top8}` : "") : " ・ 順位のSPなし");
+EVENT_KINDS.forEach(k => { const o = document.createElement("option"); o.value = k.id; o.textContent = k.label; $("ef-kind").append(o); });
+function kindInfo() { $("ef-kindinfo").textContent = kindText(EVENT_KINDS.find(k => k.id === $("ef-kind").value) || kindOf(null)) + ($("ef-kind").value === "major" ? " ・ 8位以内は LEGEND の条件にもなります" : ""); }
+$("ef-kind").onchange = kindInfo;
 $("ev-form").onsubmit = async e => {
   e.preventDefault();
   if (!$("ef-name").value.trim() || !$("ef-date").value) { $("ef-msg").textContent = "イベント名と日時を入れてください。"; $("ef-msg").hidden = false; return; }
   try {
-    const id = await api.saveEvent(editing, { name: $("ef-name").value, date: $("ef-date").value, place: $("ef-place").value, capacity: $("ef-cap").value, status: $("ef-status").value, note: $("ef-note").value, maxSp: $("ef-max").value });
+    const id = await api.saveEvent(editing, { name: $("ef-name").value, date: $("ef-date").value, place: $("ef-place").value, capacity: $("ef-cap").value, status: $("ef-status").value, kind: $("ef-kind").value, note: $("ef-note").value, maxSp: $("ef-max").value });
     openEv(id);
   } catch (err) { $("ef-msg").textContent = errText(err); $("ef-msg").hidden = false; }
 };
@@ -534,7 +628,7 @@ let picks = {};
 function renderEv() {
   if (!curEv) return;
   const e = events.find(x => x.id === curEv.id) || curEv; curEv = e;
-  $("ed-when").textContent = fmtWhen(e.date) + (e.place ? " ・ " + e.place : "") + " ・ " + (ST[e.status] || "") + " ・ 交換上限 " + (capOf(e) ? capOf(e) + " SP" : "なし");
+  $("ed-when").textContent = `【${kindOf(e).label}】` + fmtWhen(e.date) + (e.place ? " ・ " + e.place : "") + " ・ " + (ST[e.status] || "") + " ・ 交換上限 " + (capOf(e) ? capOf(e) + " SP" : "なし") + " ／ " + kindText(kindOf(e));
   $("ed-name").textContent = e.name;
   const inN = curEntries.filter(x => x.checkedIn).length;
   $("ed-count").textContent = `申込 ${curEntries.length}${e.capacity ? " / 定員 " + e.capacity : ""} ・ 受付済み ${inN}`;
@@ -565,7 +659,7 @@ function renderEv() {
   }
   const ins = curEntries.filter(x => x.checkedIn);
   if (!ins.length) { const p = document.createElement("p"); p.className = "sub"; p.textContent = "受付済みの人がいると、ここで順位を入力できます。"; box.append(p); return; }
-  const p = document.createElement("p"); p.className = "sub"; p.textContent = "順位を選んで確定すると、1〜3位に入賞SPと称号が自動で付きます。全員の順位を入れなくてもOK（入れた人だけ戦績に残ります）。"; box.append(p);
+  const p = document.createElement("p"); p.className = "sub"; p.textContent = `順位を選んで確定すると、入賞SPと称号が自動で付きます（${kindText(kindOf(e)).replace(/^参加 \+\d+ SP ・ /, "")}）。全員の順位を入れなくてもOK（入れた人だけ戦績に残ります）。`; box.append(p);
   const ul2 = document.createElement("ul"); ul2.className = "list"; ul2.style.marginTop = "10px";
   ins.forEach(x => {
     const li = document.createElement("li"); const a = document.createElement("span"); a.textContent = x.name;
@@ -591,6 +685,39 @@ async function saveResults() {
   busy = false;
 }
 
+/* ---- プレゼント配布 ---- */
+const dateToDay = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ""); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5 : null; };
+const dayToLabel = d => { const x = new Date(d * 864e5); return `${x.getUTCMonth() + 1}/${x.getUTCDate()}`; };
+let gifts = [];
+function renderGifts() {
+  const ul = $("gf-list"); ul.textContent = ""; const today = dayNumber();
+  if (!gifts.length) { const li = document.createElement("li"); li.className = "empty"; li.textContent = "まだプレゼントはありません"; ul.append(li); return; }
+  gifts.forEach(g => {
+    const li = document.createElement("li");
+    const a = document.createElement("span"); a.textContent = "🎁 " + g.label;
+    const m = document.createElement("span"); m.className = "meta";
+    m.textContent = `${dayToLabel(g.from)}〜${dayToLabel(g.to)} ・ 🎟×${g.t} ✨×${g.r} ・ ` + (today < g.from ? "これから" : today > g.to ? "終了" : "配布中");
+    a.append(m); li.append(a);
+    const b = document.createElement("button"); b.type = "button"; b.className = "btn line sm"; b.textContent = "削除";
+    b.onclick = async () => { if (await ask(`「${g.label}」を削除`, "まだ受け取っていない人はもらえなくなります（受け取り済みのチケットはそのまま使えます）。")) api.deleteGift(g.id).catch(showErr); };
+    li.append(b); ul.append(li);
+  });
+}
+$("gf-xmas").onclick = () => {
+  const y = new Date(Date.now() + 9 * 3600e3).getUTCFullYear();
+  $("gf-label").value = "クリスマスプレゼント"; $("gf-from").value = `${y}-12-24`; $("gf-to").value = `${y}-12-25`; $("gf-t").value = "1"; $("gf-r").value = "1";
+};
+$("gf-save").onclick = async () => {
+  const from = dateToDay($("gf-from").value), to = dateToDay($("gf-to").value), label = $("gf-label").value.trim();
+  const msg = t => { $("gf-msg").textContent = t; $("gf-msg").hidden = !t; };
+  if (!label || from == null || to == null) return msg("名前と期間を入れてください。");
+  if (to < from) return msg("おわりの日は、はじまりの日より後にしてください。");
+  if (+$("gf-t").value + +$("gf-r").value === 0) return msg("チケットを1枚以上にしてください。");
+  if (!(await ask(`「${label}」を用意する`, `${dayToLabel(from)}〜${dayToLabel(to)} ・ ガチャチケット×${$("gf-t").value} ＋ RR以上確定×${$("gf-r").value}`))) return;
+  try { await api.saveGift(null, { label, from, to, t: $("gf-t").value, r: $("gf-r").value }); msg(""); $("gf-label").value = ""; }
+  catch (e) { msg(errText(e)); }
+};
+
 /* ---- 起動 ---- */
 api.onUser(async u => {
   staff = u;
@@ -598,6 +725,7 @@ api.onUser(async u => {
   if (!(await api.isAdmin(u.uid))) { $("deny-text").textContent = "このアカウントには運営の権限がありません。代表に追加してもらってください。"; return show("v-deny"); }
   show("v-admin"); loadMembers();
   api.watchEvents(list => { events = list; renderEvList(); renderEv(); renderSel(); });
+  api.watchGiftDefs(list => { gifts = list; renderGifts(); });
 });
 </script>
 </body>
