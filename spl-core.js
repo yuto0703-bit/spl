@@ -3,21 +3,31 @@
    Firebase（本番）とデモモード（この端末だけに保存）の2通りで動きます。
    画面側はどちらでも同じ関数を呼ぶだけです。
    ===================================================================== */
-import { FIREBASE_CONFIG, WELCOME_SP, CHIPS_PER_SP, MAX_SP_PER_EVENT, TIERS, GRANT_PRESETS } from "./spl-config.js";
+import { FIREBASE_CONFIG, WELCOME_SP, CHIPS_PER_SP, MAX_SP_PER_EVENT, TIERS, GRANT_PRESETS, EVENT_KINDS } from "./spl-config.js";
 
 /* ランク（★つき） */
-const STAT_KEYS = ["join", "first", "win1", "win2", "win3", "invite", "help", "exchange", "lucky7"];
+const STAT_KEYS = ["join", "first", "win1", "win2", "win3", "top8", "bigwin", "invite", "help", "exchange", "lucky7"];
 export function statsOf(p) { const s = {}; for (const k of STAT_KEYS) s[k] = (p && p.stats && p.stats[k]) || 0; return s; }
 export const STEPS = TIERS.flatMap(t => t.stars.map((min, i) => ({ id: t.id, name: t.name, star: t.hidden ? 0 : i + 1, min, hidden: !!t.hidden })))
   .map((x, i) => ({ ...x, idx: i }));
-export function tierOf(earned) {
+/* LEGEND：RUBY＋県・全国大会で8位以内、または「殿堂入り」 */
+const RUBY_MIN = (TIERS.find(t => t.id === "ruby") || { stars: [Infinity] }).stars[0];
+export const LEGEND = { id: "legend", name: "LEGEND", star: 0, min: Infinity, hidden: true, idx: STEPS.length };
+export function isLegend(p) {
+  if (!p || typeof p !== "object") return false;
+  return ((p.awards || {})["aw-dendo"] || 0) > 0 || ((p.earned || 0) >= RUBY_MIN && ((p.stats || {}).bigwin || 0) > 0);
+}
+// 会員（プロフィール）か累計SPを渡すとランクを返す
+export function tierOf(x) {
+  if (isLegend(x)) return { ...LEGEND, next: null, label: "LEGEND" };
+  const earned = x && typeof x === "object" ? x.earned : x;
   let cur = STEPS[0];
   for (const st of STEPS) if ((earned || 0) >= st.min) cur = st;
   const next = STEPS.slice(cur.idx + 1).find(x => !x.hidden) || null; // 隠しランクは予告しない
   return { ...cur, next, label: stepLabel(cur) };
 }
 export function stepLabel(st) { return st.star ? `${st.name}★${st.star}` : st.name; }
-export function starStr(st) { return st.star ? "★".repeat(st.star) + "☆".repeat(3 - st.star) : "◆"; }
+export function starStr(st) { return st.id === "legend" ? "✦" : st.star ? "★".repeat(st.star) + "☆".repeat(3 - st.star) : "◆"; }
 
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // 0/O・1/I を除いて読み間違いを防ぐ
 export function makeCode() {
@@ -52,23 +62,28 @@ export function cleanEvent(d) {
     capacity: Math.max(0, Math.min(500, parseInt(d.capacity, 10) || 0)),
     note: String(d.note || "").trim().slice(0, 300),
     status: ["open", "closed", "done"].includes(d.status) ? d.status : "open",
+    kind: EVENT_KINDS.some(k => k.id === d.kind) ? d.kind : "campus",
     // チップ交換の上限SP（空なら標準の MAX_SP_PER_EVENT、0なら交換なし）
     maxSp: d.maxSp === "" || d.maxSp == null || isNaN(parseInt(d.maxSp, 10)) ? null : Math.max(0, Math.min(100000, parseInt(d.maxSp, 10))),
   };
 }
 const preset = key => GRANT_PRESETS.find(g => g.key === key);
-/* 受付で付けるSP：参加 +α、はじめての人には「はじめての参加」も */
-function checkInGrants(user, evName) {
-  const s = statsOf(user), out = [];
-  const j = preset("join"), f = preset("first");
-  if (j) out.push({ key: "join", sp: j.sp, reason: `${j.label}（${evName}）` });
-  if (f && s.join + s.first === 0) out.push({ key: "first", sp: f.sp, reason: `${f.label}（${evName}）` });
+export const kindOf = ev => EVENT_KINDS.find(k => k.id === (ev && ev.kind)) || EVENT_KINDS.find(k => k.id === "campus") || EVENT_KINDS[0];
+/* 受付で付けるSP：イベントの種類の参加SP、はじめての人には「はじめての参加」も */
+function checkInGrants(user, ev) {
+  const s = statsOf(user), out = [], k = kindOf(ev), f = preset("first");
+  if (k.join > 0) out.push({ key: "join", sp: k.join, reason: `${k.label}に参加（${ev.name}）` });
+  if (f && s.join + s.first === 0) out.push({ key: "first", sp: f.sp, reason: `${f.label}（${ev.name}）` });
   return out;
 }
-/* 順位で付けるSP：1〜3位 */
-function placeGrants(place, evName) {
-  const g = preset("win" + place);
-  return g && place >= 1 && place <= 3 ? [{ key: g.key, sp: g.sp, reason: `${g.label}（${evName}）` }] : [];
+/* 順位で付けるSP：1〜3位と4〜8位（イベントの種類で変わる） */
+function placeGrants(place, ev) {
+  const k = kindOf(ev), out = [];
+  const sp = place >= 1 && place <= 3 ? k.places[place - 1] || 0 : place >= 4 && place <= 8 ? k.top8 || 0 : 0;
+  const key = place >= 1 && place <= 3 ? "win" + place : "top8";
+  if (place >= 1 && place <= 8 && (sp > 0 || k.id !== "practice")) out.push({ key, sp, reason: `${k.label} ${place}位（${ev.name}）` });
+  if (k.id === "major" && place >= 1 && place <= 8) out.push({ key: "bigwin", sp: 0, reason: "" });
+  return out;
 }
 /* SPの付与をユーザーに適用し、履歴の内容を返す（デモと本番で共通） */
 function applyGrants(user, grants) {
@@ -76,18 +91,36 @@ function applyGrants(user, grants) {
   for (const g of grants) {
     sp += g.sp; earned += g.sp; stats[g.key] = (stats[g.key] || 0) + 1;
     if (sp === 777) stats.lucky7 = 1; // 隠し称号「ラッキー7」
-    hist.push({ type: "grant", amount: g.sp, reason: g.reason, balance: sp });
+    if (g.sp > 0) hist.push({ type: "grant", amount: g.sp, reason: g.reason, balance: sp });
   }
   return { sp, earned, stats, hist };
 }
 
 /* ガチャの記録（数字のID＝その日の1回、x〜＝かけら交換） */
 export const SHARDS_NEED = 10;
+const msOf = t => (t && t.toMillis ? t.toMillis() : typeof t === "number" ? t : Date.now());
 function gachaList(pairs) {
-  return pairs.map(([id, x]) => (String(id).startsWith("x") ? { id, day: null, ...x } : { id, day: +id, ...x }))
-    .sort((a, b) => (b.day || 0) - (a.day || 0));
+  return pairs.map(([id, x]) => {
+    id = String(id);
+    if (id.startsWith("x")) return { id, day: null, ...x, at: msOf(x.at) };
+    if (/^[tr]-\d+$/.test(id)) return { id, day: null, tk: id[0], stampDay: +id.slice(2), ...x, at: msOf(x.at) };
+    const pm = /^p([tr])\d-(.+)$/.exec(id); // プレゼントのチケット（p t|r 番号 - プレゼントID）
+    if (pm) return { id, day: null, tk: pm[1], gift: pm[2], stampDay: Math.floor((msOf(x.at) + 9 * 3600e3) / 864e5), ...x, at: msOf(x.at) };
+    return { id, day: +id, ...x, at: msOf(x.at) };
+  }).sort((a, b) => (b.day || b.stampDay || 0) - (a.day || a.stampDay || 0));
 }
-export function shardsOf(list) { return list.filter(x => x.dup).length - SHARDS_NEED * list.filter(x => x.ex).length; }
+/* かけら＝かぶりの数＋スタンプでもらった分−交換で使った分 */
+export function shardsOf(list, stamps = []) {
+  return list.filter(x => x.dup).length + stamps.reduce((a, x) => a + (x.shards || 0), 0) - SHARDS_NEED * list.filter(x => x.ex).length;
+}
+function stampList(pairs) { return pairs.map(([id, x]) => ({ day: +id, ...x, at: msOf(x.at) })).sort((a, b) => b.day - a.day); }
+function stampDoc(cardNo, r) {
+  const d = { card: cardNo, n: r.n, sp: r.sp };
+  if (r.shards) d.shards = r.shards;
+  if (r.ticket) d.ticket = r.ticket;
+  if (r.items.length) d.items = r.items;
+  return d;
+}
 function gachaDoc(r, at) {
   const d = { item: r.item.id, sp: r.sp };
   if (r.dup) d.dup = true;
@@ -112,6 +145,9 @@ export function errText(e) {
     "auth/network-request-failed": "通信できませんでした。電波の良い場所でもう一度お試しください。",
     "permission-denied": "この操作の権限がありません。",
     "not-enough": "SPが足りません。",
+    "frozen": "このアカウントは凍結中です。運営に連絡してください。",
+    "gift-closed": "このプレゼントの受け取り期間ではありません。",
+    "gift-done": "このプレゼントはもう受け取っています。",
     "over-limit": "この大会で交換できる上限を超えています。",
     "no-member": "会員が見つかりません。",
     "bad-amount": "SPの数が正しくありません。",
@@ -123,6 +159,8 @@ export function errText(e) {
     "ticket-bad": "この引換券は確認できませんでした（無効）。",
     "no-shards": "かけらが足りません。",
     "no-award": "特別賞を選んでください。",
+    "stamp-done": "今日のスタンプはもう押しました。また明日！",
+    "no-card": "いまはスタンプカードの期間ではありません。",
     "already-results": "この大会の結果はもう登録されています。",
     "event-closed": "このイベントは申し込みを締め切っています。",
     "no-ev": "イベントが見つかりません。",
@@ -133,7 +171,41 @@ export function errText(e) {
 }
 function fail(code) { const e = new Error(code); e.code = code; return e; }
 
+/* プレゼント：from〜to は日本時間の日の番号。t＝ガチャチケット、r＝RR以上確定チケットの枚数（0〜3） */
+export function cleanGift(d) {
+  const n = v => Math.max(0, Math.min(3, parseInt(v, 10) || 0));
+  const from = parseInt(d.from, 10) || 0, to = Math.max(from, parseInt(d.to, 10) || from);
+  return { label: String(d.label || "プレゼント").trim().slice(0, 30), from, to, t: n(d.t), r: n(d.r) };
+}
+const newGiftId = () => "g" + Date.now().toString(36);
+// プレゼントでもらえるチケットのID（ガチャの記録のID）
+export function giftTicketIds(g, kind) { return Array.from({ length: g[kind] || 0 }, (_, i) => `p${kind}${i + 1}-${g.id}`); }
+
+/* アカウントの状態：flag が "warn"（警告）/ "ban"（凍結）。凍結中はガチャ・スタンプ・SP交換ができない */
+export const isFrozen = p => !!p && p.flag === "ban";
+// 同じ端末でログインしたことのある他のアカウント（端末のブラウザに記録）
+const DEV_KEY = "spl-dev";
+export function deviceOthers(uid) {
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem(DEV_KEY)) || []; } catch {}
+  if (!Array.isArray(list)) list = [];
+  if (!list.includes(uid)) { list.push(uid); list = list.slice(-20); try { localStorage.setItem(DEV_KEY, JSON.stringify(list)); } catch {} }
+  return list.filter(x => x !== uid).slice(-19);
+}
+// 会員どうしのつながり（同じ端末）をまとめる：uid → そのグループの他の uid
+export function deviceGroups(members) {
+  const par = {}, find = x => (par[x] ??= x) === x ? x : (par[x] = find(par[x]));
+  const ids = new Set(members.map(m => m.uid));
+  members.forEach(m => (m.devs || []).forEach(o => { if (ids.has(o)) par[find(m.uid)] = find(o); }));
+  const g = {};
+  members.forEach(m => (g[find(m.uid)] ||= []).push(m.uid));
+  const out = {};
+  Object.values(g).filter(a => a.length > 1).forEach(a => a.forEach(u => (out[u] = a.filter(x => x !== u))));
+  return out;
+}
+
 function checkExchange(p, sp, evName, cap = MAX_SP_PER_EVENT) {
+  if (isFrozen(p)) throw fail("frozen");
   if (!Number.isInteger(sp) || sp <= 0) throw fail("bad-amount");
   if (!evName.trim()) throw fail("no-event");
   const k = eventKey(evName);
@@ -150,7 +222,7 @@ function demoApi() {
   const KEY = "spl-demo-v1";
   const subs = new Set();
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
-  const db = Object.assign({ users: {}, history: {}, session: null, admins: {}, events: {}, entries: {}, gacha: {} }, load());
+  const db = Object.assign({ users: {}, history: {}, session: null, admins: {}, events: {}, entries: {}, gacha: {}, stamps: {}, giftDefs: {}, gifts: {} }, load());
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} subs.forEach(f => f()); };
   const uidOf = () => "demo" + makeCode() + makeCode();
   const pub = u => u && ({ uid: u.uid, email: u.email });
@@ -190,6 +262,23 @@ function demoApi() {
     watchProfile(uid, cb) { const f = () => cb(profile(uid)); subs.add(f); later(f); return () => subs.delete(f); },
     watchHistory(uid, cb) { const f = () => cb((db.history[uid] || []).slice(0, 50)); subs.add(f); later(f); return () => subs.delete(f); },
     async updateProfile(uid, d) { const u = db.users[uid]; Object.assign(u, cleanProfile(u, d)); save(); },
+    async reportDevice(uid, others) { const u = db.users[uid]; if (!u) return; u.devs = others.slice(0, 20); save(); },
+    /* プレゼント（運営が配布期間とチケット枚数を決める） */
+    watchGiftDefs(cb) { const f = () => cb(Object.entries(db.giftDefs).map(([id, g]) => ({ id, ...g })).sort((a, b) => b.from - a.from)); subs.add(f); later(f); return () => subs.delete(f); },
+    async saveGift(id, d) { const g = cleanGift(d); id ||= newGiftId(); db.giftDefs[id] = { ...(db.giftDefs[id] || {}), ...g }; save(); return id; },
+    async deleteGift(id) { delete db.giftDefs[id]; save(); },
+    watchMyGifts(uid, cb) { const f = () => cb(Object.keys(db.gifts[uid] || {})); subs.add(f); later(f); return () => subs.delete(f); },
+    async claimGift(uid, id, today) {
+      if (isFrozen(db.users[uid])) throw fail("frozen");
+      const g = db.giftDefs[id]; if (!g || today < g.from || today > g.to) throw fail("gift-closed");
+      const mine = (db.gifts[uid] ||= {}); if (mine[id]) throw fail("gift-done");
+      mine[id] = { at: Date.now() }; save();
+    },
+    async setFlag(uid, flag, note, by) {
+      const u = db.users[uid]; if (!u) throw fail("no-member");
+      u.flag = flag || ""; u.flagNote = String(note || "").trim().slice(0, 60);
+      addHist(uid, { type: "flag", amount: 0, reason: flag === "ban" ? "アカウント凍結" : flag === "warn" ? "運営から警告" : "凍結・警告を解除", balance: u.sp, by }); save();
+    },
     async isAdmin(uid) { return !!db.admins[uid]; },
     async listMembers() { return Object.values(db.users).filter(u => u.name).map(u => profile(u.uid)).sort((a, b) => b.createdAt - a.createdAt); },
     async getMember(uid) { return profile(uid); },
@@ -198,13 +287,31 @@ function demoApi() {
     },
     async getGacha(uid) { return gachaList(Object.entries(db.gacha[uid] || {})); },
     async drawGacha(uid, day, r) {
+      if (isFrozen(db.users[uid])) throw fail("frozen");
       const g = (db.gacha[uid] ||= {}); if (g[day]) throw fail("gacha-done");
       g[day] = gachaDoc(r, Date.now());
       if (r.sp > 0) { const u = db.users[uid]; u.sp += r.sp; u.earned += r.sp; addHist(uid, { type: "gacha", amount: r.sp, reason: "デイリーガチャ", balance: u.sp }); }
       save();
     },
+    watchStamps(uid, cb) { const f = () => cb(stampList(Object.entries(db.stamps[uid] || {}))); subs.add(f); later(f); return () => subs.delete(f); },
+    async getStamps(uid) { return stampList(Object.entries(db.stamps[uid] || {})); },
+    async pressStamp(uid, day, cardNo, r) {
+      if (isFrozen(db.users[uid])) throw fail("frozen");
+      const st = (db.stamps[uid] ||= {}); if (st[day]) throw fail("stamp-done");
+      st[day] = { ...stampDoc(cardNo, r), at: Date.now() };
+      if (r.sp > 0) { const u = db.users[uid]; u.sp += r.sp; u.earned += r.sp; addHist(uid, { type: "stamp", amount: r.sp, reason: `スタンプ ${r.n}マス目`, balance: u.sp }); }
+      save();
+    },
+    async drawTicket(uid, id, r) {
+      if (isFrozen(db.users[uid])) throw fail("frozen");
+      const g = (db.gacha[uid] ||= {}); if (g[id]) throw fail("ticket-used");
+      g[id] = gachaDoc(r, Date.now());
+      if (r.sp > 0) { const u = db.users[uid]; u.sp += r.sp; u.earned += r.sp; addHist(uid, { type: "gacha", amount: r.sp, reason: "ガチャチケット", balance: u.sp }); }
+      save();
+    },
     async exchangeShards(uid, item) {
-      const g = (db.gacha[uid] ||= {}); const st = shardsOf(gachaList(Object.entries(g)));
+      if (isFrozen(db.users[uid])) throw fail("frozen");
+      const g = (db.gacha[uid] ||= {}); const st = shardsOf(gachaList(Object.entries(g)), stampList(Object.entries(db.stamps[uid] || {})));
       if (st < SHARDS_NEED) throw fail("no-shards");
       g["x" + Date.now()] = { item, ex: true, at: Date.now() }; save();
     },
@@ -270,7 +377,7 @@ function demoApi() {
       const u = db.users[uid]; if (!u) throw fail("no-member");
       const ents = (db.entries[eid] ||= {}); const x = ents[uid];
       if (x && x.checkedIn) throw fail("already-in");
-      const gs = checkInGrants(u, ev.name), r = applyGrants(u, gs);
+      const gs = checkInGrants(u, ev), r = applyGrants(u, gs);
       ents[uid] = { ...(x || { name: u.name, at: Date.now(), walkin: true }), checkedIn: true, checkedAt: Date.now() };
       Object.assign(u, { sp: r.sp, earned: r.earned, stats: r.stats, attended: [...new Set([...(u.attended || []), eid])] });
       r.hist.forEach(h => addHist(uid, { ...h, by }));
@@ -281,7 +388,7 @@ function demoApi() {
       const n = Object.values(db.entries[eid] || {}).filter(x => x.checkedIn).length;
       for (const { uid, place } of placements) {
         const u = db.users[uid]; if (!u) continue;
-        const r = applyGrants(u, placeGrants(place, ev.name));
+        const r = applyGrants(u, placeGrants(place, ev));
         Object.assign(u, { sp: r.sp, earned: r.earned, stats: r.stats, results: [...(u.results || []), { eid, ev: ev.name, date: ev.date, place, n }] });
         r.hist.forEach(h => addHist(uid, { ...h, by }));
         if (db.entries[eid] && db.entries[eid][uid]) db.entries[eid][uid].place = place;
@@ -339,6 +446,26 @@ async function firebaseApi() {
       return F.updateDoc(F.doc(fs, "users", uid), cleanProfile(p, d));
     },
     async isAdmin(uid) { try { return (await F.getDoc(F.doc(fs, "admins", uid))).exists(); } catch { return false; } },
+    async reportDevice(uid, others) { return F.updateDoc(F.doc(fs, "users", uid), { devs: others.slice(0, 20) }); },
+    watchGiftDefs(cb) { return F.onSnapshot(F.collection(fs, "gifts"), s => cb(s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.from - a.from)), () => cb([])); },
+    async saveGift(id, d) { const g = cleanGift(d); id ||= newGiftId(); await F.setDoc(F.doc(fs, "gifts", id), g, { merge: true }); return id; },
+    async deleteGift(id) { return F.deleteDoc(F.doc(fs, "gifts", id)); },
+    watchMyGifts(uid, cb) { return F.onSnapshot(F.collection(fs, "users", uid, "gifts"), s => cb(s.docs.map(d => d.id)), () => cb([])); },
+    async claimGift(uid, id) {
+      const ref = F.doc(fs, "users", uid, "gifts", id);
+      return F.runTransaction(fs, async t => {
+        if ((await t.get(ref)).exists()) throw fail("gift-done");
+        t.set(ref, { at: F.serverTimestamp() });
+      });
+    },
+    async setFlag(uid, flag, note, by) {
+      const uRef = F.doc(fs, "users", uid);
+      return F.runTransaction(fs, async t => {
+        const us = await t.get(uRef); if (!us.exists()) throw fail("no-member");
+        t.update(uRef, { flag: flag || "", flagNote: String(note || "").trim().slice(0, 60) });
+        t.set(F.doc(F.collection(fs, "users", uid, "history")), { type: "flag", amount: 0, reason: flag === "ban" ? "アカウント凍結" : flag === "warn" ? "運営から警告" : "凍結・警告を解除", balance: us.data().sp || 0, by, at: F.serverTimestamp() });
+      });
+    },
     async listMembers() {
       const s = await F.getDocs(F.query(F.collection(fs, "users"), F.orderBy("createdAt", "desc"), F.limit(500)));
       return s.docs.map(toProfile);
@@ -361,9 +488,38 @@ async function firebaseApi() {
         }
       });
     },
+    watchStamps(uid, cb) {
+      return F.onSnapshot(F.collection(fs, "users", uid, "stamps"), s => cb(stampList(s.docs.map(d => [d.id, d.data()]))), () => cb([]));
+    },
+    async getStamps(uid) { return stampList((await F.getDocs(F.collection(fs, "users", uid, "stamps"))).docs.map(d => [d.id, d.data()])); },
+    async pressStamp(uid, day, cardNo, r) {
+      const uRef = F.doc(fs, "users", uid), sRef = F.doc(fs, "users", uid, "stamps", String(day));
+      return F.runTransaction(fs, async t => {
+        const [us, ss] = [await t.get(uRef), await t.get(sRef)];
+        if (ss.exists()) throw fail("stamp-done");
+        const u = us.data(), balance = (u.sp || 0) + r.sp;
+        t.set(sRef, { ...stampDoc(cardNo, r), at: F.serverTimestamp() });
+        if (r.sp <= 0) return; // SPのないマス（チケット・かけら・二つ名）はスタンプだけ
+        t.update(uRef, { sp: balance, earned: (u.earned || 0) + r.sp });
+        t.set(F.doc(fs, "users", uid, "history", "s" + day), { type: "stamp", amount: r.sp, reason: `スタンプ ${r.n}マス目`, balance, at: F.serverTimestamp() });
+      });
+    },
+    async drawTicket(uid, id, r) {
+      const uRef = F.doc(fs, "users", uid), gRef = F.doc(fs, "users", uid, "gacha", id);
+      return F.runTransaction(fs, async t => {
+        const [us, gs] = [await t.get(uRef), await t.get(gRef)];
+        if (gs.exists()) throw fail("ticket-used");
+        t.set(gRef, { ...gachaDoc(r), at: F.serverTimestamp() });
+        if (r.sp > 0) {
+          const u = us.data(), balance = (u.sp || 0) + r.sp;
+          t.update(uRef, { sp: balance, earned: (u.earned || 0) + r.sp, lastTicket: id });
+          t.set(F.doc(fs, "users", uid, "history", "g" + id), { type: "gacha", amount: r.sp, reason: "ガチャチケット", balance, at: F.serverTimestamp() });
+        }
+      });
+    },
     async exchangeShards(uid, item) {
       const list = await this.getGacha(uid);
-      if (shardsOf(list) < SHARDS_NEED) throw fail("no-shards");
+      if (shardsOf(list, await this.getStamps(uid)) < SHARDS_NEED) throw fail("no-shards");
       await F.setDoc(F.doc(fs, "users", uid, "gacha", "x" + Date.now()), { item, ex: true, at: F.serverTimestamp() });
     },
     async giveAward(uid, awardId, label, by) {
@@ -451,7 +607,7 @@ async function firebaseApi() {
         const [es, us, xs] = [await t.get(evRef), await t.get(uRef), await t.get(xRef)];
         if (!es.exists()) throw fail("no-ev"); if (!us.exists()) throw fail("no-member");
         if (xs.exists() && xs.data().checkedIn) throw fail("already-in");
-        const u = us.data(), gs = checkInGrants(u, es.data().name), r = applyGrants(u, gs);
+        const u = us.data(), gs = checkInGrants(u, es.data()), r = applyGrants(u, gs);
         if (xs.exists()) t.update(xRef, { checkedIn: true, checkedAt: F.serverTimestamp() });
         else t.set(xRef, { name: u.name, at: F.serverTimestamp(), checkedIn: true, checkedAt: F.serverTimestamp(), walkin: true });
         t.update(uRef, { sp: r.sp, earned: r.earned, stats: r.stats, attended: F.arrayUnion(eid) });
@@ -470,7 +626,7 @@ async function firebaseApi() {
         const named = [];
         for (const [{ uid, place }, us] of users) {
           if (!us.exists()) continue;
-          const u = us.data(), r = applyGrants(u, placeGrants(place, ev.name));
+          const u = us.data(), r = applyGrants(u, placeGrants(place, ev));
           t.update(us.ref, { sp: r.sp, earned: r.earned, stats: r.stats, results: F.arrayUnion({ eid, ev: ev.name, date: ev.date, place, n }) });
           r.hist.forEach(h => t.set(F.doc(F.collection(fs, "users", uid, "history")), { ...h, by, at: F.serverTimestamp() }));
           t.set(F.doc(fs, "events", eid, "entries", uid), { place }, { merge: true });
