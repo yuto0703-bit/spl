@@ -21,13 +21,23 @@ export const WELCOME_SP = 50;
 // ③ 運営ページの「ワンタップ付与」ボタン
 //    key は称号の判定に使います（変えないでください）
 export const GRANT_PRESETS = [
-  { key: "join", label: "大会・練習会に参加", sp: 100 },
+  { key: "join", label: "学内大会に参加", sp: 100 },
   { key: "first", label: "はじめての参加", sp: 50 },
-  { key: "win1", label: "大会 1位", sp: 300 },
-  { key: "win2", label: "大会 2位", sp: 200 },
-  { key: "win3", label: "大会 3位", sp: 100 },
+  { key: "win1", label: "学内大会 1位", sp: 300 },
+  { key: "win2", label: "学内大会 2位", sp: 200 },
+  { key: "win3", label: "学内大会 3位", sp: 150 },
   { key: "invite", label: "友だちを紹介", sp: 100 },
   { key: "help", label: "運営のお手伝い", sp: 100 },
+];
+
+// ③-2 イベントの種類ごとのSP（受付で「参加」、結果の登録で「順位」のSPが自動で付きます）
+//    places は 1位・2位・3位、top8 は 4〜8位。
+//    major（県・全国レベル）で8位以内に入ると、隠しランク LEGEND の条件にもなります。
+export const EVENT_KINDS = [
+  { id: "practice", label: "練習会", join: 50, places: [0, 0, 0], top8: 0 },
+  { id: "campus", label: "学内大会", join: 100, places: [300, 200, 150], top8: 50 },
+  { id: "outside", label: "学外・他大学の大会", join: 200, places: [800, 500, 300], top8: 150 },
+  { id: "major", label: "県・全国レベルの大会", join: 300, places: [1500, 1000, 600], top8: 300 },
 ];
 
 // ⑤ ランク：これまでに「もらった」SPの合計（累計獲得SP）で決まります。
@@ -35,13 +45,16 @@ export const GRANT_PRESETS = [
 //    チップに交換して残高が減っても、ランクは下がりません。
 export const TIERS = [
   { id: "bronze", name: "BRONZE", stars: [0, 100, 200] },
-  { id: "silver", name: "SILVER", stars: [300, 500, 700] },
-  { id: "gold", name: "GOLD", stars: [1000, 1600, 2300] },
-  { id: "platinum", name: "PLATINUM", stars: [3000, 5000, 7500] },
-  { id: "black", name: "BLACK", stars: [10000, 15000, 22000] },
+  { id: "silver", name: "SILVER", stars: [300, 700, 1100] },
+  { id: "gold", name: "GOLD", stars: [1500, 2500, 3500] },
+  { id: "platinum", name: "PLATINUM", stars: [4500, 6250, 8000] },
+  { id: "black", name: "BLACK", stars: [10000, 16000, 23000] },
   // 隠しランク：到達するまで一覧にも「次のランク」にも出ません（★なし）
   { id: "ruby", name: "RUBY", stars: [30000], hidden: true },
 ];
+// RUBY のさらに上の特別枠「LEGEND」（SPでは上がりません）
+//   ・RUBY に到達して、県・全国レベルの大会で8位以内に入った人
+//   ・または、運営特別賞「殿堂入り」を贈られた人
 
 // ⑥ 称号（二つ名・やり込み・隠し）の名前と条件は spl-titles.js にあります。
 
