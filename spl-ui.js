@@ -32,7 +32,7 @@ export function recordOf(p) {
 
 /* 他の人にも見せるプロフィールカード */
 export function profileCard(p, events = []) {
-  const t = tierOf(p.earned), rec = recordOf(p), col = collectionOf(p, events), twin = fullTitle(p, col);
+  const t = tierOf(p), rec = recordOf(p), col = collectionOf(p, events), twin = fullTitle(p, col);
   const box = document.createElement("div"); box.className = "pcard " + t.id;
   const tier = document.createElement("p"); tier.className = "ptier";
   tier.textContent = `${t.name} ${starStr(t)}` + (p.grade ? " ・ " + p.grade : "");
