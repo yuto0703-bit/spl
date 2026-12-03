@@ -8,10 +8,10 @@
 
 // レア度と出る確率（合計100）
 export const RARITY = [
-  { id: "C", name: "コモン", rate: 50, color: "#fff8f2" },
-  { id: "R", name: "レア", rate: 30, color: "#7ab8ff" },
-  { id: "RR", name: "ダブルレア", rate: 14, color: "#57e39c" },
-  { id: "SR", name: "スーパーレア", rate: 5.5, color: "#c78bff" },
+  { id: "C", name: "コモン", rate: 65, color: "#fff8f2" },
+  { id: "R", name: "レア", rate: 22, color: "#7ab8ff" },
+  { id: "RR", name: "ダブルレア", rate: 9, color: "#57e39c" },
+  { id: "SR", name: "スーパーレア", rate: 3.5, color: "#c78bff" },
   { id: "SSR", name: "スーパースペシャルレア", rate: 0.5, color: "#ffe14a" },
 ];
 // SSRが出たとき、さらにこの確率（%）でシークレット枠（0.5% × 20% ＝ 全体の0.1%）
@@ -73,11 +73,18 @@ function seeded(str) {
   return () => { t = (t + 0x6d2b79f5) >>> 0; let r = Math.imul(t ^ (t >>> 15), 1 | t); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; };
 }
 
-/* その日の結果。owned = もう持っている景品id の Set（かぶり判定だけに使う） */
-export function drawFor(uid, day, owned = new Set()) {
-  const rnd = seeded(uid + ":" + day);
-  let x = rnd() * 100, r = RARITY[0];
-  for (const t of RARITY) { if (x < t.rate) { r = t; break; } x -= t.rate; }
+/* 結果を決める。key = その日の番号（デイリー）か、チケットのID（"t-日" / "r-日"）
+   owned = もう持っている景品id の Set（かぶり判定だけに使う）
+   "r-" のチケットは RR 以上確定（RR・SR・SSR の確率の比はそのまま） */
+// 確率を変える前（〜2026/12）の値。前に当たった引換券を運営ページで確認するときに使う
+export const OLD_RATES = { C: 50, R: 30, RR: 14, SR: 5.5, SSR: 0.5 };
+export function drawFor(uid, key, owned = new Set(), rates = null) {
+  const rnd = seeded(uid + ":" + key);
+  const RT = rates ? RARITY.map(t => ({ ...t, rate: rates[t.id] ?? t.rate })) : RARITY;
+  const tiers = /^(r-|pr)/.test(String(key)) ? RT.filter(t => ["RR", "SR", "SSR"].includes(t.id)) : RT;
+  const sum = tiers.reduce((a, t) => a + t.rate, 0);
+  let x = rnd() * sum, r = tiers[0];
+  for (const t of tiers) { if (x < t.rate) { r = t; break; } x -= t.rate; }
   let pool = POOL.filter(p => p.r === r.id && !p.secret);
   const secretRoll = rnd() * 100;
   if (r.id === "SSR" && secretRoll < SECRET_RATE) pool = POOL.filter(p => p.secret);
