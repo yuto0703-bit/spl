@@ -40,13 +40,13 @@ export const AWARDS = [
 /* 二つ名・前半（〜の） */
 export const PRE = [
   { id: "hajimete", name: "はじめての", cond: "初めて大会・練習会に参加", p: f => n(f.plays, 1) },
-  { id: "joren", name: "常連の", cond: "参加10回", p: f => n(f.plays, 10) },
-  { id: "kokabu", name: "古株の", cond: "参加30回", p: f => n(f.plays, 30) },
-  { id: "fujimi", name: "不死身の", cond: "参加20回", p: f => n(f.plays, 20) },
-  { id: "densetsu", name: "伝説の", cond: "参加50回", p: f => n(f.plays, 50) },
-  { id: "kaikin", name: "皆勤の", cond: "5大会連続で参加", p: f => n(f.streak, 5) },
+  { id: "joren", name: "常連の", cond: "大会・練習会あわせて参加10回", p: f => n(f.plays, 10) },
+  { id: "kokabu", name: "古株の", cond: "大会・練習会あわせて参加30回", p: f => n(f.plays, 30) },
+  { id: "fujimi", name: "不死身の", cond: "大会・練習会あわせて参加20回", p: f => n(f.plays, 20) },
+  { id: "densetsu", name: "伝説の", cond: "大会・練習会あわせて参加50回", p: f => n(f.plays, 50) },
+  { id: "kaikin", name: "皆勤の", cond: "大会・練習会に5回連続で参加", p: f => n(f.streak, 5) },
   { id: "kosan", name: "古参の", cond: "登録から1年", p: f => n(f.days, 365) },
-  { id: "soseiki", name: "創設期の", cond: "最初の4大会（第0回〜第3回）のどれかに参加", p: f => n(f.founding ? 1 : 0, 1), limited: true },
+  { id: "soseiki", name: "創設期の", cond: "最初の4大会（第0回〜第3回）のどれかに参加（練習会はのぞく）", p: f => n(f.founding ? 1 : 0, 1), limited: true },
   { id: "shori", name: "勝利の", cond: "優勝1回", p: f => n(f.win1, 1) },
   { id: "nikan", name: "二冠の", cond: "優勝2回", p: f => n(f.win1, 2) },
   { id: "sankan", name: "三冠王の", cond: "優勝3回", p: f => n(f.win1, 3) },
@@ -54,30 +54,36 @@ export const PRE = [
   { id: "hyoshodai", name: "表彰台の", cond: "入賞（3位以内）5回", p: f => n(f.podium, 5) },
   { id: "sekihai", name: "惜敗の", cond: "2位を3回", p: f => n(f.win2, 3) },
   { id: "doumedal", name: "銅メダルの", cond: "3位を3回", p: f => n(f.win3, 3) },
-  { id: "antei", name: "安定の", cond: "3大会連続で入賞", p: f => n(f.podStreak, 3) },
-  { id: "renpa", name: "連覇の", cond: "2大会連続で優勝", p: f => n(f.repeat ? 1 : 0, 1) },
-  { id: "mukan", name: "無冠の", cond: "参加10回で優勝なし（優勝すると消えます・コンプの数には入りません）", p: f => n(f.win1 ? 0 : f.plays, 10), extra: true },
-  { id: "obutai", name: "大舞台の", cond: "20人以上の大会で入賞", p: f => n(f.bigStage, 1) },
+  { id: "antei", name: "安定の", cond: "3大会連続で入賞（練習会はのぞく）", p: f => n(f.podStreak, 3) },
+  { id: "renpa", name: "連覇の", cond: "2大会連続で優勝（練習会はのぞく）", p: f => n(f.repeat ? 1 : 0, 1) },
+  { id: "mukan", name: "無冠の", cond: "大会・練習会あわせて参加10回で、大会の優勝なし（優勝すると消えます・コンプの数には入りません）", p: f => n(f.win1 ? 0 : f.plays, 10), extra: true },
+  { id: "obutai", name: "大舞台の", cond: "20人以上の大会で入賞（練習会はのぞく）", p: f => n(f.bigStage, 1) },
   { id: "kotsukotsu", name: "コツコツの", cond: "累計 2,000 SP", p: f => n(f.earned, 2000) },
   { id: "fugo", name: "富豪の", cond: "累計 5,000 SP", p: f => n(f.earned, 5000) },
   { id: "daifugo", name: "大富豪の", cond: "累計 15,000 SP", p: f => n(f.earned, 15000) },
   { id: "kimae", name: "気前のいい", cond: "チップ交換10回", p: f => n(f.exchange, 10) },
   { id: "sewayaki", name: "世話焼きの", cond: "運営のお手伝い3回", p: f => n(f.help, 3) },
   { id: "ennoshita", name: "縁の下の", cond: "運営のお手伝い10回", p: f => n(f.help, 10) },
-  { id: "haru", name: "春の", cond: "4〜6月の大会に参加", p: f => n(f.season.has("spring") ? 1 : 0, 1) },
-  { id: "natsu", name: "夏の", cond: "7〜9月の大会に参加", p: f => n(f.season.has("summer") ? 1 : 0, 1) },
-  { id: "aki", name: "秋の", cond: "10〜12月の大会に参加", p: f => n(f.season.has("autumn") ? 1 : 0, 1) },
-  { id: "fuyu", name: "冬の", cond: "1〜3月の大会に参加", p: f => n(f.season.has("winter") ? 1 : 0, 1) },
+  { id: "haru", name: "春の", cond: "4〜6月に大会か練習会に参加", p: f => n(f.season.has("spring") ? 1 : 0, 1) },
+  { id: "natsu", name: "夏の", cond: "7〜9月に大会か練習会に参加", p: f => n(f.season.has("summer") ? 1 : 0, 1) },
+  { id: "aki", name: "秋の", cond: "10〜12月に大会か練習会に参加", p: f => n(f.season.has("autumn") ? 1 : 0, 1) },
+  { id: "fuyu", name: "冬の", cond: "1〜3月に大会か練習会に参加", p: f => n(f.season.has("winter") ? 1 : 0, 1) },
   { id: "hakugin", name: "白銀の", cond: "SILVER到達（累計 300 SP）", p: f => n(f.earned, 300) },
   { id: "ougon", name: "黄金の", cond: "GOLD到達（累計 1,500 SP）", p: f => n(f.earned, 1500) },
   { id: "hakkin", name: "白金の", cond: "PLATINUM到達（累計 4,500 SP）", p: f => n(f.earned, 4500) },
   { id: "shikkoku", name: "漆黒の", cond: "BLACK到達（累計 10,000 SP）", p: f => n(f.earned, 10000) },
   { id: "shinku", name: "真紅の", cond: "？？？", p: f => n(f.earned, 30000), hidden: true },
+  // 練習会の称号（練習会の参加・順位だけで数える）
+  { id: "renshu-nesshin", name: "練習熱心な", cond: "練習会に3回参加", p: f => n(f.pPlays, 3), practice: true },
+  { id: "doryokuka", name: "努力家の", cond: "練習会に10回参加", p: f => n(f.pPlays, 10), practice: true },
+  { id: "tanren", name: "鍛錬の", cond: "練習会に20回参加", p: f => n(f.pPlays, 20), practice: true },
+  { id: "dojo-yaburi", name: "道場破りの", cond: "練習会で優勝3回", p: f => n(f.pWin, 3), practice: true },
+  { id: "renshu-saikyo", name: "練習では最強の", cond: "練習会の優勝回数が、大会の優勝回数より3回以上多い", p: f => n(Math.max(0, f.pWin - f.win1), 3), practice: true },
   // 猛者の中の猛者だけ
   { id: "haou", name: "覇王の", cond: "優勝10回", p: f => n(f.win1, 10), mosa: true },
-  { id: "ikeru", name: "生ける伝説の", cond: "参加100回", p: f => n(f.plays, 100), mosa: true },
-  { id: "muso", name: "無双の", cond: "3大会連続で優勝", p: f => n(f.winStreak, 3), mosa: true },
-  { id: "fudo", name: "不動の", cond: "24大会連続で参加（1年休まず）", p: f => n(f.streak, 24), mosa: true },
+  { id: "ikeru", name: "生ける伝説の", cond: "大会・練習会あわせて参加100回", p: f => n(f.plays, 100), mosa: true },
+  { id: "muso", name: "無双の", cond: "3大会連続で優勝（練習会はのぞく）", p: f => n(f.winStreak, 3), mosa: true },
+  { id: "fudo", name: "不動の", cond: "大会・練習会に24回連続で参加（1年休まず）", p: f => n(f.streak, 24), mosa: true },
   { id: "shinwa", name: "神話の", cond: "累計 100,000 SP（レジェンド枠）", p: f => n(f.earned, 100000), mosa: true },
   ...gachaNames("pre"),
   ...limitedNames("pre"),
@@ -86,10 +92,10 @@ export const PRE = [
 /* 二つ名・後半（名詞） */
 export const SUF = [
   { id: "rookie", name: "ルーキー", cond: "登録する（最初から持っている）", p: () => n(1, 1) },
-  { id: "small-blind", name: "スモールブラインド", cond: "参加3回", p: f => n(f.plays, 3) },
-  { id: "regular", name: "レギュラー", cond: "参加5回", p: f => n(f.plays, 5) },
-  { id: "big-blind", name: "ビッグブラインド", cond: "参加10回", p: f => n(f.plays, 10) },
-  { id: "veteran", name: "ベテラン", cond: "参加20回", p: f => n(f.plays, 20) },
+  { id: "small-blind", name: "スモールブラインド", cond: "大会・練習会あわせて参加3回", p: f => n(f.plays, 3) },
+  { id: "regular", name: "レギュラー", cond: "大会・練習会あわせて参加5回", p: f => n(f.plays, 5) },
+  { id: "big-blind", name: "ビッグブラインド", cond: "大会・練習会あわせて参加10回", p: f => n(f.plays, 10) },
+  { id: "veteran", name: "ベテラン", cond: "大会・練習会あわせて参加20回", p: f => n(f.plays, 20) },
   { id: "finalist", name: "ファイナリスト", cond: "入賞1回", p: f => n(f.podium, 1) },
   { id: "yominooni", name: "読みの鬼", cond: "入賞15回", p: f => n(f.podium, 15) },
   { id: "champion", name: "チャンピオン", cond: "優勝1回", p: f => n(f.win1, 1) },
@@ -100,15 +106,21 @@ export const SUF = [
   { id: "dealer", name: "ディーラー", cond: "運営のお手伝い1回", p: f => n(f.help, 1) },
   { id: "supporter", name: "サポーター", cond: "運営のお手伝い3回", p: f => n(f.help, 3) },
   { id: "floorman", name: "フロアマン", cond: "運営のお手伝い5回", p: f => n(f.help, 5) },
-  { id: "straight", name: "ストレート", cond: "5大会連続で参加", p: f => n(f.streak, 5) },
+  { id: "straight", name: "ストレート", cond: "大会・練習会に5回連続で参加", p: f => n(f.streak, 5) },
   { id: "full-house", name: "フルハウス", cond: "優勝・2位・3位を全部経験", p: f => n((f.win1 ? 1 : 0) + (f.win2 ? 1 : 0) + (f.win3 ? 1 : 0), 3) },
-  { id: "four-card", name: "フォーカード", cond: "春夏秋冬すべての季節の大会に参加", p: f => n(f.season.size, 4) },
-  { id: "straight-flush", name: "ストレートフラッシュ", cond: "5大会連続で入賞", p: f => n(f.podStreak, 5) },
+  { id: "four-card", name: "フォーカード", cond: "春夏秋冬すべての季節に大会か練習会に参加", p: f => n(f.season.size, 4) },
+  { id: "straight-flush", name: "ストレートフラッシュ", cond: "5大会連続で入賞（練習会はのぞく）", p: f => n(f.podStreak, 5) },
   { id: "royal-flush", name: "ロイヤルフラッシュ", cond: "BLACK★3到達（累計 23,000 SP）", p: f => n(f.earned, 23000) },
   { id: "founder", name: "創設メンバー", cond: "第0回大会に参加（もう取れない限定）", p: f => n(f.founder ? 1 : 0, 1), limited: true },
+  // 練習会の称号
+  { id: "renshusei", name: "練習生", cond: "練習会に初参加", p: f => n(f.pPlays, 1), practice: true },
+  { id: "renshu-bancho", name: "練習番長", cond: "練習会で優勝1回", p: f => n(f.pWin, 1), practice: true },
+  { id: "sparring", name: "スパーリング相手", cond: "練習会で3位以内を3回", p: f => n(f.pPod, 3), practice: true },
+  { id: "himitsu-heiki", name: "秘密兵器", cond: "練習会で3位以内を3回とったあと、大会で入賞", p: f => n(f.secretWeapon ? 4 : Math.min(f.pPod, 3), 4), practice: true },
+  { id: "shihan", name: "師範", cond: "練習会で優勝10回", p: f => n(f.pWin, 10), practice: true },
   // 猛者の中の猛者だけ
   { id: "grandmaster", name: "グランドマスター", cond: "入賞30回", p: f => n(f.podium, 30), mosa: true },
-  { id: "kaikin-king", name: "皆勤王", cond: "12大会連続で参加", p: f => n(f.streak, 12), mosa: true },
+  { id: "kaikin-king", name: "皆勤王", cond: "大会・練習会に12回連続で参加", p: f => n(f.streak, 12), mosa: true },
   { id: "poker-god", name: "ポーカーの神", cond: "優勝20回", p: f => n(f.win1, 20), mosa: true },
   ...gachaNames("suf"),
   ...limitedNames("suf"),
@@ -118,11 +130,11 @@ export const SUF = [
 
 /* やり込み称号（銅→銀→金） */
 export const BADGES = [
-  { id: "kaikin-road", name: "皆勤への道", unit: "回参加", steps: [10, 30, 100], v: f => f.plays },
+  { id: "kaikin-road", name: "皆勤への道", unit: "回参加（大会・練習会）", steps: [10, 30, 100], v: f => f.plays },
   { id: "podium-hunter", name: "表彰台ハンター", unit: "回入賞", steps: [1, 5, 15], v: f => f.podium },
   { id: "throne", name: "王座", unit: "回優勝", steps: [1, 3, 10], v: f => f.win1 },
   { id: "savings", name: "コツコツ貯金", unit: "SP（累計）", steps: [1000, 10000, 100000], v: f => f.earned },
-  { id: "streak", name: "連続出場", unit: "大会連続", steps: [3, 12, 24], v: f => f.streak },
+  { id: "streak", name: "連続出場", unit: "回連続で参加（大会・練習会）", steps: [3, 12, 24], v: f => f.streak },
   { id: "suits", name: "スート図鑑", unit: "種類", steps: [2, 3, 4], v: f => f.suits, note: "♠優勝 ♥友だち紹介 ♦チップ交換 ♣お手伝い" },
   { id: "rankup", name: "ランクアップ", unit: "段階あげた", steps: [5, 10, 15], v: f => f.stepIdx },
   { id: "award-collector", name: "特別賞コレクター", unit: "種類", steps: [1, 5, 12], v: f => f.awards, note: "運営特別賞を集める" },
@@ -134,10 +146,10 @@ export const MEDAL = ["", "銅", "銀", "金"];
 export const HIDDEN = [
   { id: "h-founder", name: "創設メンバー", cond: "第0回大会に参加した", ok: f => f.founder },
   { id: "h-ruby", name: "RUBY", cond: "累計 30,000 SP に到達した", ok: f => f.earned >= 30000 },
-  { id: "h-renpa", name: "連覇", cond: "2大会連続で優勝した", ok: f => f.repeat },
-  { id: "h-beginner", name: "ビギナーズラック", cond: "初参加の大会で優勝した", ok: f => f.beginnerWin },
+  { id: "h-renpa", name: "連覇", cond: "2大会連続で優勝した（練習会はのぞく）", ok: f => f.repeat },
+  { id: "h-beginner", name: "ビギナーズラック", cond: "初めて出た大会（練習会はのぞく）で優勝した", ok: f => f.beginnerWin },
   { id: "h-lucky7", name: "ラッキー7", cond: "残高がぴったり 777 SP になった", ok: f => f.lucky7 },
-  { id: "h-upset", name: "大番狂わせ", cond: "10人以上の大会で、初参加で優勝した", ok: f => f.upset },
+  { id: "h-upset", name: "大番狂わせ", cond: "10人以上の大会で、初めて出た大会（練習会はのぞく）で優勝した", ok: f => f.upset },
 ];
 
 const SEASON = m => (m >= 4 && m <= 6 ? "spring" : m >= 7 && m <= 9 ? "summer" : m >= 10 ? "autumn" : "winter");
@@ -151,9 +163,22 @@ export function factsOf(p, events = []) {
   Object.keys(res).forEach(id => att.add(id));
   const past = events.filter(e => e.date && new Date(e.date).getTime() <= now).sort((a, b) => a.date.localeCompare(b.date));
   let streak = 0, run = 0, podStreak = 0, prun = 0, repeat = false, prevWin = false, winStreak = 0, wrun = 0;
+  // 練習会は「参加」だけ数える。順位（連覇・連勝・連続入賞・初参加優勝・大舞台）には入れない
+  const practice = e => e && e.kind === "practice";
+  const kindOfEid = {}; events.forEach(e => (kindOfEid[e.id] = e.kind));
+  // 練習会の数字：参加・優勝・3位以内、と「練習で3回入賞したあと大会で入賞（秘密兵器）」
+  let pPlays = 0, pWin = 0, pPod = 0, secretWeapon = false;
   for (const e of past) {
     if (att.has(e.id)) { run++; streak = Math.max(streak, run); } else run = 0;
+    if (practice(e)) {
+      const pr = res[e.id];
+      if (att.has(e.id)) pPlays++;
+      if (pr && pr.place === 1) pWin++;
+      if (pr && pr.place <= 3) pPod++;
+      continue; // 練習会は連勝・連続入賞を続けも途切れさせもしない
+    }
     const r = res[e.id];
+    if (pPod >= 3 && r && r.place <= 3) secretWeapon = true;
     if (r && r.place <= 3) { prun++; podStreak = Math.max(podStreak, prun); } else prun = 0;
     const win = !!(r && r.place === 1);
     if (win && prevWin) repeat = true;
@@ -162,18 +187,19 @@ export function factsOf(p, events = []) {
   }
   const season = new Set();
   events.forEach(e => { if (att.has(e.id) && e.date) season.add(SEASON(new Date(e.date).getMonth() + 1)); });
-  const firstAtt = past.find(e => att.has(e.id));
-  const firstRes = firstAtt && res[firstAtt.id];
+  const firstGame = past.find(e => att.has(e.id) && !practice(e)); // 初めて出た「大会」（練習会以外）
+  const firstRes = firstGame && res[firstGame.id];
   const beginnerWin = !!(firstRes && firstRes.place === 1);
   const created = typeof p.createdAt === "number" ? p.createdAt : now;
   return {
     ...s, plays: s.join, podium: s.win1 + s.win2 + s.win3, earned: p.earned || 0,
-    streak, podStreak, repeat, season, winStreak,
+    streak, podStreak, repeat, season, winStreak, pPlays, pWin, pPod, secretWeapon,
     items, awards: AWARDS.filter(a => (p.awards || {})[a.id] > 0).length,
     days: Math.floor((now - created) / 864e5),
-    founding: past.slice(0, 4).some(e => att.has(e.id)),
-    founder: past.length > 0 && att.has(past[0].id),
-    bigStage: Object.values(res).filter(r => r.n >= 20 && r.place <= 3).length,
+    // 創設期・創設メンバーは「大会」で数える（練習会は入れない）
+    founding: past.filter(e => !practice(e)).slice(0, 4).some(e => att.has(e.id)),
+    founder: (g => g.length > 0 && att.has(g[0].id))(past.filter(e => !practice(e))),
+    bigStage: Object.values(res).filter(r => kindOfEid[r.eid] !== "practice" && r.n >= 20 && r.place <= 3).length,
     suits: (s.win1 ? 1 : 0) + (s.invite ? 1 : 0) + (s.exchange ? 1 : 0) + (s.help ? 1 : 0),
     stepIdx: Math.min(tierOf(p).idx, 15),
     lucky7: !!s.lucky7,
