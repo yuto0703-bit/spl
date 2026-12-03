@@ -87,7 +87,9 @@
 
   <!-- マイページ -->
   <section id="v-me" hidden>
+  <div class="flagbar" id="flagbar" hidden></div>
   <div class="tabp" id="tab-card">
+    <div class="todo" id="todo"></div>
     <div class="card" id="card">
       <span class="sheen" aria-hidden="true"></span>
       <div class="row1">
@@ -127,6 +129,8 @@
       <p class="note">ランクは「これまでにもらったSPの合計」で上がります。チップに交換しても下がりません。会員証の色もランクで変わります。</p>
     </div>
 
+    <details class="fold">
+    <summary>💡 SPのしくみ（チップ交換・SPのため方）</summary>
     <h2 class="hd"><small>EXCHANGE</small>チップに交換</h2>
     <div class="panel">
       <ol class="steps">
@@ -143,6 +147,7 @@
 
     <h2 class="hd"><small>EARN</small>SPのため方</h2>
     <ul class="list" id="earn"></ul>
+    </details>
 
     <h2 class="hd"><small>HISTORY</small>履歴</h2>
     <ul class="list hist" id="hist"></ul>
@@ -160,29 +165,45 @@
 
   <!-- デイリーガチャ -->
   <div class="tabp" id="tab-gacha" hidden>
-    <h2 class="hd"><small>DAILY</small>デイリーガチャ</h2>
-    <p class="sub">1日1回、無料で回せます（日本時間0時にリセット）。二つ名とSPが出ます。もう持っている景品が出たら「かけら」になり、10個でコモン景品と交換できます。</p>
-    <div class="machine" id="g-machine">
-      <svg viewBox="0 0 220 260" aria-hidden="true">
-        <defs>
-          <radialGradient id="dome" cx="40%" cy="30%" r="70%"><stop offset="0" stop-color="#ffffff" stop-opacity=".55"/><stop offset=".6" stop-color="#ffffff" stop-opacity=".12"/><stop offset="1" stop-color="#ffffff" stop-opacity=".05"/></radialGradient>
-        </defs>
-        <rect x="40" y="128" width="140" height="112" rx="18" fill="#e3121f" stroke="#fff8f2" stroke-width="5"/>
-        <rect x="40" y="226" width="140" height="22" rx="8" fill="#a20b16" stroke="#fff8f2" stroke-width="5"/>
-        <g id="g-balls">
-          <circle cx="78" cy="96" r="16" fill="#ffe14a"/><circle cx="112" cy="104" r="16" fill="#57e39c"/><circle cx="146" cy="94" r="16" fill="#fff8f2"/>
-          <circle cx="94" cy="70" r="16" fill="#ff6471"/><circle cx="130" cy="68" r="16" fill="#7ab8ff"/><circle cx="110" cy="44" r="15" fill="#c78bff"/>
-          <circle cx="66" cy="70" r="13" fill="#57e39c"/><circle cx="156" cy="66" r="13" fill="#ffe14a"/>
-        </g>
-        <circle cx="110" cy="78" r="70" fill="url(#dome)" stroke="#fff8f2" stroke-width="5"/>
-        <text x="110" y="170" text-anchor="middle" font-family="Dela Gothic One, sans-serif" font-size="20" fill="#fff8f2">SPL</text>
-        <rect x="86" y="190" width="48" height="26" rx="8" fill="#0d090a" stroke="#fff8f2" stroke-width="3"/>
-        <g id="g-handle" style="transform-origin:110px 176px"><circle cx="110" cy="176" r="13" fill="#ffe14a" stroke="#0d090a" stroke-width="3"/><rect x="104" y="166" width="12" height="20" rx="3" fill="#0d090a"/></g>
-        <circle id="g-cap" cx="110" cy="203" r="10" fill="#ffe14a" stroke="#0d090a" stroke-width="2" opacity="0"/>
-      </svg>
+    <div class="giftbox" id="gift" hidden>
+      <p class="gift-t" id="gift-t"></p>
+      <p class="gift-s" id="gift-s"></p>
+      <button class="btn block" id="gift-go" type="button">🎁 プレゼントを受け取る</button>
+    </div>
+    <h2 class="hd" id="g-anchor"><small>DAILY</small>デイリーガチャ</h2>
+    <p class="sub">1日1回無料（0時にリセット）。もう持っている景品は「かけら」になり、10個でコモン景品と交換できます。</p>
+    <div class="machine2" id="g-machine" aria-hidden="true">
+      <img class="m-body" id="m-body" alt="">
+      <span class="m-glow"></span>
+      <img class="m-dial" id="m-dial" alt="">
+      <span class="m-chute" id="m-chute"><span class="m-ball" id="g-ball"></span></span>
+      <span class="m-flash" id="m-flash"></span>
     </div>
     <button class="btn block" id="g-go" type="button">ガチャを回す</button>
     <p class="note center" id="g-next"></p>
+
+    <div class="panel gbox" id="g-tix" hidden>
+      <p class="gh">🎟 ガチャチケット</p>
+      <p class="sub">スタンプカードでもらったチケットで、もう1回回せます。</p>
+      <div class="grid2" style="margin-top:10px">
+        <button class="btn sm" id="g-t" type="button"></button>
+        <button class="btn alt sm" id="g-r" type="button"></button>
+      </div>
+    </div>
+
+    <h2 class="hd" id="sc-anchor"><small>STAMP</small>スタンプカード</h2>
+    <div class="stampcard" id="sc">
+      <div class="sc-head">
+        <p class="sc-ttl" id="sc-ttl"></p>
+        <p class="sc-sub" id="sc-sub"></p>
+      </div>
+      <div class="sc-grid" id="sc-grid"></div>
+      <p class="sc-key"><span>🎟 ガチャチケット</span><span>💎 かけら</span><span>✨ RR以上確定チケット</span><span>🏷 期間限定の二つ名</span></p>
+      <p class="sc-today" id="sc-today"></p>
+      <button class="btn block" id="sc-go" type="button">スタンプを押す</button>
+      <p class="sc-lim" id="sc-lim"></p>
+    </div>
+    <p class="note" id="sc-next"></p>
 
     <div class="panel gbox" id="g-tickets" hidden>
       <p class="gh">🎟 SP引換券</p>
@@ -199,8 +220,10 @@
       </div>
     </div>
 
-    <h2 class="hd"><small>RATE</small>出る確率</h2>
-    <div class="rates" id="g-rates"></div>
+    <details class="fold">
+      <summary>📊 出る確率を見る</summary>
+      <div class="rates" id="g-rates"></div>
+    </details>
 
     <h2 class="hd"><small>LOG</small>最近の結果</h2>
     <ul class="list" id="g-log"></ul>
@@ -290,11 +313,13 @@
 </div>
 
 <script type="module">
-import { api, isDemo, errText, tierOf, starStr, stepLabel, STEPS, capOf } from "./spl-core.js";
+import { api, isDemo, errText, tierOf, starStr, stepLabel, STEPS, capOf, isFrozen, deviceOthers, kindOf, giftTicketIds } from "./spl-core.js";
 import { fmtWhen, profileCard, recordOf, initialNode } from "./spl-ui.js";
 import { collectionOf, gotKeys, labelOfKey, twinName, fullTitle, medalOptions, MEDAL } from "./spl-titles.js";
 import { POOL, RARITY, itemOf, rarityOf, dayNumber, msUntilNext, drawFor } from "./spl-gacha.js";
 import { shardsOf, SHARDS_NEED } from "./spl-core.js";
+import { SQUARES, MILESTONES, cardNoOf, cardOf, cardLabel, rewardFor } from "./spl-stamps.js";
+import { MACHINE_IMG, DIAL_IMG } from "./spl-art.js";
 import { GRANT_PRESETS, CHIPS_PER_SP, MAX_SP_PER_EVENT, TIERS } from "./spl-config.js";
 
 const $ = id => document.getElementById(id);
@@ -367,7 +392,7 @@ function drawQR(uid) {
 }
 $("m-qr").onclick = () => $("m-qr").classList.toggle("big");
 
-const TYPE = { welcome: "🎁", grant: "＋", exchange: "♠", fix: "✎", gacha: "♣", award: "" };
+const TYPE = { welcome: "🎁", grant: "＋", exchange: "♠", fix: "✎", gacha: "♣", award: "", stamp: "🔖", flag: "🛡" };
 function renderHistory(list) {
   const ul = $("hist"); ul.textContent = "";
   if (!list.length) { const p = document.createElement("li"); p.className = "empty"; p.textContent = "まだ履歴はありません"; ul.append(p); return; }
@@ -383,16 +408,16 @@ function renderHistory(list) {
     left.append(title, meta);
     const amt = document.createElement("b");
     amt.className = h.amount >= 0 ? "plus" : "minus";
-    amt.textContent = h.type === "award" ? "受賞" : (h.amount >= 0 ? "+" : "") + fmt(h.amount) + " SP";
+    amt.textContent = h.type === "award" ? "受賞" : h.type === "flag" ? "お知らせ" : (h.amount >= 0 ? "+" : "") + fmt(h.amount) + " SP";
     if (h.type === "award") amt.className = "plus";
     li.append(left, amt); ul.append(li);
   }
 }
 
 /* ---- ランク（★つき） ---- */
-const GEM = { bronze: "♣", silver: "♦", gold: "♥", platinum: "♠", black: "★", ruby: "◆" };
+const GEM = { bronze: "♣", silver: "♦", gold: "♥", platinum: "♠", black: "★", ruby: "◆", legend: "✦" };
 function renderRank(p) {
-  const t = tierOf(p.earned);
+  const t = tierOf(p);
   $("card").className = "card " + t.id + " s" + (t.star || 3);
   $("m-tier").textContent = `${t.name} ${starStr(t)}`;
   $("r-gem").className = "gem " + t.id; $("r-gem").textContent = GEM[t.id] || "♠";
@@ -401,7 +426,7 @@ function renderRank(p) {
     const pct = Math.max(0, Math.min(100, ((p.earned - t.min) / (t.next.min - t.min)) * 100));
     $("r-bar").style.width = pct + "%";
     $("r-next").textContent = `${stepLabel(t.next)} まで あと ${fmt(t.next.min - p.earned)} SP`;
-  } else { $("r-bar").style.width = "100%"; $("r-next").textContent = t.hidden ? "隠しランクに到達。ごく一部の猛者だけの特別枠です" : "最高ランクです"; }
+  } else { $("r-bar").style.width = "100%"; $("r-next").textContent = t.id === "legend" ? "伝説の称号 LEGEND。SPLの歴史に名前が残る人だけの特別枠です" : t.hidden ? "隠しランクに到達。ごく一部の猛者だけの特別枠です" : "最高ランクです"; }
   const row = $("r-row"); row.textContent = "";
   for (const x of TIERS.filter(x => !x.hidden || x.id === t.id)) {
     const sp = document.createElement("span");
@@ -413,6 +438,7 @@ function renderRank(p) {
     else { const k = x.id === t.id ? t.star : reached ? 3 : 0; sm.textContent = "★".repeat(k) + "☆".repeat(3 - k); }
     sp.append(sm); row.append(sp);
   }
+  if (t.id === "legend") { const sp = document.createElement("span"); sp.className = "tg legend on cur"; sp.textContent = "LEGEND"; const sm = document.createElement("small"); sm.textContent = "✦"; sp.append(sm); row.append(sp); }
 }
 
 /* ---- プロフィールと二つ名 ---- */
@@ -420,9 +446,27 @@ const saveProfile = patch => api.updateProfile(me.uid, { name: cur.name, grade: 
 let formDirty = false;
 $("f-edit").addEventListener("input", () => (formDirty = true));
 
+/* 運営からの警告・凍結の表示 */
+function renderFlag(p) {
+  const bar = $("flagbar"), f = p.flag || "";
+  bar.hidden = !f; bar.className = "flagbar " + f; bar.textContent = "";
+  if (!f) return;
+  const b = document.createElement("b"); b.textContent = f === "ban" ? "⛔ このアカウントは凍結中です" : "⚠ 運営からのお知らせ";
+  const t = document.createElement("span");
+  t.textContent = (p.flagNote ? p.flagNote + "　" : (f === "ban" ? "" : "アカウントは1人1つでお願いします。")) + (f === "ban" ? "ガチャ・スタンプ・チップ交換は使えません。運営に連絡してください。" : "");
+  bar.append(b, t);
+}
+/* 同じ端末で別のアカウントにログインしたことがあれば記録（運営ページで ⚠ になる） */
+let devDone = "";
+function checkDevice(p) {
+  if (devDone === p.uid) return; devDone = p.uid;
+  const others = deviceOthers(p.uid), had = p.devs || [];
+  if (others.length && others.some(x => !had.includes(x))) api.reportDevice(p.uid, [...new Set([...had, ...others])].slice(-20)).catch(() => {});
+}
 function renderProfile(p) {
   if (!p) { show("v-setup"); return; }
   cur = p;
+  renderFlag(p); checkDevice(p);
   $("m-name").textContent = p.name;
   $("m-grade").textContent = p.grade || "";
   $("m-sp").textContent = fmt(p.sp);
@@ -437,7 +481,11 @@ function renderProfile(p) {
   renderEvents();
 }
 
-const withGacha = p => ({ ...p, gacha: (p.uid === (me && me.uid) ? myGacha : p.gacha || []).map(x => x.item || x) });
+const withGacha = p => {
+  const mine = p.uid === (me && me.uid);
+  const st = mine ? myStamps : p.stamps || [];
+  return { ...p, gacha: (mine ? myGacha : p.gacha || []).map(x => x.item || x), limitedItems: st.flatMap(x => x.items || []) };
+};
 function renderMine() {
   if (!cur) return;
   const pg = withGacha(cur);
@@ -493,14 +541,19 @@ let zcat = "pre";
 const ZCATS = [["pre", "前半（〜の）"], ["suf", "後半"], ["badge", "やり込み"], ["award", "特別賞"], ["hidden", "隠し"]];
 ZCATS.forEach(([v, label]) => {
   const b = document.createElement("button"); b.type = "button"; b.dataset.c = v; b.textContent = label;
-  b.onclick = () => { zcat = v; renderZukan(); }; $("z-cats").append(b);
+  b.onclick = () => { zcat = v; zAll = false; renderZukan(); }; $("z-cats").append(b);
 });
+function seasonStatus(t) {
+  if (!t.season) return "";
+  const d = dayNumber(); return d > t.seasonEnd ? "終了" : d >= t.seasonStart ? "開催中" : "予定";
+}
 function progNode(curV, max, label) {
   const w = document.createElement("div"); w.className = "zprog";
   const bar = document.createElement("div"); bar.className = "bar"; const i = document.createElement("i");
   i.style.width = (max ? Math.min(100, (curV / max) * 100) : 0) + "%"; bar.append(i);
   const t = document.createElement("small"); t.textContent = label; w.append(bar, t); return w;
 }
+let zAll = false;
 function renderZukan() {
   if (!col) return;
   const seen = loadSeen();
@@ -511,7 +564,7 @@ function renderZukan() {
     const n = b.dataset.c === "badge" ? col.badges.reduce((a, x) => a + x.level, 0) + "/" + col.badges.length * 3
       : b.dataset.c === "hidden" ? col.hidden.filter(x => x.got).length + "/" + col.hidden.length
       : b.dataset.c === "award" ? col.awards.filter(x => x.got).length + "/" + col.awards.length
-      : col.names.filter(x => x.part === b.dataset.c && x.got).length + "/" + col.names.filter(x => x.part === b.dataset.c).length;
+      : col.names.filter(x => x.part === b.dataset.c && !x.extra && x.got).length + "/" + col.names.filter(x => x.part === b.dataset.c && !x.extra).length;
     b.textContent = ZCATS.find(z => z[0] === b.dataset.c)[1] + " " + n;
   });
   const box = $("zukan"); box.textContent = "";
@@ -523,12 +576,29 @@ function renderZukan() {
     b.onclick = onClick; box.append(b);
   };
   if (zcat === "pre" || zcat === "suf") {
-    col.names.filter(t => t.part === zcat).forEach(t => {
-      const locked = !t.got, secret = (t.hidden || (t.gacha && !t.show)) && locked;
-      const sub = secret ? null : progNode(t.prog.cur, t.prog.max, t.got ? "GET" : `${fmt(t.prog.cur)} / ${fmt(t.prog.max)}`);
+    // 持っている → もうすぐ取れる（進み具合の高い順） → そのほか。たたんでいるときは前の2つだけ
+    const ratio = t => (t.prog && t.prog.max ? t.prog.cur / t.prog.max : 0);
+    const secretOf = t => (t.hidden || (t.gacha && !t.show)) && !t.got;
+    const all = col.names.filter(t => t.part === zcat);
+    const got = all.filter(t => t.got);
+    const near = all.filter(t => !t.got && !secretOf(t) && !t.season && ratio(t) > 0).sort((a, b) => ratio(b) - ratio(a)).slice(0, 8);
+    const shown = zAll ? [...got, ...all.filter(t => !t.got).sort((a, b) => ratio(b) - ratio(a))] : [...got, ...near];
+    if (!zAll && !shown.length) { const p = document.createElement("p"); p.className = "empty"; p.textContent = "まだありません。大会やガチャで集めよう"; box.append(p); }
+    shown.forEach(t => {
+      const locked = !t.got, st = seasonStatus(t);
+      const secret = (t.hidden || (t.gacha && !t.show)) && locked; // 期間限定はまだ先の期のものも名前を公開
+      let sub = secret ? null : progNode(t.prog.cur, t.prog.max, t.got ? "GET" : `${fmt(t.prog.cur)} / ${fmt(t.prog.max)}`);
+      if (t.season) { sub = document.createElement("small"); sub.className = "aw-sub"; sub.textContent = `第${t.season}期 ${t.got ? "GET" : st}`; }
       const inUse = (zcat === "pre" ? cur.tPre : cur.tSuf) === t.id && t.got;
-      tile((locked ? "lock" : "got") + (inUse ? " use" : "") + (t.limited ? " lim" : "") + (t.mosa ? " mosa" : "") + (t.gacha ? " ga r-" + t.gacha : ""), secret ? "？？？" : t.name, sub, t.got && !seen.has("n:" + t.id), () => openZ({ type: "name", t }));
+      tile((locked ? "lock" : "got") + (inUse ? " use" : "") + (t.limited || t.season ? " lim" : "") + (t.season && locked && st === "終了" ? " ended" : "") + (t.mosa ? " mosa" : "") + (t.gacha ? " ga r-" + t.gacha : ""), secret ? "？？？" : t.name, sub, t.got && !seen.has("n:" + t.id), () => openZ({ type: "name", t }));
     });
+    const rest = all.length - shown.length;
+    if (rest > 0 || zAll) {
+      const more = document.createElement("button"); more.type = "button"; more.className = "btn line sm block zmore";
+      more.textContent = zAll ? "▲ たたむ（持っている・もうすぐ取れるだけ）" : `▼ すべて見る（ほか ${rest}個）`;
+      more.onclick = () => { zAll = !zAll; renderZukan(); };
+      box.append(more);
+    }
   } else if (zcat === "badge") {
     col.badges.forEach(bd => {
       const nextStep = bd.steps[bd.level], sub = progNode(bd.value, nextStep || bd.steps[2], bd.level >= 3 ? "コンプリート" : `${fmt(bd.value)} / ${fmt(nextStep)}`);
@@ -547,11 +617,12 @@ function renderZukan() {
 function openZ(x) {
   const seen = loadSeen(), acts = $("zm-acts"), prog = $("zm-prog"); acts.textContent = ""; prog.textContent = "";
   if (x.type === "name") {
-    const t = x.t, secret = (t.hidden || (t.gacha && !t.show)) && !t.got;
+    const t = x.t, st = seasonStatus(t), secret = (t.hidden || (t.gacha && !t.show)) && !t.got;
     $("zm-kind").textContent = (t.part === "pre" ? "二つ名（前半）" : "二つ名（後半）") + (t.limited ? " ・ 期間限定" : "") + (t.mosa ? " ・ 猛者の中の猛者だけ" : "") + (t.gacha ? " ・ ガチャ " + t.gacha : "");
     $("zm-name").textContent = secret ? "？？？" : t.name;
     $("zm-cond").textContent = secret ? "条件は手に入れるまでひみつ。" : "条件：" + t.cond;
-    if (!secret) prog.append(progNode(t.prog.cur, t.prog.max, t.got ? "手に入れた！" : `あと ${fmt(t.prog.max - t.prog.cur)}（${fmt(t.prog.cur)} / ${fmt(t.prog.max)}）`));
+    if (t.season) $("zm-cond").textContent = `スタンプカード第${t.season}期（${cardLabel(cardOf(t.season))}）の限定。` + (t.got ? "手に入れた！" : st === "終了" ? "この期間は終わりました。もう手に入りません。" : st === "開催中" ? "いま開催中！スタンプを集めよう。" : "まだ始まっていません。");
+    else if (!secret) prog.append(progNode(t.prog.cur, t.prog.max, t.got ? "手に入れた！" : `あと ${fmt(t.prog.max - t.prog.cur)}（${fmt(t.prog.cur)} / ${fmt(t.prog.max)}）`));
     if (t.got) {
       const key = t.part === "pre" ? "tPre" : "tSuf", using = cur[key] === t.id;
       const b = document.createElement("button"); b.type = "button"; b.className = "btn" + (using ? " line" : "");
@@ -608,11 +679,12 @@ function celebrate() {
   if (!cur || !col || !eventsReady) return;
   const k = "spl-known-" + me.uid; let known = null;
   try { known = JSON.parse(localStorage.getItem(k) || "null"); } catch {}
-  const t = tierOf(cur.earned), keys = gotKeys(col);
+  const t = tierOf(cur), keys = gotKeys(col);
   if (!known) { try { localStorage.setItem(k, JSON.stringify({ step: t.idx, keys })); } catch {} return; } // 初回は静かに覚えるだけ
   if (t.idx > known.step) {
     const prev = STEPS[known.step] || STEPS[0];
-    queue.push({ kind: prev.id !== t.id ? "ランクアップ！" : "★アップ！", name: stepLabel(t) + " に昇格！", sub: `累計 ${fmt(cur.earned)} SP`, cls: "fxrank " + t.id });
+    queue.push(t.id === "legend" ? { kind: "伝説入り！", name: "LEGEND", sub: "SPLの殿堂に名前が刻まれました", cls: "fxrank legend", burst: true }
+      : { kind: prev.id !== t.id ? "ランクアップ！" : "★アップ！", name: stepLabel(t) + " に昇格！", sub: `累計 ${fmt(cur.earned)} SP`, cls: "fxrank " + t.id });
   }
   const old = new Set(known.keys);
   const news = keys.filter(x => !old.has(x)).map(x => labelOfKey(col, x)).filter(Boolean);
@@ -664,17 +736,23 @@ const KIND = { sp: "SP", ticket: "SP引換券", pre: "二つ名（前半）", su
     if (r.id === "SSR") { const li = document.createElement("li"); li.className = "secretli"; li.textContent = "さらにまれに、もっとすごいシークレット枠が…"; ul.append(li); }
     d.append(ul); box.append(d);
   }
+  // RR以上確定チケットの確率（RR・SR・SSRの比はそのまま）
+  const hi = RARITY.filter(r => ["RR", "SR", "SSR"].includes(r.id)), sum = hi.reduce((a, r) => a + r.rate, 0);
+  const p = document.createElement("p"); p.className = "rate-hi";
+  p.textContent = "✨ RR以上確定チケット：" + hi.map(r => `${r.id} ${Math.round((r.rate / sum) * 1000) / 10}%`).join(" ／ ");
+  box.append(p);
 })();
 const todayDraw = () => myGacha.find(x => x.day === dayNumber());
-function ownedSet() { return new Set(myGacha.map(x => x.item)); }
+function ownedSet() { return new Set([...myGacha.map(x => x.item), ...myStamps.flatMap(x => x.items || [])]); }
 function renderGacha() {
   if (!me) return;
   const done = !!todayDraw();
-  $("g-go").disabled = done || spinning;
-  $("g-go").textContent = done ? "今日はもう回しました" : "ガチャを回す";
+  const frz = isFrozen(cur);
+  $("g-go").disabled = done || spinning || frz;
+  $("g-go").textContent = frz ? "凍結中は回せません" : done ? "今日はもう回しました" : "ガチャを回す";
   const ms = msUntilNext(), h = Math.floor(ms / 3600e3), m = Math.floor((ms % 3600e3) / 60e3);
   $("g-next").textContent = done ? `次は0時から（あと ${h}時間${m}分）` : "今日の1回が残っています";
-  $("g-badge").hidden = done;
+  $("g-badge").hidden = frz || (done && !stampAvailable() && !giftNow());
   // 引換券
   const tks = myGacha.filter(x => x.ticket);
   $("g-tickets").hidden = !tks.length;
@@ -685,27 +763,33 @@ function renderGacha() {
     const b = document.createElement("b"); b.className = x.redeemed ? "" : "plus"; b.textContent = x.redeemed ? "使用済み" : "未使用"; li.append(a, b); tl.append(li);
   });
   // かけら
-  const sh = Math.max(0, shardsOf(myGacha));
+  const sh = Math.max(0, shardsOf(myGacha, myStamps));
   $("g-shards").textContent = `${sh} / ${SHARDS_NEED}`;
   $("g-shbar").style.width = Math.min(100, (sh / SHARDS_NEED) * 100) + "%";
   const owned = ownedSet(), cands = POOL.filter(x => x.r === "C" && ["pre", "suf"].includes(x.kind) && !owned.has(x.id));
-  $("g-exbox").hidden = sh < SHARDS_NEED || !cands.length;
+  $("g-exbox").hidden = sh < SHARDS_NEED || !cands.length || frz;
   const sel = $("g-exsel"), keep = sel.value; sel.textContent = "";
   cands.forEach(x => { const o = document.createElement("option"); o.value = x.id; o.textContent = `${KIND[x.kind]}：${x.name}`; sel.append(o); });
   if (cands.some(x => x.id === keep)) sel.value = keep;
+  // チケット
+  const nt = unusedTickets("t").length, nr = unusedTickets("r").length;
+  $("g-tix").hidden = !nt && !nr;
+  $("g-t").textContent = `🎟 チケットで回す ×${nt}`; $("g-t").disabled = !nt || spinning || frz;
+  $("g-r").textContent = `✨ RR以上確定 ×${nr}`; $("g-r").disabled = !nr || spinning || frz;
   // 記録
   const ul = $("g-log"); ul.textContent = "";
-  const log = myGacha.filter(x => x.day != null);
+  const log = myGacha.filter(x => x.day != null || x.tk);
   if (!log.length) { const li = document.createElement("li"); li.className = "empty"; li.textContent = "まだ回していません"; ul.append(li); }
   log.slice(0, 14).forEach(x => {
     const it = itemOf(x.item) || { name: x.item, r: "C", kind: "sp" };
     const li = document.createElement("li");
     const a = document.createElement("span"); const t = document.createElement("span"); t.textContent = it.name;
-    const m2 = document.createElement("span"); m2.className = "meta"; m2.textContent = dayLabel(x.day) + (x.dup ? " ・ かぶり → かけら +1" : "");
+    const m2 = document.createElement("span"); m2.className = "meta"; m2.textContent = dayLabel(x.day != null ? x.day : x.stampDay) + (x.tk ? (x.gift ? " ・ 🎁プレゼントの" : " ・ ") + (x.tk === "r" ? "RR以上確定チケット" : "ガチャチケット") : "") + (x.dup ? " ・ かぶり → かけら +1" : "");
     a.append(t, m2);
     const b = document.createElement("b"); b.className = "rtag r-" + it.r; b.textContent = it.r;
     li.append(a, b); ul.append(li);
   });
+  renderTodo();
 }
 function dayLabel(day) { const d = new Date(day * 864e5); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`; }
 setInterval(() => { if (!$("tab-gacha").hidden) renderGacha(); }, 30000);
@@ -714,33 +798,186 @@ function markKnown(key) {
   try { const kn = JSON.parse(localStorage.getItem(k) || "null"); if (kn) { kn.keys = [...new Set([...kn.keys, key])]; localStorage.setItem(k, JSON.stringify(kn)); } } catch {}
 }
 const wait = ms => new Promise(r => setTimeout(r, ms));
-$("g-go").onclick = async () => {
-  if (spinning || todayDraw() || !cur) return;
+/* ---- ガチャマシンの演出：ダイヤルが回る → マシンが揺れる → 玉が出てくる → 色が次々に変わって、最後にレア度の色で止まる ---- */
+$("m-body").src = MACHINE_IMG; $("m-dial").src = DIAL_IMG;
+function paintBall(c) { $("g-ball").style.setProperty("--bc", c); }
+function resetMachine() {
+  $("g-machine").className = "machine2"; const b = $("g-ball"); b.className = "m-ball"; b.style.removeProperty("--bc"); $("m-chute").className = "m-chute";
+  $("m-flash").className = "m-flash";
+}
+const R_COL = { C: "#fff8f2", R: "#3d9bff", RR: "#35d07f", SR: "#b15cff", SSR: "#ffd21f" };
+// 確変（白い玉で出てきて、あとから高レアに化ける）が起きる確率
+const KAKUHEN = { C: 0, R: 0, RR: 0.3, SR: 0.6, SSR: 0.85 };
+async function machineShow(res, secret) {
+  const m = $("g-machine"), ball = $("g-ball"), id = res.rarity.id;
+  const finalCol = secret ? "#ff2d55" : R_COL[id] || res.rarity.color;
+  const kaku = secret || Math.random() < (KAKUHEN[id] || 0);
+  // SSR・シークレットの確変は、ときどき 白→紫→本当の色 の2段階
+  const steps = kaku ? ((secret || id === "SSR") && Math.random() < 0.5 ? [R_COL.SR, finalCol] : [finalCol]) : [];
+  m.scrollIntoView({ behavior: "smooth", block: "center" });
+  m.className = "machine2 turning"; await wait(1000);            // ダイヤルを回す
+  m.className = "machine2 shaking"; await wait(650);              // ガタガタ
+  m.className = "machine2";
+  paintBall(kaku ? R_COL.C : finalCol);
+  ball.className = "m-ball out"; await wait(520);                 // 取り出し口の奥から玉がコロン
+  $("m-chute").className = "m-chute landed"; await wait(kaku ? 600 : 0); // 確変のときは白でしばらく静かに
+  for (const c of steps) {
+    ball.className = "m-ball out quake"; await wait(700);         // ブルブル…
+    $("m-flash").className = "m-flash on"; await wait(120);       // ピカッ
+    paintBall(c); ball.className = "m-ball out up"; $("m-flash").className = "m-flash";
+    await wait(900);
+  }
+  ball.className = "m-ball out final r-" + id + (secret ? " secret" : "");
+  m.className = "machine2 glow-" + id + (secret ? " glow-secret" : "");
+  await wait(id === "C" ? 500 : id === "R" ? 700 : 1000);
+  ball.classList.add("open"); await wait(380);                    // パカッ
+}
+
+/* ガチャを回す（デイリーでもチケットでも同じ演出） */
+async function runDraw(key, save) {
+  if (isFrozen(cur)) return;
+  if (spinning || !cur) return;
   spinning = true; renderGacha();
-  const day = dayNumber(), res = drawFor(me.uid, day, ownedSet());
+  const res = drawFor(me.uid, key, ownedSet());
   const it = res.item, kind = it.kind;
-  if (["pre", "suf", "award"].includes(kind) && !res.dup) markKnown((kind === "award" ? "a:" : "n:") + it.id);
+  if (["pre", "suf"].includes(kind) && !res.dup) markKnown("n:" + it.id);
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const secret = !!it.secret;
   try {
-    await api.drawGacha(me.uid, day, res);
-    if (!reduce) {
-      $("g-machine").classList.add("spin"); await wait(1100);
-      const cap = $("g-cap"); cap.setAttribute("fill", secret ? "#ff2d55" : res.rarity.color); cap.setAttribute("class", "drop r-" + res.rarity.id + (secret ? " secret" : ""));
-      await wait(res.rarity.id === "C" ? 700 : 1300); // レアほどカプセルの色を長めに見せる（予告）
-      $("g-machine").classList.remove("spin");
-    }
+    await save(res);
+    if (!reduce) await machineShow(res, secret);
     const sub = kind === "sp" ? `+${res.sp} SP 当たり！`
       : kind === "ticket" ? `${res.ticket} SP 引換券！大会の受付で運営に見せてね`
       : res.dup ? "もう持っていたので、かけら +1"
-      : { pre: "二つ名（前半）をゲット！", suf: "二つ名（後半）をゲット！", award: "特別賞をゲット！称号の枠に付けられます" }[kind];
+      : { pre: "二つ名（前半）をゲット！", suf: "二つ名（後半）をゲット！" }[kind];
     queue.unshift({ kind: secret ? "シークレット！！" : `${res.rarity.id} ${res.rarity.name}！`, name: it.name, sub, cls: "gacha r-" + res.rarity.id + (secret ? " secret" : ""), burst: ["SR", "SSR"].includes(res.rarity.id) });
     fxOn = false; nextFx();
   } catch (err) { alert(errText(err) + (String(err && err.code).includes("permission") ? "（端末の時計がずれていると回せないことがあります）" : "")); }
-  $("g-cap").setAttribute("class", ""); $("g-cap").setAttribute("opacity", "0");
-  spinning = false; renderGacha();
+  resetMachine();
+  spinning = false; renderGacha(); renderStamps();
+}
+$("g-go").onclick = () => { if (todayDraw()) return; const day = dayNumber(); runDraw(day, res => api.drawGacha(me.uid, day, res)); };
+function unusedTickets(kind) {
+  const used = new Set(myGacha.filter(x => x.tk).map(x => x.id));
+  const fromStamps = myStamps.filter(x => x.ticket === kind && !used.has(`${kind}-${x.day}`)).map(x => `${kind}-${x.day}`).sort();
+  const fromGifts = giftDefs.filter(g => myGifts.includes(g.id)).flatMap(g => giftTicketIds(g, kind)).filter(id => !used.has(id));
+  return [...fromGifts, ...fromStamps];
+}
+/* ---- プレゼント（運営が期間とチケットを決めて配る） ---- */
+let giftDefs = [], myGifts = [], stopGD = null, stopMG = null, gifting = false;
+const giftNow = () => !isFrozen(cur) && giftDefs.find(g => dayNumber() >= g.from && dayNumber() <= g.to && !myGifts.includes(g.id)) || null;
+const giftText = g => [g.t ? `ガチャチケット ×${g.t}` : "", g.r ? `RR以上確定チケット ×${g.r}` : ""].filter(Boolean).join(" ＋ ") || "ひみつ";
+function renderGift() {
+  const g = giftNow(); $("gift").hidden = !g; if (!g) return;
+  const a = new Date(g.from * 864e5), b = new Date(g.to * 864e5);
+  $("gift-t").textContent = "🎁 " + g.label;
+  $("gift-s").textContent = `${giftText(g)} ・ ${a.getUTCMonth() + 1}/${a.getUTCDate()}〜${b.getUTCMonth() + 1}/${b.getUTCDate()} の間に受け取ってね`;
+  $("gift-go").disabled = gifting;
+}
+$("gift-go").onclick = async () => {
+  const g = giftNow(); if (!g || gifting) return;
+  gifting = true; renderGift();
+  try {
+    await api.claimGift(me.uid, g.id, dayNumber());
+    myGifts = [...new Set([...myGifts, g.id])];
+    queue.unshift({ kind: "プレゼント！", name: "🎁 " + g.label, sub: giftText(g) + " をもらいました。ガチャで使えます", cls: "stampfx", burst: true });
+    fxOn = false; nextFx();
+  } catch (err) { alert(errText(err)); }
+  gifting = false; renderGift(); renderGacha();
 };
+for (const k of ["t", "r"]) $("g-" + k).onclick = () => {
+  const id = unusedTickets(k)[0]; if (!id) return;
+  runDraw(id, res => api.drawTicket(me.uid, id, res));
+};
+
+/* ---- スタンプカード ---- */
+let myStamps = [], stopS = null, pressing = false;
+const todayStamp = () => myStamps.find(x => x.day === dayNumber());
+function cardStamps(no) { return myStamps.filter(x => x.card === no).sort((a, b) => a.day - b.day); }
+function stampAvailable() { const no = cardNoOf(); return no >= 1 && !todayStamp() && cardStamps(no).length < SQUARES; }
+// マスに書く「もらえるもの」（アイコン＋短い文字）
+function cellReward(n, card) {
+  const r = rewardFor(n, card || { pre: [], suf: [] });
+  if (r.items.length) return { ic: r.ticket === "r" ? "✨🏷" : "🏷", tx: "限定名", cls: "lim" };
+  if (r.ticket === "r") return { ic: "✨", tx: "RR+券", cls: "tk" };
+  if (r.ticket) return { ic: "🎟", tx: "ガチャ券", cls: "tk" };
+  if (r.shards) return { ic: "💎", tx: "かけら" + r.shards, cls: "sh" };
+  return { ic: "", tx: r.sp + "SP", cls: r.sp >= 6 ? "sp big" : "sp" };
+}
+function cellEl(n, card, state, stamp) {
+  const d = document.createElement("span"); d.className = "cell " + state; d.dataset.n = n;
+  if (state.startsWith("on")) {
+    const dt = new Date(stamp.day * 864e5);
+    d.innerHTML = `<b class="ink">♛</b><small>${dt.getUTCMonth() + 1}/${dt.getUTCDate()}</small>`;
+    d.style.setProperty("--rot", ((n * 37) % 24 - 12) + "deg");
+  } else {
+    const w = cellReward(n, card); d.classList.add(w.cls.split(" ")[0]); if (w.cls.includes("big")) d.classList.add("big");
+    d.innerHTML = (w.ic ? `<i>${w.ic}</i>` : "") + `<em>${w.tx}</em>` + (state === "next" ? `<u>今日</u>` : "");
+  }
+  return d;
+}
+function rewardText(r, card, hide = false) {
+  const out = r.sp > 0 ? [`+${r.sp} SP`] : [];
+  if (r.ticket) out.push(r.ticket === "r" ? "RR以上確定チケット" : "ガチャチケット");
+  if (r.shards) out.push(`かけら +${r.shards}`);
+  const got = r.items.map(id => (card.all || []).find(y => y.id === id)).filter(Boolean);
+  if (got.length) out.push(`限定二つ名「${got.map(x => x.name).join("」＋「")}」`);
+  return out.join(" ・ ");
+}
+const limText = c => [
+  (c.all || []).some(x => x.at === 10) ? `10マス目「${c.all.filter(x => x.at === 10).map(x => x.name).join("」＋「")}」` : "10マス目 +10 SP",
+  (c.all || []).some(x => x.at === 20) ? `20マス目「${c.all.filter(x => x.at === 20).map(x => x.name).join("」＋「")}」` : "20マス目 かけら+3",
+].join(" ／ ");
+function renderStamps() {
+  if (!me) return;
+  const today = dayNumber(), no = cardNoOf(today);
+  const grid = $("sc-grid"); grid.textContent = "";
+  if (no < 1) {
+    const c1 = cardOf(1);
+    $("sc").className = "stampcard c-" + c1.color;
+    $("sc-ttl").textContent = "スタンプカード 第1期";
+    $("sc-sub").textContent = `${cardLabel(c1)} にスタート！`;
+    for (let i = 1; i <= SQUARES; i++) grid.append(cellEl(i, c1, ""));
+    $("sc-go").disabled = true; $("sc-go").textContent = "まだはじまっていません"; $("sc-today").textContent = "";
+    $("sc-lim").textContent = "第1期の限定二つ名：" + limText(c1);
+    $("sc-next").textContent = "";
+    return;
+  }
+  const card = cardOf(no), mine = cardStamps(no), prev = cardStamps(no - 1);
+  $("sc").className = "stampcard c-" + card.color + (prev.length >= SQUARES ? " gold" : "");
+  $("sc-ttl").textContent = `第${no}期 ${card.theme ? card.theme + "の" : ""}スタンプカード` + (prev.length >= SQUARES ? " ✦ゴールド" : "");
+  const left = card.end - today + 1, rest = SQUARES - mine.length;
+  $("sc-sub").textContent = `${cardLabel(card)} ・ あと${left}日 ・ 残り${rest}マス`;
+  const done = !!todayStamp();
+  for (let i = 1; i <= SQUARES; i++) {
+    const st = i <= mine.length ? "on" + (i === mine.length && mine[i - 1].day === today ? " fresh" : "") : (i === mine.length + 1 && !done ? "next" : "");
+    grid.append(cellEl(i, card, st, mine[i - 1]));
+  }
+  const nextR = rest > 0 ? rewardFor(mine.length + 1, card) : null;
+  $("sc-go").disabled = pressing || done || rest <= 0 || isFrozen(cur);
+  $("sc-go").textContent = isFrozen(cur) ? "凍結中は押せません" : rest <= 0 ? "コンプリート！🎉" : done ? "今日は押しました（また明日）" : `スタンプを押す（${mine.length + 1}マス目）`;
+  { const t = $("sc-today"); t.textContent = ""; if (rest > 0) { const b = document.createElement("b"); b.textContent = rewardText(nextR, card, true); t.append(done ? "あしたのごほうび：" : "今日のごほうび：", b); } }
+  $("sc-lim").textContent = "このカードの限定二つ名：" + limText(card);
+  const nx = cardOf(no + 1);
+  $("sc-next").textContent = `次のカード予告：第${no + 1}期（${cardLabel(nx)}）` + (nx.theme ? ` テーマ「${nx.theme}」` : "") + (nx.all.length ? " ・ 限定二つ名 " + [10, 20].map(at => nx.all.filter(x => x.at === at).map(x => "「" + x.name + "」").join("＋")).filter(Boolean).join(" ／ ") : "");
+}
+$("sc-go").onclick = async () => {
+  if (isFrozen(cur)) return;
+  if (pressing || !stampAvailable()) return;
+  pressing = true; renderStamps();
+  const day = dayNumber(), no = cardNoOf(day), card = cardOf(no), n = cardStamps(no).length + 1, r = rewardFor(n, card);
+  r.items.forEach(id => markKnown("n:" + id));
+  try {
+    await api.pressStamp(me.uid, day, no, r);
+    queue.unshift({ kind: n >= SQUARES ? "スタンプコンプリート！" : `スタンプ ${n}マス目`, name: "ポン！", sub: rewardText(r, card), cls: "stampfx", burst: n >= SQUARES || r.items.length > 0 });
+    fxOn = false; nextFx();
+  } catch (err) { alert(errText(err)); }
+  pressing = false; renderStamps(); renderGacha();
+};
+setInterval(() => { if (!$("tab-gacha").hidden) renderStamps(); }, 60000);
+
 $("g-ex").onclick = async () => {
+  if (isFrozen(cur)) return;
   const id = $("g-exsel").value, x = itemOf(id); if (!x) return;
   if (!confirm(`かけら${SHARDS_NEED}個で「${x.name}」と交換しますか？`)) return;
   markKnown((x.kind === "award" ? "a:" : "n:") + x.id);
@@ -753,8 +990,8 @@ const people = {};
 async function personOf(uid) { if (!people[uid]) people[uid] = api.getMember(uid).catch(() => null); return people[uid]; }
 async function openPerson(uid) {
   const p = await personOf(uid); if (!p) return;
-  const g = await api.getGacha(uid).catch(() => []);
-  const b = $("pmodal-body"); b.textContent = ""; b.append(profileCard(withGacha({ ...p, gacha: g }), events));
+  const [g, st] = await Promise.all([api.getGacha(uid).catch(() => []), api.getStamps(uid).catch(() => [])]);
+  const b = $("pmodal-body"); b.textContent = ""; b.append(profileCard(withGacha({ ...p, gacha: g, stamps: st }), events));
   $("pmodal").hidden = false; $("pmodal-x").focus();
 }
 $("pmodal-x").onclick = () => ($("pmodal").hidden = true);
@@ -785,6 +1022,7 @@ function evCard(e) {
   const meta = document.createElement("div"); meta.className = "evmeta";
   const cnt = document.createElement("span"); cnt.className = "pill2"; cnt.textContent = `申込 ${xs.length}` + (e.capacity ? ` / 定員 ${e.capacity}` : "");
   meta.append(cnt);
+  const kd = document.createElement("span"); kd.className = "pill2 kind-" + kindOf(e).id; kd.textContent = kindOf(e).label + ` ・ 参加 +${kindOf(e).join} SP`; meta.append(kd);
   const capE = capOf(e), cp = document.createElement("span"); cp.className = "pill2"; cp.textContent = capE ? `交換上限 ${fmt(capE)} SP` : "チップ交換なし"; meta.append(cp);
   const sb = document.createElement("span"); sb.className = "pill2 s-" + e.status; sb.textContent = { open: "受付中", closed: "締切", done: "終了" }[e.status] || ""; meta.append(sb);
   if (st.k !== "none") { const m = document.createElement("span"); m.className = "pill2 me-" + st.k; m.textContent = st.t; meta.append(m); }
@@ -814,7 +1052,7 @@ function evCard(e) {
     xs.forEach((x, i) => {
       const li = document.createElement("li"); const b = document.createElement("button"); b.type = "button";
       const av = initialNode(x.name, "bronze", 34); b.append(av);
-      personOf(x.uid).then(p => { if (p) av.className = "av t-" + tierOf(p.earned).id; });
+      personOf(x.uid).then(p => { if (p) av.className = "av t-" + tierOf(p).id; });
       const n = document.createElement("span"); n.textContent = x.name; b.append(n);
       const tag = document.createElement("small");
       tag.textContent = x.place ? x.place + "位" : x.checkedIn ? "受付済" : e.capacity && i >= e.capacity ? "待ち" : "";
@@ -840,6 +1078,40 @@ function renderEvents() {
   }
   const n = up.filter(e => e.status === "open" && myState(e).k === "none").length;
   $("ev-badge").hidden = !n; $("ev-badge").textContent = n;
+  renderTodo();
+}
+
+/* ---- 今日やること（会員証のいちばん上） ---- */
+function renderTodo() {
+  const box = $("todo"); if (!box || !me || !cur) return;
+  box.textContent = "";
+  const item = (icon, label, state, done, hash, target) => {
+    const a = document.createElement("a"); a.href = hash; a.className = "td" + (done ? " done" : "");
+    // タブを開いたあと、その場所（スタンプカード・ガチャマシンなど）までスクロール
+    a.onclick = ev => { ev.preventDefault(); if (location.hash !== hash) location.hash = hash; else route(); setTimeout(() => { const el = target && $(target); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); else scrollTo(0, 0); }, 60); };
+    const i = document.createElement("i"); i.textContent = icon;
+    const b = document.createElement("b"); b.textContent = label;
+    const s2 = document.createElement("small"); s2.textContent = state;
+    a.append(i, b, s2); box.append(a);
+  };
+  const frz = isFrozen(cur);
+  // スタンプ
+  const no = cardNoOf();
+  if (no >= 1 && !frz) { const left = SQUARES - cardStamps(no).length; item("🔖", "スタンプ", left <= 0 ? "コンプ！" : todayStamp() ? "押した ✓" : "まだ", left <= 0 || !!todayStamp(), "#gacha", "sc-anchor"); }
+  else if (no < 1) item("🔖", "スタンプ", cardLabel(cardOf(1)).split("〜")[0] + "〜", true, "#gacha", "sc-anchor");
+  // ガチャ
+  if (!frz) item("🎰", "ガチャ", todayDraw() ? "回した ✓" : "まだ", !!todayDraw(), "#gacha", "g-anchor");
+  // プレゼント
+  if (giftNow()) item("🎁", "プレゼント", "受け取れる！", false, "#gacha", "gift");
+  // チケット
+  const nt = unusedTickets("t").length + unusedTickets("r").length;
+  if (nt && !frz) item("🎟", "チケット", `${nt}枚あり`, false, "#gacha", "g-tix");
+  // イベント
+  const up = events.filter(isUpcoming).sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+  const mine = up.find(e => ["ok", "wait", "in"].includes(myState(e).k));
+  const open = up.filter(e => e.status === "open" && myState(e).k === "none").length;
+  if (mine) { const d = new Date(mine.date); item("📅", "イベント", `${d.getMonth() + 1}/${d.getDate()} ${myState(mine).t}`, true, "#events"); }
+  else if (open) item("📅", "イベント", `受付中 ${open}件`, false, "#events");
 }
 
 /* ---- タブ ---- */
@@ -847,7 +1119,8 @@ function route() {
   const t = (location.hash || "#card").slice(1);
   const name = ["card", "events", "gacha", "profile"].includes(t) ? t : "card";
   for (const x of ["card", "events", "gacha", "profile"]) $("tab-" + x).hidden = x !== name;
-  if (name === "gacha") renderGacha();
+  if (name === "gacha") { renderGacha(); renderStamps(); }
+  if (name === "card") renderTodo();
   document.querySelectorAll(".tabbar a").forEach(a => a.setAttribute("aria-current", a.dataset.t === name ? "page" : "false"));
 }
 window.addEventListener("hashchange", () => { route(); scrollTo(0, 0); });
@@ -862,7 +1135,7 @@ $("f-edit").onsubmit = async e => {
 $("logout").onclick = () => api.logout();
 
 api.onUser(async u => {
-  stopP && stopP(); stopH && stopH(); stopE && stopE(); stopG && stopG(); stopP = stopH = stopE = stopG = null; myGacha = []; qrFor = null; cur = null; col = null; eventsReady = false;
+  stopP && stopP(); stopH && stopH(); stopE && stopE(); stopG && stopG(); stopS && stopS(); stopGD && stopGD(); stopMG && stopMG(); stopP = stopH = stopE = stopG = stopS = stopGD = stopMG = null; myGacha = []; myStamps = []; giftDefs = []; myGifts = []; qrFor = null; cur = null; col = null; eventsReady = false;
   for (const id in entSubs) entSubs[id](); entSubs = {}; entries = {};
   queue.length = 0; fxOn = false; $("fx").hidden = true; $("zmodal").hidden = true; $("pmodal").hidden = true;
   me = u;
@@ -871,6 +1144,9 @@ api.onUser(async u => {
   stopP = api.watchProfile(u.uid, renderProfile);
   stopH = api.watchHistory(u.uid, renderHistory);
   stopG = api.watchGacha(u.uid, list => { myGacha = list; renderGacha(); renderMine(); });
+  stopS = api.watchStamps(u.uid, list => { myStamps = list; renderStamps(); renderGacha(); renderMine(); });
+  stopGD = api.watchGiftDefs(list => { giftDefs = list; renderGift(); renderGacha(); });
+  stopMG = api.watchMyGifts(u.uid, list => { myGifts = list; renderGift(); renderGacha(); });
   stopE = api.watchEvents(list => {
     events = list; eventsReady = true;
     watchEventsFor(list.filter(e => isUpcoming(e) || openList.has(e.id)).concat(list.filter(e => !isUpcoming(e)).slice(0, 5)));
@@ -880,7 +1156,8 @@ api.onUser(async u => {
 });
 window.addEventListener("load", () => me && drawQR(me.uid)); // QRライブラリが後から届いた場合
 
-/* ---- ホーム画面に追加の案内 ---- */
+/* ---- ホーム画面に追加の案内（会員証タブのカードの下にだけ出す） ---- */
+document.querySelector("#tab-card > .note.center").after($("install"));
 (function () {
   const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   let closed = false; try { closed = localStorage.getItem("spl-install-closed") === "1"; } catch {}
