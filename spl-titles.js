@@ -5,6 +5,7 @@
    ===================================================================== */
 import { statsOf, tierOf, STEPS } from "./spl-core.js";
 import { POOL, RARITY } from "./spl-gacha.js";
+import { LIMITED, cardOf } from "./spl-stamps.js";
 
 const n = (cur, max) => ({ cur: Math.min(cur, max), max });
 const rname = r => r;
@@ -12,6 +13,14 @@ const rname = r => r;
 function gachaNames(kind) {
   return POOL.filter(x => x.kind === kind).map(x => ({ id: x.id, name: x.name, cond: `デイリーガチャで出る（${rname(x.r)}）`, p: f => n(f.items.has(x.id) ? 1 : 0, 1), gacha: x.r, show: x.show }));
 }
+/* スタンプカードの期間限定の二つ名 */
+function limitedNames(part) {
+  return LIMITED.filter(x => x.part === part).map(x => {
+    const c = cardOf(x.card);
+    return { id: x.id, name: x.name, cond: `スタンプカード第${x.card}期（${c.theme}）の${x.at}マス目`, p: f => n(f.items.has(x.id) ? 1 : 0, 1), season: x.card, seasonStart: c.start, seasonEnd: c.end };
+  });
+}
+
 /* 運営特別賞（大会のあとに運営が選んで贈る。ガチャでは出ない） */
 export const AWARDS = [
   ["aw-mvp", "MVP", "その大会でいちばん光った人"],
@@ -47,7 +56,7 @@ export const PRE = [
   { id: "doumedal", name: "銅メダルの", cond: "3位を3回", p: f => n(f.win3, 3) },
   { id: "antei", name: "安定の", cond: "3大会連続で入賞", p: f => n(f.podStreak, 3) },
   { id: "renpa", name: "連覇の", cond: "2大会連続で優勝", p: f => n(f.repeat ? 1 : 0, 1) },
-  { id: "mukan", name: "無冠の", cond: "参加10回で優勝なし（優勝すると消えます）", p: f => n(f.win1 ? 0 : f.plays, 10) },
+  { id: "mukan", name: "無冠の", cond: "参加10回で優勝なし（優勝すると消えます・コンプの数には入りません）", p: f => n(f.win1 ? 0 : f.plays, 10), extra: true },
   { id: "obutai", name: "大舞台の", cond: "20人以上の大会で入賞", p: f => n(f.bigStage, 1) },
   { id: "kotsukotsu", name: "コツコツの", cond: "累計 2,000 SP", p: f => n(f.earned, 2000) },
   { id: "fugo", name: "富豪の", cond: "累計 5,000 SP", p: f => n(f.earned, 5000) },
@@ -60,8 +69,8 @@ export const PRE = [
   { id: "aki", name: "秋の", cond: "10〜12月の大会に参加", p: f => n(f.season.has("autumn") ? 1 : 0, 1) },
   { id: "fuyu", name: "冬の", cond: "1〜3月の大会に参加", p: f => n(f.season.has("winter") ? 1 : 0, 1) },
   { id: "hakugin", name: "白銀の", cond: "SILVER到達（累計 300 SP）", p: f => n(f.earned, 300) },
-  { id: "ougon", name: "黄金の", cond: "GOLD到達（累計 1,000 SP）", p: f => n(f.earned, 1000) },
-  { id: "hakkin", name: "白金の", cond: "PLATINUM到達（累計 3,000 SP）", p: f => n(f.earned, 3000) },
+  { id: "ougon", name: "黄金の", cond: "GOLD到達（累計 1,500 SP）", p: f => n(f.earned, 1500) },
+  { id: "hakkin", name: "白金の", cond: "PLATINUM到達（累計 4,500 SP）", p: f => n(f.earned, 4500) },
   { id: "shikkoku", name: "漆黒の", cond: "BLACK到達（累計 10,000 SP）", p: f => n(f.earned, 10000) },
   { id: "shinku", name: "真紅の", cond: "？？？", p: f => n(f.earned, 30000), hidden: true },
   // 猛者の中の猛者だけ
@@ -71,6 +80,7 @@ export const PRE = [
   { id: "fudo", name: "不動の", cond: "24大会連続で参加（1年休まず）", p: f => n(f.streak, 24), mosa: true },
   { id: "shinwa", name: "神話の", cond: "累計 100,000 SP（レジェンド枠）", p: f => n(f.earned, 100000), mosa: true },
   ...gachaNames("pre"),
+  ...limitedNames("pre"),
 ];
 
 /* 二つ名・後半（名詞） */
@@ -94,13 +104,14 @@ export const SUF = [
   { id: "full-house", name: "フルハウス", cond: "優勝・2位・3位を全部経験", p: f => n((f.win1 ? 1 : 0) + (f.win2 ? 1 : 0) + (f.win3 ? 1 : 0), 3) },
   { id: "four-card", name: "フォーカード", cond: "春夏秋冬すべての季節の大会に参加", p: f => n(f.season.size, 4) },
   { id: "straight-flush", name: "ストレートフラッシュ", cond: "5大会連続で入賞", p: f => n(f.podStreak, 5) },
-  { id: "royal-flush", name: "ロイヤルフラッシュ", cond: "BLACK★3到達（累計 22,000 SP）", p: f => n(f.earned, 22000) },
+  { id: "royal-flush", name: "ロイヤルフラッシュ", cond: "BLACK★3到達（累計 23,000 SP）", p: f => n(f.earned, 23000) },
   { id: "founder", name: "創設メンバー", cond: "第0回大会に参加（もう取れない限定）", p: f => n(f.founder ? 1 : 0, 1), limited: true },
   // 猛者の中の猛者だけ
   { id: "grandmaster", name: "グランドマスター", cond: "入賞30回", p: f => n(f.podium, 30), mosa: true },
   { id: "kaikin-king", name: "皆勤王", cond: "12大会連続で参加", p: f => n(f.streak, 12), mosa: true },
   { id: "poker-god", name: "ポーカーの神", cond: "優勝20回", p: f => n(f.win1, 20), mosa: true },
   ...gachaNames("suf"),
+  ...limitedNames("suf"),
   { id: "collector", name: "コレクター", cond: "称号を10個集める", p: f => n(f.count, 10), meta: true },
   { id: "completer", name: "コンプリーター", cond: "称号を全部集める", p: f => n(f.count, f.total), meta: true },
 ];
@@ -134,7 +145,7 @@ const SEASON = m => (m >= 4 && m <= 6 ? "spring" : m >= 7 && m <= 9 ? "summer" :
 /* その人の記録をまとめる。events は全イベント（watchEvents の結果） */
 export function factsOf(p, events = []) {
   const s = statsOf(p), now = Date.now();
-  const items = new Set(p.gacha || []);
+  const items = new Set([...(p.gacha || []), ...(p.limitedItems || [])]);
   const res = {}; (p.results || []).forEach(r => (res[r.eid] = r));
   const att = new Set(p.attended || []);
   Object.keys(res).forEach(id => att.add(id));
@@ -164,7 +175,7 @@ export function factsOf(p, events = []) {
     founder: past.length > 0 && att.has(past[0].id),
     bigStage: Object.values(res).filter(r => r.n >= 20 && r.place <= 3).length,
     suits: (s.win1 ? 1 : 0) + (s.invite ? 1 : 0) + (s.exchange ? 1 : 0) + (s.help ? 1 : 0),
-    stepIdx: Math.min(tierOf(p.earned).idx, 15),
+    stepIdx: Math.min(tierOf(p).idx, 15),
     lucky7: !!s.lucky7,
     beginnerWin, upset: beginnerWin && firstRes.n >= 10,
     count: 0, total: 0, awardMap: p.awards || {},
@@ -189,12 +200,13 @@ export function collectionOf(p, events) {
   };
   // 1回目：コレクター系を除いた数を数える → 2回目：その数でコレクター系を判定
   let c = build();
-  const baseGot = c.names.filter(t => !t.meta && t.got).length + c.badges.filter(b => !b.meta).reduce((a, b) => a + b.level, 0) + c.hidden.filter(h => h.got).length + c.awards.filter(a => a.got).length;
-  const baseTotal = c.names.filter(t => !t.meta).length + c.badges.filter(b => !b.meta).length * 3 + c.hidden.length + c.awards.length;
+  // extra（「無冠の」など、ほかの称号と同時に持てないもの）はコンプの数に入れない
+  const baseGot = c.names.filter(t => !t.meta && !t.extra && t.got).length + c.badges.filter(b => !b.meta).reduce((a, b) => a + b.level, 0) + c.hidden.filter(h => h.got).length + c.awards.filter(a => a.got).length;
+  const baseTotal = c.names.filter(t => !t.meta && !t.extra).length + c.badges.filter(b => !b.meta).length * 3 + c.hidden.length + c.awards.length;
   f.count = baseGot; f.total = baseTotal;
   c = build();
-  const got = c.names.filter(t => t.got).length + c.badges.reduce((a, b) => a + b.level, 0) + c.hidden.filter(h => h.got).length + c.awards.filter(a => a.got).length;
-  const total = c.names.length + c.badges.length * 3 + c.hidden.length + c.awards.length;
+  const got = c.names.filter(t => !t.extra && t.got).length + c.badges.reduce((a, b) => a + b.level, 0) + c.hidden.filter(h => h.got).length + c.awards.filter(a => a.got).length;
+  const total = c.names.filter(t => !t.extra).length + c.badges.length * 3 + c.hidden.length + c.awards.length;
   return { ...c, facts: f, got, total };
 }
 
