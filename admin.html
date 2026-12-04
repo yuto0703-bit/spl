@@ -181,6 +181,12 @@
       <label for="ef-kind">種類 <small>（参加SP・入賞SPが変わります）</small></label>
       <select id="ef-kind"></select>
       <p class="note" id="ef-kindinfo" style="margin-top:4px"></p>
+      <label class="check" style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="ef-ranked" style="width:auto"> ⚔️ ランクマッチにする <small>（最後のチップで RP が動きます）</small></label>
+      <div id="ef-rankbox" hidden>
+        <label for="ef-chips">スタートのチップ</label>
+        <input id="ef-chips" type="number" inputmode="numeric" min="1000" step="1000" value="10000">
+        <p class="note" style="margin-top:4px">100点＝1RP（練習会は×0.5）・最後まで残れば +5RP・1回で動くのは ±300RP まで。終わりのブラインドはその日に運営が決めます。</p>
+      </div>
       <label for="ef-date">日時</label>
       <input id="ef-date" type="datetime-local" required>
       <label for="ef-place">場所</label>
@@ -245,7 +251,7 @@
 </div>
 
 <script type="module">
-import { api, isDemo, errText, eventKey, tierOf, capOf, isFrozen, deviceGroups, kindOf, NEWS_KINDS, NEWS_LINKS } from "./spl-core.js";
+import { api, isDemo, errText, eventKey, tierOf, capOf, isFrozen, deviceGroups, kindOf, NEWS_KINDS, NEWS_LINKS, levelOf, RANKED, rpDelta, rpOf } from "./spl-core.js";
 import { fmtWhen } from "./spl-ui.js";
 import { drawFor, itemOf, dayNumber, OLD_RATES } from "./spl-gacha.js";
 import { AWARDS } from "./spl-titles.js";
@@ -362,7 +368,7 @@ function usedHere() { const k = eventKey($("ev").value); return (sel && k && sel
 function renderSel() {
   if (!sel) return;
   $("s-name").textContent = sel.name + (sel.grade ? `（${sel.grade}）` : "");
-  $("s-code").textContent = "会員番号 " + sel.code + " ・ " + tierOf(sel).label;
+  $("s-code").textContent = "会員番号 " + sel.code + " ・ " + levelOf(sel).label + " ・ " + tierOf(sel).label + "（" + fmt(rpOf(sel)) + " RP）";
   $("s-sp").textContent = fmt(sel.sp);
   const ev = $("ev").value.trim(), used = usedHere(), cap = capNow(), left = Math.min(sel.sp, cap - used);
   $("s-used").textContent = !ev ? "上で大会名を入れると交換できます"
@@ -582,6 +588,7 @@ function openForm(e) {
   $("ef-status").value = e ? e.status : "open"; $("ef-note").value = e ? e.note || "" : "";
   $("ef-max").value = e && Number.isInteger(e.maxSp) ? e.maxSp : "";
   $("ef-kind").value = kindOf(e).id; kindInfo();
+  $("ef-ranked").checked = !!(e && e.ranked); $("ef-chips").value = (e && e.chips) || RANKED.startChips; $("ef-rankbox").hidden = !$("ef-ranked").checked;
   $("ef-del").hidden = !e; $("ef-msg").hidden = true; evShow("form");
 }
 $("ev-new").onclick = () => openForm(null);
@@ -591,11 +598,12 @@ const kindText = k => `参加 +${k.join} SP` + (k.places.some(x => x) ? ` ・ 1�
 EVENT_KINDS.forEach(k => { const o = document.createElement("option"); o.value = k.id; o.textContent = k.label; $("ef-kind").append(o); });
 function kindInfo() { $("ef-kindinfo").textContent = kindText(EVENT_KINDS.find(k => k.id === $("ef-kind").value) || kindOf(null)) + ($("ef-kind").value === "major" ? " ・ 8位以内は LEGEND の条件にもなります" : ""); }
 $("ef-kind").onchange = kindInfo;
+$("ef-ranked").onchange = () => { $("ef-rankbox").hidden = !$("ef-ranked").checked; };
 $("ev-form").onsubmit = async e => {
   e.preventDefault();
   if (!$("ef-name").value.trim() || !$("ef-date").value) { $("ef-msg").textContent = "イベント名と日時を入れてください。"; $("ef-msg").hidden = false; return; }
   try {
-    const id = await api.saveEvent(editing, { name: $("ef-name").value, date: $("ef-date").value, place: $("ef-place").value, capacity: $("ef-cap").value, status: $("ef-status").value, kind: $("ef-kind").value, note: $("ef-note").value, maxSp: $("ef-max").value });
+    const id = await api.saveEvent(editing, { name: $("ef-name").value, date: $("ef-date").value, place: $("ef-place").value, capacity: $("ef-cap").value, status: $("ef-status").value, kind: $("ef-kind").value, ranked: $("ef-ranked").checked, chips: $("ef-chips").value, note: $("ef-note").value, maxSp: $("ef-max").value });
     openEv(id);
   } catch (err) { $("ef-msg").textContent = errText(err); $("ef-msg").hidden = false; }
 };
@@ -608,7 +616,7 @@ function openEv(id) {
   stopEnt && stopEnt(); curEntries = [];
   curEv = events.find(e => e.id === id) || { id, name: "", status: "open" };
   stopEnt = api.watchEntries(id, xs => { curEntries = xs; renderEv(); });
-  $("ed-result").hidden = true; $("ed-err").hidden = true; picks = {};
+  $("ed-result").hidden = true; $("ed-err").hidden = true; picks = {}; chipsIn = {};
   renderEv(); evShow("detail"); scrollTo(0, 0);
 }
 $("ed-back").onclick = () => { stopEnt && stopEnt(); stopEnt = null; curEv = null; stopScan(); evShow("home"); };
@@ -642,11 +650,11 @@ $("ed-q").oninput = () => {
   });
 };
 
-let picks = {};
+let picks = {}, chipsIn = {};
 function renderEv() {
   if (!curEv) return;
   const e = events.find(x => x.id === curEv.id) || curEv; curEv = e;
-  $("ed-when").textContent = `【${kindOf(e).label}】` + fmtWhen(e.date) + (e.place ? " ・ " + e.place : "") + " ・ " + (ST[e.status] || "") + " ・ 交換上限 " + (capOf(e) ? capOf(e) + " SP" : "なし") + " ／ " + kindText(kindOf(e));
+  $("ed-when").textContent = (e.ranked ? "⚔️ランクマッチ " : "") + `【${kindOf(e).label}】` + fmtWhen(e.date) + (e.place ? " ・ " + e.place : "") + " ・ " + (ST[e.status] || "") + " ・ 交換上限 " + (capOf(e) ? capOf(e) + " SP" : "なし") + " ／ " + kindText(kindOf(e));
   $("ed-name").textContent = e.name;
   const inN = curEntries.filter(x => x.checkedIn).length;
   $("ed-count").textContent = `申込 ${curEntries.length}${e.capacity ? " / 定員 " + e.capacity : ""} ・ 受付済み ${inN}`;
@@ -672,11 +680,12 @@ function renderEv() {
   if (e.resultsAt) {
     const p = document.createElement("p"); p.className = "sub"; p.textContent = "結果は登録済みです（入賞SPと称号は付与済み）。"; box.append(p);
     const ol = document.createElement("ol"); ol.className = "list"; ol.style.marginTop = "10px";
-    (e.results || []).slice().sort((a, b) => a.place - b.place).forEach(r => { const li = document.createElement("li"); const a = document.createElement("span"); a.textContent = r.name; const b = document.createElement("b"); b.textContent = r.place + "位"; li.append(a, b); ol.append(li); });
+    (e.results || []).slice().sort((a, b) => a.place - b.place).forEach(r => { const li = document.createElement("li"); const a = document.createElement("span"); a.textContent = r.name + (typeof r.chips === "number" ? `（${fmt(r.chips)}点 → ${r.rp >= 0 ? "+" : ""}${r.rp} RP）` : ""); const b = document.createElement("b"); b.textContent = r.place + "位"; li.append(a, b); ol.append(li); });
     box.append(ol); return;
   }
   const ins = curEntries.filter(x => x.checkedIn);
   if (!ins.length) { const p = document.createElement("p"); p.className = "sub"; p.textContent = "受付済みの人がいると、ここで順位を入力できます。"; box.append(p); return; }
+  if (e.ranked) return renderRanked(e, ins, box);
   const p = document.createElement("p"); p.className = "sub"; p.textContent = `順位を選んで確定すると、入賞SPと称号が自動で付きます（${kindText(kindOf(e)).replace(/^参加 \+\d+ SP ・ /, "")}）。全員の順位を入れなくてもOK（入れた人だけ戦績に残ります）。`; box.append(p);
   const ul2 = document.createElement("ul"); ul2.className = "list"; ul2.style.marginTop = "10px";
   ins.forEach(x => {
@@ -690,6 +699,54 @@ function renderEv() {
   box.append(ul2);
   const go = document.createElement("button"); go.type = "button"; go.className = "btn block"; go.style.marginTop = "14px"; go.textContent = "結果を確定して入賞SPを付ける";
   go.onclick = saveResults; box.append(go);
+}
+/* ランクマッチ：最後のチップを入れる → 順位は自動（0点の人の順位は飛んだ順に直せます） */
+function renderRanked(e, ins, box) {
+  const start = e.chips || RANKED.startChips, want = start * ins.length;
+  const p = document.createElement("p"); p.className = "sub";
+  p.textContent = `受付済み ${ins.length}人 × ${fmt(start)}点 ＝ 合計 ${fmt(want)}点。全員の最後のチップを入れてください（飛んだ人は 0）。順位はチップの多い順に自動で入ります。0点の人どうしは、先に飛んだ人が下になるように直してください。`;
+  box.append(p);
+  const ul2 = document.createElement("ul"); ul2.className = "list"; ul2.style.marginTop = "10px";
+  const sum = document.createElement("p"); sum.className = "note"; sum.style.marginTop = "8px";
+  const sels = {}, rps = {};
+  const refresh = () => {
+    const tot = ins.reduce((a, x) => a + (+chipsIn[x.uid] || 0), 0), filled = ins.filter(x => chipsIn[x.uid] !== undefined && chipsIn[x.uid] !== "").length;
+    sum.textContent = `入力 ${filled}/${ins.length}人 ・ 合計 ${fmt(tot)}点` + (filled === ins.length ? (tot === want ? " ✓ ぴったり" : ` ⚠ ${fmt(want)}点と ${fmt(Math.abs(tot - want))}点ずれています`) : "");
+    sum.style.color = filled === ins.length && tot !== want ? "#c0392b" : "";
+    ins.forEach(x => { const v = chipsIn[x.uid]; const d = v === undefined || v === "" ? null : rpDelta(+v, e); rps[x.uid].textContent = d === null ? "" : `${d >= 0 ? "+" : ""}${d}RP`; });
+  };
+  const autoPlace = () => {
+    ins.filter(x => chipsIn[x.uid] !== undefined && chipsIn[x.uid] !== "").sort((a, b) => (+chipsIn[b.uid]) - (+chipsIn[a.uid])).forEach((x, i) => { picks[x.uid] = String(i + 1); sels[x.uid].value = picks[x.uid]; });
+  };
+  ins.forEach(x => {
+    const li = document.createElement("li"); const a = document.createElement("span"); a.textContent = x.name; a.style.cssText = "flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+    const inp = document.createElement("input"); inp.type = "number"; inp.inputMode = "numeric"; inp.min = "0"; inp.step = "100"; inp.placeholder = "チップ"; inp.className = "chipin"; inp.style.cssText = "width:78px;flex:none;margin:0;padding:8px 6px";
+    inp.setAttribute("aria-label", x.name + " の最後のチップ"); inp.value = chipsIn[x.uid] ?? "";
+    inp.oninput = () => { chipsIn[x.uid] = inp.value === "" ? "" : Math.max(0, parseInt(inp.value, 10) || 0); autoPlace(); refresh(); };
+    const rp = document.createElement("small"); rp.className = "meta"; rp.style.cssText = "flex:none;width:46px;text-align:right;font-size:11px"; rps[x.uid] = rp;
+    const sel2 = document.createElement("select"); sel2.className = "placesel"; sel2.style.cssText = "flex:none;width:66px"; sel2.setAttribute("aria-label", x.name + " の順位"); sels[x.uid] = sel2;
+    const o0 = document.createElement("option"); o0.value = ""; o0.textContent = "—"; sel2.append(o0);
+    for (let k = 1; k <= ins.length; k++) { const o = document.createElement("option"); o.value = k; o.textContent = k + "位"; sel2.append(o); }
+    sel2.value = picks[x.uid] || ""; sel2.onchange = () => { picks[x.uid] = sel2.value; };
+    li.style.gap = "6px"; li.style.paddingRight = "10px"; li.append(a, inp, rp, sel2); ul2.append(li);
+  });
+  box.append(ul2, sum); refresh();
+  const go = document.createElement("button"); go.type = "button"; go.className = "btn block"; go.style.marginTop = "14px"; go.textContent = "結果を確定して RP・入賞SPを付ける";
+  go.onclick = () => saveRanked(e, ins, want); box.append(go);
+}
+async function saveRanked(e, ins, want) {
+  if (ins.some(x => chipsIn[x.uid] === undefined || chipsIn[x.uid] === "")) return edErr("全員の最後のチップを入れてください（飛んだ人は 0）。");
+  if (ins.some(x => !picks[x.uid])) return edErr("順位が入っていない人がいます。");
+  const pl = ins.map(x => ({ uid: x.uid, place: +picks[x.uid], chips: +chipsIn[x.uid] }));
+  if (new Set(pl.map(x => x.place)).size !== pl.length) return edErr("bad-place");
+  const tot = pl.reduce((a, x) => a + x.chips, 0);
+  const top = pl.slice().sort((a, b) => a.place - b.place).slice(0, 3).map(x => `${x.place}位 ${(curEntries.find(y => y.uid === x.uid) || {}).name}`).join(" / ");
+  const warn = tot !== want ? `⚠ チップの合計が ${fmt(tot)}点で、${fmt(want)}点と合っていません。入力ミスがないか確かめてください。 ／ ` : "";
+  if (!(await ask("ランクマッチの結果を確定しますか？", `${warn}${top} ／ 確定すると取り消せません。`))) return;
+  busy = true;
+  try { await api.saveResults(curEv.id, pl, staff.uid); edMsg("結果を登録しました", "RP・入賞SP・称号が付きました"); picks = {}; chipsIn = {}; }
+  catch (err) { edErr(err); }
+  busy = false;
 }
 async function saveResults() {
   const pl = Object.entries(picks).filter(([, v]) => v).map(([uid, v]) => ({ uid, place: +v }));
