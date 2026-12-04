@@ -35,6 +35,9 @@ service cloud.firestore {
         && request.resource.data.at == request.time;
     }
     function giftDoc(gid) { return /databases/$(database)/documents/gifts/$(gid); }
+    // レベルn に必要な累計SP（spl-core.js の lvNeed と同じ式）
+    function lvNeed(n) { return n <= 10 ? 100 * (n - 1) : 900 + 15 * (n * (n - 1) - 90); }
+    function earnedOf(uid) { return get(/databases/$(database)/documents/users/$(uid)).data.get('earned', 0); }
     function okId(d, k) { return !(k in d) || (d[k] is string && d[k].matches('^[a-z0-9-]{0,24}$')); }
 
     match /admins/{uid} {
@@ -81,7 +84,7 @@ service cloud.firestore {
         // ガチャチケットで当たったSP（そのチケットを使ったときだけ、当たった分＝最大30）
         || (isMe(uid)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sp','earned','lastTicket'])
-          && request.resource.data.lastTicket is string && request.resource.data.lastTicket.matches('^([tr]-[0-9]+|p[tr](10|[1-9])-[a-z0-9]{1,20})$')
+          && request.resource.data.lastTicket is string && request.resource.data.lastTicket.matches('^([tr]-[0-9]+|p[tr](10|[1-9])-[a-z0-9]{1,20}|lv[rs]?-[0-9]{1,2})$')
           && !exists(ticketPath(uid, request.resource.data.lastTicket)) && existsAfter(ticketPath(uid, request.resource.data.lastTicket))
           && getAfter(ticketPath(uid, request.resource.data.lastTicket)).data.sp > 0
           && request.resource.data.sp == resource.data.sp + getAfter(ticketPath(uid, request.resource.data.lastTicket)).data.sp
@@ -97,8 +100,11 @@ service cloud.firestore {
           && request.resource.data.earned == resource.data.earned + get(giftDoc(request.resource.data.lastGift)).data.sp)
         || (isAdmin()
           && request.resource.data.sp is int && request.resource.data.sp >= 0
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sp','earned','exchanged','stats','results','attended','awards','name','grade','tPre','tSuf','tAward','flag','flagNote'])
-          && request.resource.data.get('flag', '') in ['', 'warn', 'ban']);
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sp','earned','exchanged','stats','results','attended','awards','name','grade','tPre','tSuf','tAward','flag','flagNote','rp','rpBest','rpHold','rps','rpLog'])
+          && request.resource.data.get('flag', '') in ['', 'warn', 'ban']
+          // ランクマッチのRP：1,000 より下がらない・最高RPは今のRP以上
+          && request.resource.data.get('rp', 1000) is int && request.resource.data.get('rp', 1000) >= 1000
+          && request.resource.data.get('rpBest', 1000) >= request.resource.data.get('rp', 1000));
 
       allow delete: if false;
 
@@ -141,6 +147,13 @@ service cloud.firestore {
               && request.resource.data.amount == get(giftDoc(hid.replace('^gf-', ''))).data.sp
               && request.resource.data.balance == getAfter(/databases/$(database)/documents/users/$(uid)).data.sp
               && request.resource.data.at == request.time)
+          // レベルアップのチケットで当たったSPの履歴
+          || (isMe(uid) && hid.matches('^glv[rs]?-[0-9]{1,2}$')
+              && request.resource.data.keys().hasOnly(['type','amount','reason','balance','at'])
+              && request.resource.data.type == 'gacha'
+              && request.resource.data.amount == getAfter(ticketPath(uid, hid.replace('^g', ''))).data.sp
+              && request.resource.data.balance == getAfter(/databases/$(database)/documents/users/$(uid)).data.sp
+              && request.resource.data.at == request.time)
           // プレゼントのチケットで当たったSPの履歴
           || (isMe(uid) && hid.matches('^gp[tr](10|[1-9])-[a-z0-9]{1,20}$')
               && request.resource.data.keys().hasOnly(['type','amount','reason','balance','at'])
@@ -173,6 +186,10 @@ service cloud.firestore {
             && (!('ticket' in request.resource.data) || request.resource.data.ticket in [100, 300, 1000])
             && (!('dup' in request.resource.data) || request.resource.data.dup == true)
             && request.resource.data.at == request.time)
+          // レベルアップのチケット：そのレベルに届いていれば使える（lv-n／lvr-5の倍数／lvs-50）
+          || (day.matches('^lv-([2-9]|[1-9][0-9])$') && earnedOf(uid) >= lvNeed(int(day.split('-')[1])) && okDraw())
+          || (day.matches('^lvr-([1-9][05]|5)$') && earnedOf(uid) >= lvNeed(int(day.split('-')[1])) && okDraw())
+          || (day == 'lvs-50' && earnedOf(uid) >= lvNeed(50) && okDraw())
           // プレゼントのチケット：受け取ったプレゼントの枚数まで（pt1-ID / pr1-ID … 最大10枚）
           || (day.matches('^p[tr](10|[1-9])-[a-z0-9]{1,20}$')
             && exists(/databases/$(database)/documents/users/$(uid)/gifts/$(day.split('-')[1]))
