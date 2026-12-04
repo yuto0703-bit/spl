@@ -81,7 +81,9 @@ export const OLD_RATES = { C: 50, R: 30, RR: 14, SR: 5.5, SSR: 0.5 };
 export function drawFor(uid, key, owned = new Set(), rates = null) {
   const rnd = seeded(uid + ":" + key);
   const RT = rates ? RARITY.map(t => ({ ...t, rate: rates[t.id] ?? t.rate })) : RARITY;
-  const tiers = /^(r-|pr)/.test(String(key)) ? RT.filter(t => ["RR", "SR", "SSR"].includes(t.id)) : RT;
+  const k = String(key);
+  // r-／pr…／lvr-：RR以上確定、lvs-：SR以上確定
+  const tiers = /^lvs-/.test(k) ? RT.filter(t => ["SR", "SSR"].includes(t.id)) : /^(r-|pr|lvr-)/.test(k) ? RT.filter(t => ["RR", "SR", "SSR"].includes(t.id)) : RT;
   const sum = tiers.reduce((a, t) => a + t.rate, 0);
   let x = rnd() * sum, r = tiers[0];
   for (const t of tiers) { if (x < t.rate) { r = t; break; } x -= t.rate; }
