@@ -44,13 +44,14 @@ export const EVENT_KINDS = [
 //    各ランクは★1〜★3の3段階（stars は★1・★2・★3になる累計SP）。
 //    チップに交換して残高が減っても、ランクは下がりません。
 export const TIERS = [
-  { id: "bronze", name: "BRONZE", stars: [0, 100, 200] },
-  { id: "silver", name: "SILVER", stars: [300, 700, 1100] },
-  { id: "gold", name: "GOLD", stars: [1500, 2500, 3500] },
-  { id: "platinum", name: "PLATINUM", stars: [4500, 6250, 8000] },
-  { id: "black", name: "BLACK", stars: [10000, 16000, 23000] },
+  // v3.1から、ランクは「ランクマッチのRP」で決まります（全員 1,000 RP＝BRONZE★1 からスタート）
+  { id: "bronze", name: "BRONZE", stars: [1000, 1100, 1200] },
+  { id: "silver", name: "SILVER", stars: [1300, 1450, 1600] },
+  { id: "gold", name: "GOLD", stars: [1800, 2000, 2200] },
+  { id: "platinum", name: "PLATINUM", stars: [2450, 2700, 2950] },
+  { id: "black", name: "BLACK", stars: [3250, 3600, 4000] },
   // 隠しランク：到達するまで一覧にも「次のランク」にも出ません（★なし）
-  { id: "ruby", name: "RUBY", stars: [30000], hidden: true },
+  { id: "ruby", name: "RUBY", stars: [4500], hidden: true },
 ];
 // RUBY のさらに上の特別枠「LEGEND」（SPでは上がりません）
 //   ・RUBY に到達して、県・全国レベルの大会で8位以内に入った人
@@ -66,3 +67,9 @@ export const CHIPS_PER_SP = 100;
 export const MAX_SP_PER_EVENT = 100;
 // 運営ページの交換ボタン（SP）。この下の「数を指定」で1 SP単位にも調整できます
 export const EXCHANGE_STEPS = [5, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+
+// ⑤ ランクマッチ（RP）
+//    スタートのチップから増えた分・減った分が RP になります（100点＝1RP、練習会は×0.5）
+//    最後まで残った人（0点でない人）は +5、1回で動くRPは ±300 まで、1,000 RP（BRONZE★1）より下がらない
+export const RANKED = { startRp: 1000, startChips: 10000, chipsPerRp: 100, practiceMult: 0.5, survive: 5, cap: 300 };
+
