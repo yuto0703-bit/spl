@@ -587,3 +587,114 @@ details.fold .hd:first-of-type{margin-top:4px}
 .nitem .ni-b{font-size:13.5px;line-height:1.7;margin-top:6px;white-space:pre-wrap;color:#e9dfe0}
 .nitem .btn{margin-top:10px}
 @media (prefers-reduced-motion:reduce){.newsbox{animation:none}}
+
+/* ===== レベル ===== */
+.lvcol{display:flex;flex-direction:column;align-items:center;gap:6px}
+.lvb{font-family:var(--f-d);font-weight:400;font-size:13px;line-height:1;padding:5px 9px;border-radius:999px;border:2px solid rgba(255,255,255,.85);background:#f4f1ea;color:#1b1315;white-space:nowrap;box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.lvrow{display:flex;gap:14px;align-items:center}
+.lvbig{flex-shrink:0;width:74px;height:74px;border-radius:20px;display:grid;place-items:center;align-content:center;border:3px solid var(--paper);background:#f4f1ea;color:#1b1315;box-shadow:4px 4px 0 var(--red)}
+.lvbig small{font-size:10px;font-weight:900;letter-spacing:.12em;line-height:1}
+.lvbig b{font-family:var(--f-d);font-weight:400;font-size:34px;line-height:1}
+.lvrow .t{font-weight:900;font-size:16px}
+.lvb.b1,.lvbig.b1{background:#35d07f;color:#1b1315}
+.lvb.b2,.lvbig.b2{background:#3d9bff;color:#fff}
+.lvb.b3,.lvbig.b3{background:#b15cff;color:#fff}
+.lvb.b4,.lvbig.b4{background:#ffd21f;color:#1b1315}
+.lvb.b5,.lvbig.b5,.lvb.b6,.lvbig.b6{background:#e3121f;color:#fff}
+.lvb.b7,.lvbig.b7,.lvb.b8,.lvbig.b8{background:#111;color:#ffe14a}
+.lvb.b9,.lvbig.b9{background:conic-gradient(#ff8fb0,#ffe14a,#7cf0be,#7ab8ff,#c78bff,#ff8fb0);color:#1b1315}
+.lvb.star,.lvbig.star{box-shadow:0 0 14px rgba(255,225,74,.8)}
+.fxbox.fxlevel{background:linear-gradient(160deg,#1f3150,#3d9bff);border-color:#fff}
+.fxbox.fxlevel .fxname{font-size:48px;color:#ffe14a;text-shadow:3px 3px 0 #1b1315}
+
+/* v3.1 ランクマッチ（RP） */
+.hd .rpchip{display:inline-block;margin-left:8px;font-size:11px;letter-spacing:.04em;background:var(--red);color:#fff;border-radius:999px;padding:1px 9px;vertical-align:middle;font-family:var(--f-b);font-weight:900}
+.pill2.kind-ranked{background:linear-gradient(90deg,#e3121f,#7a0b12);color:#fff}
+.rpgraph{margin-top:14px;background:var(--panel2);border-radius:12px;padding:10px 12px 8px}
+.rpg-h{display:flex;justify-content:space-between;align-items:baseline;font-size:13px}
+.rpg-h small{color:var(--mute);font-size:11.5px}
+#r-graph{display:block;width:100%;height:90px;margin-top:4px}
+#r-graph .gline{fill:none;stroke:var(--yellow);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+#r-graph .ga{fill:rgba(255,225,74,.12)}
+#r-graph .gl{stroke:rgba(255,248,242,.12);stroke-width:1;stroke-dasharray:3 4}
+#r-graph .gl.major{stroke:rgba(255,248,242,.32);stroke-dasharray:none}
+.rplog{margin-top:10px}
+.rplog b.minus{color:var(--red-l)}
+.rpwhy{padding-left:1.2em;font-size:13.5px;line-height:1.8;margin-top:8px}
+.rpwhy li{margin-bottom:4px}
+.rkl li .rkn{display:flex;align-items:center;gap:8px;min-width:0}
+.rkl li .rkn>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rkl .no{font-style:normal;font-family:var(--f-d);width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--panel2);font-size:13px;flex:none}
+.rkl .no.n1{background:#e9b93a;color:#1b1315}.rkl .no.n2{background:#c9ced6;color:#1b1315}.rkl .no.n3{background:#c07a43;color:#1b1315}
+.rkl .tg{font-size:10px;font-weight:900;border-radius:6px;padding:0 6px;color:#fff;flex:none}
+.rkl li.me{outline:2px solid var(--yellow);outline-offset:-2px;border-radius:10px}
+/* ランキングの行：タップでプロフィール */
+.rkl li{padding:0!important}
+.rkl .rkb{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;padding:10px 14px;cursor:pointer;border-radius:12px}
+.rkl .rkb:focus-visible{outline:3px solid var(--yellow);outline-offset:-3px}
+.rkl .rkm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.rkl .rkt{display:flex;align-items:center;gap:6px;min-width:0}
+.rkl .rknm{font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rkl .rkttl{font-size:11px;font-weight:900;color:var(--yellow);letter-spacing:.04em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rkl .rkb>b{font-family:var(--f-d);font-weight:400;font-size:17px;flex:none}
+.rkl .rkb>b small{font-family:var(--f-b);font-size:11px;font-weight:900;color:var(--mute)}
+.rkl .tg.black{box-shadow:inset 0 0 0 1.5px #e9b93a;color:#ffe14a}
+
+/* ===== v3.1 ランク色：強くなるほど豪華に =====
+   BRONZE 銅（つや消し）→ SILVER 銀（みがいた金属）→ GOLD 金（光の帯）
+   → PLATINUM 青緑のプラチナ（光る）→ BLACK 黒と金（金のふちが光る）→ RUBY → LEGEND */
+.card.bronze{background:
+  radial-gradient(120% 80% at 15% 0%,rgba(255,214,170,.35),transparent 55%),
+  linear-gradient(140deg,#c88b5a 0%,#9a5a2e 50%,#55301a 100%)}
+.card.bronze .sheen{opacity:.25}
+.card.silver{background:
+  repeating-linear-gradient(100deg,rgba(255,255,255,.05) 0 2px,transparent 2px 5px),
+  linear-gradient(140deg,#8f9aa7 0%,#b3bcc7 24%,#848e9a 50%,#56606c 75%,#2f363f 100%);border-color:#f4f7fa}
+.card.silver .sheen{opacity:.55}
+.card.silver .name,.card.silver .bal b,.card.silver .lbl{text-shadow:0 1px 4px rgba(10,20,30,.8)}
+.card.gold{background:
+  linear-gradient(115deg,transparent 18%,rgba(255,250,215,.55) 30%,transparent 42%),
+  linear-gradient(140deg,#e2ac1c 0%,#f6cf4a 22%,#cf960f 50%,#8a5d00 78%,#4d3300 100%);
+  border-color:#fff3b0;box-shadow:6px 6px 0 #b07800,0 0 22px rgba(255,200,40,.35)}
+.card.gold .sheen{opacity:.8}
+.card.gold .name,.card.gold .bal b{text-shadow:0 1px 5px rgba(80,50,0,.75)}
+.card.platinum{background:
+  linear-gradient(115deg,transparent 15%,rgba(230,255,252,.45) 28%,transparent 40%),
+  radial-gradient(110% 90% at 85% 110%,rgba(120,90,255,.35),transparent 60%),
+  linear-gradient(140deg,#1aa9ad 0%,#4fd8cc 22%,#1b9aa8 48%,#11607a 76%,#0b2c45 100%);
+  border-color:#d6fff7;box-shadow:6px 6px 0 #0d7f8c,0 0 26px rgba(60,230,220,.45)}
+.card.platinum .sheen{opacity:.9;animation-duration:3.4s}
+.card.platinum .name,.card.platinum .bal b{color:#fff;text-shadow:0 0 10px rgba(80,255,240,.65),0 1px 4px rgba(0,40,60,.8)}
+.card.black{background:
+  repeating-linear-gradient(135deg,rgba(255,215,90,.045) 0 1px,transparent 1px 9px),
+  radial-gradient(120% 90% at 10% 0%,#3a3020 0%,transparent 45%),
+  linear-gradient(140deg,#1d1a22 0%,#0b0a0e 55%,#000 100%);
+  border-color:#ffd65a;animation:blackglow 3s ease-in-out infinite}
+.card.black .sheen{background:linear-gradient(115deg,transparent 30%,rgba(255,220,120,.35) 45%,transparent 60%);background-size:250% 100%;opacity:1;animation-duration:3.2s}
+.card.black .bal b,.card.black .name{color:#ffe14a;text-shadow:0 0 12px rgba(255,200,60,.55)}
+@keyframes blackglow{0%,100%{box-shadow:6px 6px 0 #b8860b,0 0 14px rgba(255,200,60,.25)}50%{box-shadow:6px 6px 0 #ffd65a,0 0 30px rgba(255,200,60,.6)}}
+@media (prefers-reduced-motion:reduce){.card.black{animation:none;box-shadow:6px 6px 0 #ffd65a,0 0 20px rgba(255,200,60,.4)}}
+
+/* バッジ・アイコン・ランク札 */
+.gem.bronze,.tg.bronze,.av.t-bronze{background:linear-gradient(140deg,#d99a66,#6a3a1c)}
+.gem.silver,.tg.silver,.av.t-silver{background:linear-gradient(140deg,#f4f7fa,#9aa4af 50%,#4c5560)}
+.gem.gold,.tg.gold,.av.t-gold{background:linear-gradient(140deg,#fff0a6,#f0be2c 40%,#9a6800)}
+.gem.platinum,.tg.platinum,.av.t-platinum{background:linear-gradient(140deg,#d6fff7,#3cc9c4 45%,#0f5a72)}
+.gem.gold,.gem.platinum{box-shadow:0 0 12px rgba(255,210,80,.35)}
+.gem.platinum{box-shadow:0 0 14px rgba(60,230,220,.55)}
+.gem.black,.tg.black,.av.t-black{background:linear-gradient(140deg,#2a2530,#000);border-color:#ffd65a;color:#ffe14a;box-shadow:inset 0 0 0 1.5px #ffd65a,0 0 10px rgba(255,200,60,.35)}
+.tg.silver,.tg.gold,.tg.platinum{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.55)}
+
+/* プロフィールカード */
+.pcard.bronze{background:linear-gradient(140deg,#6a3c1e,#1f130b);border-color:#d99a66;box-shadow:5px 5px 0 #8f5128}
+.pcard.silver{background:linear-gradient(140deg,#5a636e,#181b20);border-color:#e6ebf0;box-shadow:5px 5px 0 #8b95a0}
+.pcard.gold{background:linear-gradient(140deg,#7a5600,#1e1600);border-color:#ffe27a;box-shadow:5px 5px 0 #c4930f,0 0 18px rgba(255,200,40,.3)}
+.pcard.platinum{background:linear-gradient(140deg,#0f6e7c,#08202e);border-color:#9ff5ea;box-shadow:5px 5px 0 #1fa7b0,0 0 20px rgba(60,230,220,.4)}
+.pcard.black{background:linear-gradient(140deg,#1d1a22,#000);border-color:#ffd65a;box-shadow:5px 5px 0 #b8860b,0 0 20px rgba(255,200,60,.35)}
+
+/* 昇格の演出 */
+.fxbox.fxrank.bronze{background:linear-gradient(140deg,#d99a66,#55301a)}
+.fxbox.fxrank.silver{background:linear-gradient(140deg,#eef2f6,#7f8995 50%,#454d57)}
+.fxbox.fxrank.gold{background:linear-gradient(140deg,#fff0a6,#f4c53a 30%,#8a5d00);box-shadow:0 0 40px rgba(255,200,40,.6)}
+.fxbox.fxrank.platinum{background:linear-gradient(140deg,#d6fff7,#1fa7b0 45%,#0b2c45);border-color:#d6fff7;box-shadow:0 0 46px rgba(60,230,220,.7)}
+.fxbox.fxrank.black{background:linear-gradient(140deg,#2a2530,#000);border-color:#ffd65a;box-shadow:0 0 46px rgba(255,200,60,.6)}
