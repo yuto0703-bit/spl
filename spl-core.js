@@ -104,7 +104,7 @@ function gachaList(pairs) {
     id = String(id);
     if (id.startsWith("x")) return { id, day: null, ...x, at: msOf(x.at) };
     if (/^[tr]-\d+$/.test(id)) return { id, day: null, tk: id[0], stampDay: +id.slice(2), ...x, at: msOf(x.at) };
-    const pm = /^p([tr])\d-(.+)$/.exec(id); // プレゼントのチケット（p t|r 番号 - プレゼントID）
+    const pm = /^p([tr])\d+-(.+)$/.exec(id); // プレゼントのチケット（p t|r 番号 - プレゼントID）
     if (pm) return { id, day: null, tk: pm[1], gift: pm[2], stampDay: Math.floor((msOf(x.at) + 9 * 3600e3) / 864e5), ...x, at: msOf(x.at) };
     return { id, day: +id, ...x, at: msOf(x.at) };
   }).sort((a, b) => (b.day || b.stampDay || 0) - (a.day || a.stampDay || 0));
@@ -171,11 +171,25 @@ export function errText(e) {
 }
 function fail(code) { const e = new Error(code); e.code = code; return e; }
 
-/* プレゼント：from〜to は日本時間の日の番号。t＝ガチャチケット、r＝RR以上確定チケットの枚数（0〜3） */
+/* お知らせ（ニュース）：運営が運営ページから出す */
+export const NEWS_KINDS = { info: { icon: "📢", label: "お知らせ" }, update: { icon: "🆕", label: "アップデート" }, gift: { icon: "🎁", label: "プレゼント" }, event: { icon: "🃏", label: "大会" } };
+export const NEWS_LINKS = { "": "なし", card: "会員証", events: "イベント", gacha: "ガチャ", gift: "プレゼントの受け取り", profile: "プロフィール" };
+export function cleanNews(d) {
+  return {
+    kind: d.kind in NEWS_KINDS ? d.kind : "info",
+    title: String(d.title || "").trim().slice(0, 40),
+    body: String(d.body || "").trim().slice(0, 400),
+    link: d.link in NEWS_LINKS ? d.link : "",
+  };
+}
+
+/* プレゼント：from〜to は日本時間の日の番号。t＝ガチャチケット、r＝RR以上確定チケットの枚数（0〜10）、sp＝SP（0〜1000） */
+export const GIFT_MAX_TICKETS = 10, GIFT_MAX_SP = 1000;
 export function cleanGift(d) {
-  const n = v => Math.max(0, Math.min(3, parseInt(v, 10) || 0));
+  const n = v => Math.max(0, Math.min(GIFT_MAX_TICKETS, parseInt(v, 10) || 0));
   const from = parseInt(d.from, 10) || 0, to = Math.max(from, parseInt(d.to, 10) || from);
-  return { label: String(d.label || "プレゼント").trim().slice(0, 30), from, to, t: n(d.t), r: n(d.r) };
+  const sp = Math.max(0, Math.min(GIFT_MAX_SP, parseInt(d.sp, 10) || 0));
+  return { label: String(d.label || "プレゼント").trim().slice(0, 30), from, to, t: n(d.t), r: n(d.r), sp };
 }
 const newGiftId = () => "g" + Date.now().toString(36);
 // プレゼントでもらえるチケットのID（ガチャの記録のID）
@@ -222,7 +236,7 @@ function demoApi() {
   const KEY = "spl-demo-v1";
   const subs = new Set();
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
-  const db = Object.assign({ users: {}, history: {}, session: null, admins: {}, events: {}, entries: {}, gacha: {}, stamps: {}, giftDefs: {}, gifts: {} }, load());
+  const db = Object.assign({ users: {}, history: {}, session: null, admins: {}, events: {}, entries: {}, gacha: {}, stamps: {}, giftDefs: {}, gifts: {}, news: {} }, load());
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} subs.forEach(f => f()); };
   const uidOf = () => "demo" + makeCode() + makeCode();
   const pub = u => u && ({ uid: u.uid, email: u.email });
@@ -267,12 +281,17 @@ function demoApi() {
     watchGiftDefs(cb) { const f = () => cb(Object.entries(db.giftDefs).map(([id, g]) => ({ id, ...g })).sort((a, b) => b.from - a.from)); subs.add(f); later(f); return () => subs.delete(f); },
     async saveGift(id, d) { const g = cleanGift(d); id ||= newGiftId(); db.giftDefs[id] = { ...(db.giftDefs[id] || {}), ...g }; save(); return id; },
     async deleteGift(id) { delete db.giftDefs[id]; save(); },
+    watchNews(cb) { const f = () => cb(Object.entries(db.news || {}).map(([id, x]) => ({ id, ...x })).sort((a, b) => b.at - a.at).slice(0, 30)); subs.add(f); later(f); return () => subs.delete(f); },
+    async postNews(d, by) { const id = "n" + Date.now().toString(36); (db.news ||= {})[id] = { ...cleanNews(d), by, at: Date.now() }; save(); return id; },
+    async deleteNews(id) { delete db.news[id]; save(); },
     watchMyGifts(uid, cb) { const f = () => cb(Object.keys(db.gifts[uid] || {})); subs.add(f); later(f); return () => subs.delete(f); },
     async claimGift(uid, id, today) {
       if (isFrozen(db.users[uid])) throw fail("frozen");
       const g = db.giftDefs[id]; if (!g || today < g.from || today > g.to) throw fail("gift-closed");
       const mine = (db.gifts[uid] ||= {}); if (mine[id]) throw fail("gift-done");
-      mine[id] = { at: Date.now() }; save();
+      mine[id] = { at: Date.now() };
+      if (g.sp > 0) { const u = db.users[uid]; u.sp += g.sp; u.earned += g.sp; addHist(uid, { type: "gift", amount: g.sp, reason: `🎁 ${g.label}`, balance: u.sp }); }
+      save();
     },
     async setFlag(uid, flag, note, by) {
       const u = db.users[uid]; if (!u) throw fail("no-member");
@@ -450,12 +469,23 @@ async function firebaseApi() {
     watchGiftDefs(cb) { return F.onSnapshot(F.collection(fs, "gifts"), s => cb(s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.from - a.from)), () => cb([])); },
     async saveGift(id, d) { const g = cleanGift(d); id ||= newGiftId(); await F.setDoc(F.doc(fs, "gifts", id), g, { merge: true }); return id; },
     async deleteGift(id) { return F.deleteDoc(F.doc(fs, "gifts", id)); },
+    watchNews(cb) { return F.onSnapshot(F.query(F.collection(fs, "news"), F.orderBy("at", "desc"), F.limit(30)), s => cb(s.docs.map(d => ({ id: d.id, ...d.data(), at: msOf(d.data().at) }))), () => cb([])); },
+    async postNews(d, by) { const r = await F.addDoc(F.collection(fs, "news"), { ...cleanNews(d), by, at: F.serverTimestamp() }); return r.id; },
+    async deleteNews(id) { return F.deleteDoc(F.doc(fs, "news", id)); },
     watchMyGifts(uid, cb) { return F.onSnapshot(F.collection(fs, "users", uid, "gifts"), s => cb(s.docs.map(d => d.id)), () => cb([])); },
     async claimGift(uid, id) {
-      const ref = F.doc(fs, "users", uid, "gifts", id);
+      const ref = F.doc(fs, "users", uid, "gifts", id), uRef = F.doc(fs, "users", uid), gRef = F.doc(fs, "gifts", id);
       return F.runTransaction(fs, async t => {
-        if ((await t.get(ref)).exists()) throw fail("gift-done");
+        const [cs, us, gs] = [await t.get(ref), await t.get(uRef), await t.get(gRef)];
+        if (cs.exists()) throw fail("gift-done");
+        if (!gs.exists()) throw fail("gift-closed");
+        const g = gs.data(), sp = g.sp || 0;
         t.set(ref, { at: F.serverTimestamp() });
+        if (sp > 0) {
+          const u = us.data(), balance = (u.sp || 0) + sp;
+          t.update(uRef, { sp: balance, earned: (u.earned || 0) + sp, lastGift: id });
+          t.set(F.doc(fs, "users", uid, "history", "gf-" + id), { type: "gift", amount: sp, reason: `🎁 ${g.label}`, balance, at: F.serverTimestamp() });
+        }
       });
     },
     async setFlag(uid, flag, note, by) {
