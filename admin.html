@@ -136,9 +136,25 @@
       <button class="btn block" id="ev-new" type="button">＋ 新しいイベントを作る</button>
       <ul class="list memberlist" id="ev-list" style="margin-top:14px"></ul>
 
+      <h2 class="hd" style="margin-top:22px"><small>NEWS</small>お知らせ</h2>
+      <div class="panel">
+        <p class="note">会員のマイページ（会員証タブのいちばん上）に出ます。新しいお知らせには「NEW」が付きます。</p>
+        <label for="nw-kind">種類</label>
+        <select id="nw-kind"></select>
+        <label for="nw-title">タイトル <small>（40文字まで）</small></label>
+        <input id="nw-title" maxlength="40" placeholder="例：12/20 学内大会の申込を受付中！">
+        <label for="nw-body">本文 <small>（なくてもOK・400文字まで）</small></label>
+        <textarea id="nw-body" maxlength="400" rows="4" placeholder="くわしい内容"></textarea>
+        <label for="nw-link">ボタンの飛び先</label>
+        <select id="nw-link"></select>
+        <button class="btn block" id="nw-go" type="button" style="margin-top:12px">お知らせを出す</button>
+        <p class="msg err" id="nw-msg" hidden></p>
+        <ul class="list" id="nw-list" style="margin-top:12px"></ul>
+      </div>
+
       <h2 class="hd" style="margin-top:22px"><small>GIFT</small>プレゼント配布</h2>
       <div class="panel">
-        <p class="note">期間中にマイページを開いた会員が「受け取る」を押すと、ガチャチケットがもらえます（1人1回）。</p>
+        <p class="note">期間中にマイページを開いた会員が「受け取る」を押すと、SPやガチャチケットがもらえます（1人1回）。チケットは各10枚まで、SPは1000まで。</p>
         <ul class="list" id="gf-list" style="margin-top:8px"></ul>
         <button class="btn alt sm block" id="gf-xmas" type="button" style="margin-top:10px">🎄 クリスマスの内容を入れる</button>
         <label for="gf-label">名前</label>
@@ -148,9 +164,11 @@
           <div style="flex:1"><label for="gf-to">おわり</label><input id="gf-to" type="date"></div>
         </div>
         <div style="display:flex;gap:8px">
-          <div style="flex:1"><label for="gf-t">🎟 ガチャチケット</label><select id="gf-t"><option>0</option><option selected>1</option><option>2</option><option>3</option></select></div>
-          <div style="flex:1"><label for="gf-r">✨ RR以上確定</label><select id="gf-r"><option>0</option><option selected>1</option><option>2</option><option>3</option></select></div>
+          <div style="flex:1"><label for="gf-t">🎟 ガチャチケット</label><select id="gf-t"><option>0</option><option selected>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></div>
+          <div style="flex:1"><label for="gf-sp">💰 SP</label><input id="gf-sp" type="number" inputmode="numeric" min="0" max="1000" step="10" value="0"></div>
+          <div style="flex:1"><label for="gf-r">✨ RR以上確定</label><select id="gf-r"><option>0</option><option selected>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></div>
         </div>
+        <label class="check" style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="gf-news" checked style="width:auto"> お知らせも出す（🎅 サンタからのプレゼント）</label>
         <button class="btn block" id="gf-save" type="button" style="margin-top:12px">プレゼントを用意する</button>
         <p class="msg err" id="gf-msg" hidden></p>
       </div>
@@ -227,7 +245,7 @@
 </div>
 
 <script type="module">
-import { api, isDemo, errText, eventKey, tierOf, capOf, isFrozen, deviceGroups, kindOf } from "./spl-core.js";
+import { api, isDemo, errText, eventKey, tierOf, capOf, isFrozen, deviceGroups, kindOf, NEWS_KINDS, NEWS_LINKS } from "./spl-core.js";
 import { fmtWhen } from "./spl-ui.js";
 import { drawFor, itemOf, dayNumber, OLD_RATES } from "./spl-gacha.js";
 import { AWARDS } from "./spl-titles.js";
@@ -685,6 +703,32 @@ async function saveResults() {
   busy = false;
 }
 
+/* ---- お知らせ ---- */
+Object.entries(NEWS_KINDS).forEach(([k, v]) => { const o = document.createElement("option"); o.value = k; o.textContent = `${v.icon} ${v.label}`; $("nw-kind").append(o); });
+Object.entries(NEWS_LINKS).forEach(([k, v]) => { const o = document.createElement("option"); o.value = k; o.textContent = v; $("nw-link").append(o); });
+$("nw-kind").onchange = () => { const m = { gift: "gift", event: "events", update: "", info: "" }; $("nw-link").value = m[$("nw-kind").value] ?? ""; };
+let newsList = [];
+function renderNewsAdmin() {
+  const ul = $("nw-list"); ul.textContent = "";
+  if (!newsList.length) { const li = document.createElement("li"); li.className = "empty"; li.textContent = "まだお知らせはありません"; ul.append(li); return; }
+  newsList.forEach(x => {
+    const li = document.createElement("li");
+    const a = document.createElement("span"); a.textContent = `${(NEWS_KINDS[x.kind] || NEWS_KINDS.info).icon} ${x.title}`;
+    const m = document.createElement("span"); m.className = "meta"; const d = new Date(x.at); m.textContent = `${d.getMonth() + 1}/${d.getDate()}` + (x.link ? ` ・ ボタン：${NEWS_LINKS[x.link]}` : ""); a.append(m);
+    const b = document.createElement("button"); b.type = "button"; b.className = "btn line sm"; b.textContent = "削除";
+    b.onclick = async () => { if (await ask("お知らせを削除", `「${x.title}」を消します。会員のマイページからも消えます。`)) api.deleteNews(x.id).catch(showErr); };
+    li.append(a, b); ul.append(li);
+  });
+}
+$("nw-go").onclick = async () => {
+  const msg = t => { $("nw-msg").textContent = t; $("nw-msg").hidden = !t; };
+  const d = { kind: $("nw-kind").value, title: $("nw-title").value.trim(), body: $("nw-body").value.trim(), link: $("nw-link").value };
+  if (!d.title) return msg("タイトルを入れてください。");
+  if (!(await ask("お知らせを出す", `${NEWS_KINDS[d.kind].icon} ${d.title}　会員全員のマイページに出ます。`))) return;
+  try { await api.postNews(d, staff.uid); msg(""); $("nw-title").value = ""; $("nw-body").value = ""; showResult("📢 お知らせを出しました", d.title); }
+  catch (e) { msg(errText(e)); }
+};
+
 /* ---- プレゼント配布 ---- */
 const dateToDay = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ""); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5 : null; };
 const dayToLabel = d => { const x = new Date(d * 864e5); return `${x.getUTCMonth() + 1}/${x.getUTCDate()}`; };
@@ -696,7 +740,7 @@ function renderGifts() {
     const li = document.createElement("li");
     const a = document.createElement("span"); a.textContent = "🎁 " + g.label;
     const m = document.createElement("span"); m.className = "meta";
-    m.textContent = `${dayToLabel(g.from)}〜${dayToLabel(g.to)} ・ 🎟×${g.t} ✨×${g.r} ・ ` + (today < g.from ? "これから" : today > g.to ? "終了" : "配布中");
+    m.textContent = `${dayToLabel(g.from)}〜${dayToLabel(g.to)} ・ ` + (g.sp ? `💰${g.sp}SP ` : "") + `🎟×${g.t} ✨×${g.r} ・ ` + (today < g.from ? "これから" : today > g.to ? "終了" : "配布中");
     a.append(m); li.append(a);
     const b = document.createElement("button"); b.type = "button"; b.className = "btn line sm"; b.textContent = "削除";
     b.onclick = async () => { if (await ask(`「${g.label}」を削除`, "まだ受け取っていない人はもらえなくなります（受け取り済みのチケットはそのまま使えます）。")) api.deleteGift(g.id).catch(showErr); };
@@ -705,16 +749,26 @@ function renderGifts() {
 }
 $("gf-xmas").onclick = () => {
   const y = new Date(Date.now() + 9 * 3600e3).getUTCFullYear();
-  $("gf-label").value = "クリスマスプレゼント"; $("gf-from").value = `${y}-12-24`; $("gf-to").value = `${y}-12-25`; $("gf-t").value = "1"; $("gf-r").value = "1";
+  $("gf-label").value = "クリスマスプレゼント"; $("gf-from").value = `${y}-12-24`; $("gf-to").value = `${y}-12-25`; $("gf-t").value = "1"; $("gf-r").value = "1"; $("gf-sp").value = "0";
 };
 $("gf-save").onclick = async () => {
   const from = dateToDay($("gf-from").value), to = dateToDay($("gf-to").value), label = $("gf-label").value.trim();
   const msg = t => { $("gf-msg").textContent = t; $("gf-msg").hidden = !t; };
   if (!label || from == null || to == null) return msg("名前と期間を入れてください。");
   if (to < from) return msg("おわりの日は、はじまりの日より後にしてください。");
-  if (+$("gf-t").value + +$("gf-r").value === 0) return msg("チケットを1枚以上にしてください。");
-  if (!(await ask(`「${label}」を用意する`, `${dayToLabel(from)}〜${dayToLabel(to)} ・ ガチャチケット×${$("gf-t").value} ＋ RR以上確定×${$("gf-r").value}`))) return;
-  try { await api.saveGift(null, { label, from, to, t: $("gf-t").value, r: $("gf-r").value }); msg(""); $("gf-label").value = ""; }
+  const sp = Math.max(0, Math.min(1000, parseInt($("gf-sp").value, 10) || 0)); $("gf-sp").value = sp;
+  if (+$("gf-t").value + +$("gf-r").value === 0 && !sp) return msg("SPかチケットを1つ以上にしてください。");
+  const parts = [sp ? `${sp} SP` : "", +$("gf-t").value ? `ガチャチケット×${$("gf-t").value}` : "", +$("gf-r").value ? `RR以上確定チケット×${$("gf-r").value}` : ""].filter(Boolean).join("＋");
+  if (!(await ask(`「${label}」を用意する`, `${dayToLabel(from)}〜${dayToLabel(to)} ・ ${parts}（1人1回）`))) return;
+  try {
+    await api.saveGift(null, { label, from, to, t: $("gf-t").value, r: $("gf-r").value, sp });
+    if ($("gf-news").checked) {
+      const xmas = /クリスマス|サンタ/.test(label);
+      const early = from > dayNumber(); // まだ先のプレゼントは「届きます」の予告にする
+      await api.postNews({ kind: "gift", title: (early ? `${xmas ? "🎅" : "🎁"} ${dayToLabel(from)}、${xmas ? "サンタから" : ""}プレゼントが届きます！` : xmas ? "🎅 サンタからのプレゼント！" : "🎁 " + label).slice(0, 40), body: `${parts} が届いています。${dayToLabel(from)}〜${dayToLabel(to)} の間に、ガチャタブで受け取ってね。`, link: early ? "" : "gift" }, staff.uid);
+    }
+    msg(""); $("gf-label").value = "";
+  }
   catch (e) { msg(errText(e)); }
 };
 
@@ -726,6 +780,7 @@ api.onUser(async u => {
   show("v-admin"); loadMembers();
   api.watchEvents(list => { events = list; renderEvList(); renderEv(); renderSel(); });
   api.watchGiftDefs(list => { gifts = list; renderGifts(); });
+  api.watchNews(list => { newsList = list; renderNewsAdmin(); });
 });
 </script>
 </body>
