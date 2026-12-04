@@ -1,5 +1,5 @@
 /* SPL 画面共通の部品（日付・プロフィールカード） */
-import { tierOf, statsOf, starStr } from "./spl-core.js";
+import { levelOf, tierOf, statsOf, starStr } from "./spl-core.js";
 import { collectionOf, fullTitle } from "./spl-titles.js";
 
 export const fmt = n => Number(n || 0).toLocaleString("ja-JP");
@@ -35,7 +35,7 @@ export function profileCard(p, events = []) {
   const t = tierOf(p), rec = recordOf(p), col = collectionOf(p, events), twin = fullTitle(p, col);
   const box = document.createElement("div"); box.className = "pcard " + t.id;
   const tier = document.createElement("p"); tier.className = "ptier";
-  tier.textContent = `${t.name} ${starStr(t)}` + (p.grade ? " ・ " + p.grade : "");
+  tier.textContent = `${levelOf(p).label} ・ ${t.name} ${starStr(t)}` + (typeof p.rp === "number" ? ` ${p.rp.toLocaleString("ja-JP")}RP` : "") + (p.grade ? " ・ " + p.grade : "");
   const nm = document.createElement("p"); nm.className = "pname"; nm.textContent = p.name;
   box.append(tier, nm);
   if (twin) { const b = document.createElement("p"); b.className = "titlebadge"; b.textContent = twin; box.append(b); }
