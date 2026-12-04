@@ -40,6 +40,13 @@
 
   <div class="spin" id="v-loading">読み込み中…</div>
 
+  <div class="newsov" id="news" hidden role="dialog" aria-modal="true" aria-labelledby="news-h">
+    <div class="newsbox">
+      <div class="newshead"><h2 id="news-h">📢 お知らせ</h2><button class="x" id="news-x" type="button" aria-label="閉じる">×</button></div>
+      <div class="newslist" id="news-list"></div>
+    </div>
+  </div>
+
   <!-- ログイン / 新規登録 -->
   <section id="v-auth" hidden>
     <h1 class="hd"><small>JOIN</small>SPLアカウント</h1>
@@ -89,6 +96,7 @@
   <section id="v-me" hidden>
   <div class="flagbar" id="flagbar" hidden></div>
   <div class="tabp" id="tab-card">
+    <button class="newsbar" id="newsbar" type="button" hidden></button>
     <div class="todo" id="todo"></div>
     <div class="card" id="card">
       <span class="sheen" aria-hidden="true"></span>
@@ -276,7 +284,7 @@
   </div>
 
   <nav class="tabbar" aria-label="マイページのメニュー">
-    <a href="#card" data-t="card"><i aria-hidden="true">♠</i>会員証</a>
+    <a href="#card" data-t="card"><i aria-hidden="true">♠</i>会員証<em id="news-badge" hidden>NEW</em></a>
     <a href="#events" data-t="events"><i aria-hidden="true">♥</i>イベント<em id="ev-badge" hidden></em></a>
     <a href="#gacha" data-t="gacha"><i aria-hidden="true">♣</i>ガチャ<em id="g-badge" hidden>!</em></a>
     <a href="#profile" data-t="profile"><i aria-hidden="true">♦</i>プロフィール</a>
@@ -313,7 +321,7 @@
 </div>
 
 <script type="module">
-import { api, isDemo, errText, tierOf, starStr, stepLabel, STEPS, capOf, isFrozen, deviceOthers, kindOf, giftTicketIds } from "./spl-core.js";
+import { api, isDemo, errText, tierOf, starStr, stepLabel, STEPS, capOf, isFrozen, deviceOthers, kindOf, giftTicketIds, NEWS_KINDS, NEWS_LINKS } from "./spl-core.js";
 import { fmtWhen, profileCard, recordOf, initialNode } from "./spl-ui.js";
 import { collectionOf, gotKeys, labelOfKey, twinName, fullTitle, medalOptions, MEDAL } from "./spl-titles.js";
 import { POOL, RARITY, itemOf, rarityOf, dayNumber, msUntilNext, drawFor } from "./spl-gacha.js";
@@ -392,7 +400,7 @@ function drawQR(uid) {
 }
 $("m-qr").onclick = () => $("m-qr").classList.toggle("big");
 
-const TYPE = { welcome: "🎁", grant: "＋", exchange: "♠", fix: "✎", gacha: "♣", award: "", stamp: "🔖", flag: "🛡" };
+const TYPE = { welcome: "🎁", grant: "＋", exchange: "♠", fix: "✎", gacha: "♣", award: "", stamp: "🔖", flag: "🛡", gift: "🎁" };
 function renderHistory(list) {
   const ul = $("hist"); ul.textContent = "";
   if (!list.length) { const p = document.createElement("li"); p.className = "empty"; p.textContent = "まだ履歴はありません"; ul.append(p); return; }
@@ -866,7 +874,7 @@ function unusedTickets(kind) {
 /* ---- プレゼント（運営が期間とチケットを決めて配る） ---- */
 let giftDefs = [], myGifts = [], stopGD = null, stopMG = null, gifting = false;
 const giftNow = () => !isFrozen(cur) && giftDefs.find(g => dayNumber() >= g.from && dayNumber() <= g.to && !myGifts.includes(g.id)) || null;
-const giftText = g => [g.t ? `ガチャチケット ×${g.t}` : "", g.r ? `RR以上確定チケット ×${g.r}` : ""].filter(Boolean).join(" ＋ ") || "ひみつ";
+const giftText = g => [g.sp ? `${g.sp} SP` : "", g.t ? `ガチャチケット ×${g.t}` : "", g.r ? `RR以上確定チケット ×${g.r}` : ""].filter(Boolean).join(" ＋ ") || "ひみつ";
 function renderGift() {
   const g = giftNow(); $("gift").hidden = !g; if (!g) return;
   const a = new Date(g.from * 864e5), b = new Date(g.to * 864e5);
@@ -880,7 +888,7 @@ $("gift-go").onclick = async () => {
   try {
     await api.claimGift(me.uid, g.id, dayNumber());
     myGifts = [...new Set([...myGifts, g.id])];
-    queue.unshift({ kind: "プレゼント！", name: "🎁 " + g.label, sub: giftText(g) + " をもらいました。ガチャで使えます", cls: "stampfx", burst: true });
+    queue.unshift({ kind: "プレゼント！", name: "🎁 " + g.label, sub: giftText(g) + " をもらいました" + (g.t || g.r ? "。チケットはガチャで使えます" : ""), cls: "stampfx", burst: true });
     fxOn = false; nextFx();
   } catch (err) { alert(errText(err)); }
   gifting = false; renderGift(); renderGacha();
@@ -1081,6 +1089,59 @@ function renderEvents() {
   renderTodo();
 }
 
+/* ---- お知らせ（ニュース） ---- */
+let news = [], stopNews = null;
+const NEWS_SEEN = "spl-news-seen";
+const newsSeen = () => { try { return Number(localStorage.getItem(NEWS_SEEN)) || 0; } catch { return 0; } };
+function fmtDay(ms) { const d = new Date(ms); return `${d.getMonth() + 1}/${d.getDate()}`; }
+function renderNews() {
+  const bar = $("newsbar"), top = news[0], seen = newsSeen();
+  const unread = news.filter(x => x.at > seen).length;
+  $("news-badge").hidden = !unread;
+  bar.hidden = !top; if (!top) return;
+  const k = NEWS_KINDS[top.kind] || NEWS_KINDS.info;
+  bar.className = "newsbar k-" + top.kind + (top.at > seen ? " unread" : "");
+  bar.textContent = "";
+  const i = document.createElement("i"); i.textContent = k.icon;
+  const t = document.createElement("span"); t.className = "nb-t"; t.textContent = top.title;
+  const m = document.createElement("small"); m.textContent = (top.at > seen ? "NEW ・ " : "") + fmtDay(top.at) + (news.length > 1 ? ` ・ お知らせ ${news.length}件` : "");
+  t.append(m); bar.append(i, t);
+  const ar = document.createElement("b"); ar.textContent = "›"; bar.append(ar);
+}
+function openNews() {
+  const box = $("news-list"); box.textContent = "";
+  const seen = newsSeen();
+  if (!news.length) { const p = document.createElement("p"); p.className = "empty"; p.textContent = "お知らせはまだありません"; box.append(p); }
+  news.forEach(x => {
+    const k = NEWS_KINDS[x.kind] || NEWS_KINDS.info;
+    const a = document.createElement("article"); a.className = "nitem k-" + x.kind + (x.at > seen ? " unread" : "");
+    const h = document.createElement("p"); h.className = "ni-h"; h.textContent = `${k.icon} ${k.label} ・ ${fmtDay(x.at)}` + (x.at > seen ? " ・ NEW" : "");
+    const t = document.createElement("h3"); t.textContent = x.title;
+    a.append(h, t);
+    if (x.body) { const b = document.createElement("p"); b.className = "ni-b"; b.textContent = x.body; a.append(b); }
+    if (x.link) {
+      const go = document.createElement("button"); go.type = "button"; go.className = "btn sm"; go.textContent = (NEWS_LINKS[x.link] || "") + "へ ›";
+      go.onclick = () => { closeNews(); jumpTo(x.link); };
+      a.append(go);
+    }
+    box.append(a);
+  });
+  $("news").hidden = false; document.body.style.overflow = "hidden";
+  try { localStorage.setItem(NEWS_SEEN, String(Math.max(Date.now(), ...news.map(x => x.at)))); } catch {}
+  renderNews();
+}
+function closeNews() { $("news").hidden = true; document.body.style.overflow = ""; }
+// お知らせのボタンから各タブ（とその場所）へ
+function jumpTo(link) {
+  const map = { card: ["#card", null], events: ["#events", null], gacha: ["#gacha", "g-anchor"], gift: ["#gacha", "gift"], profile: ["#profile", null] };
+  const [hash, target] = map[link] || ["#card", null];
+  if (location.hash !== hash) location.hash = hash; else route();
+  setTimeout(() => { const el = target && $(target); if (el && !el.hidden) el.scrollIntoView({ behavior: "smooth", block: "start" }); else scrollTo(0, 0); }, 60);
+}
+$("newsbar").onclick = openNews;
+$("news-x").onclick = closeNews;
+$("news").onclick = e => { if (e.target === $("news")) closeNews(); };
+
 /* ---- 今日やること（会員証のいちばん上） ---- */
 function renderTodo() {
   const box = $("todo"); if (!box || !me || !cur) return;
@@ -1135,7 +1196,7 @@ $("f-edit").onsubmit = async e => {
 $("logout").onclick = () => api.logout();
 
 api.onUser(async u => {
-  stopP && stopP(); stopH && stopH(); stopE && stopE(); stopG && stopG(); stopS && stopS(); stopGD && stopGD(); stopMG && stopMG(); stopP = stopH = stopE = stopG = stopS = stopGD = stopMG = null; myGacha = []; myStamps = []; giftDefs = []; myGifts = []; qrFor = null; cur = null; col = null; eventsReady = false;
+  stopP && stopP(); stopH && stopH(); stopE && stopE(); stopG && stopG(); stopS && stopS(); stopGD && stopGD(); stopMG && stopMG(); stopNews && stopNews(); stopP = stopH = stopE = stopG = stopS = stopGD = stopMG = stopNews = null; news = []; myGacha = []; myStamps = []; giftDefs = []; myGifts = []; qrFor = null; cur = null; col = null; eventsReady = false;
   for (const id in entSubs) entSubs[id](); entSubs = {}; entries = {};
   queue.length = 0; fxOn = false; $("fx").hidden = true; $("zmodal").hidden = true; $("pmodal").hidden = true;
   me = u;
@@ -1146,6 +1207,7 @@ api.onUser(async u => {
   stopG = api.watchGacha(u.uid, list => { myGacha = list; renderGacha(); renderMine(); });
   stopS = api.watchStamps(u.uid, list => { myStamps = list; renderStamps(); renderGacha(); renderMine(); });
   stopGD = api.watchGiftDefs(list => { giftDefs = list; renderGift(); renderGacha(); });
+  stopNews = api.watchNews(list => { news = list; renderNews(); });
   stopMG = api.watchMyGifts(u.uid, list => { myGifts = list; renderGift(); renderGacha(); });
   stopE = api.watchEvents(list => {
     events = list; eventsReady = true;
