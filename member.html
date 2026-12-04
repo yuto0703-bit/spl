@@ -107,7 +107,7 @@
           <p class="grade" id="m-grade"></p>
           <p class="titlebadge" id="m-title" hidden></p>
         </div>
-        <img class="logo" src="logo.webp" alt="" width="46" height="46">
+        <div class="lvcol"><img class="logo" src="logo.webp" alt="" width="46" height="46"><span class="lvb" id="m-lv">Lv.1</span></div>
       </div>
       <div class="bal"><b id="m-sp">0</b><span>SP</span></div>
       <p class="eq" id="m-eq"></p>
@@ -123,7 +123,20 @@
     <p class="note center">大会の受付で、この画面（QRか会員番号）を運営に見せてください。</p>
 
 
-    <h2 class="hd"><small>RANK</small>ランク</h2>
+    <h2 class="hd"><small>LEVEL</small>レベル</h2>
+    <div class="panel">
+      <div class="lvrow">
+        <div class="lvbig" id="l-big"><small id="l-star"></small><b id="l-num">1</b></div>
+        <div class="grow">
+          <p class="t" id="l-name"></p>
+          <p class="sub" id="l-next"></p>
+          <div class="bar"><i id="l-bar" style="width:0"></i></div>
+        </div>
+      </div>
+      <p class="note">レベルは、これまでにもらったSPの合計で上がります（下がりません）。上がるたびにガチャチケット、5レベルごとにRR以上確定チケット、Lv.50でSR以上確定チケット。Lv.99のあとは★Lv.1からもう一周。</p>
+    </div>
+
+    <h2 class="hd"><small>RANK</small>ランク <small class="rpchip">⚔️ ランクマッチ</small></h2>
     <div class="panel">
       <div class="rank">
         <div class="gem" id="r-gem">♠</div>
@@ -134,7 +147,23 @@
         </div>
       </div>
       <div class="tierrow" id="r-row"></div>
-      <p class="note">ランクは「これまでにもらったSPの合計」で上がります。チップに交換しても下がりません。会員証の色もランクで変わります。</p>
+      <div class="rpgraph" id="r-graphbox" hidden>
+        <p class="rpg-h"><b>RPの記録</b><small id="r-best"></small></p>
+        <svg id="r-graph" viewBox="0 0 300 90" preserveAspectRatio="none" role="img" aria-label="RPの移り変わり"></svg>
+      </div>
+      <ul class="list rplog" id="r-log"></ul>
+      <details class="fold" style="margin-top:12px">
+        <summary>💡 ランクマッチのしくみ</summary>
+        <ul class="rpwhy">
+          <li>ランクは <b>RP（ランクポイント）</b> で決まります。SP・レベルとは別もの。<b>負けてもSPは減りません</b>。</li>
+          <li>全員 <b>1,000 RP（BRONZE★1）</b> からスタート。1,000 より下にはなりません。</li>
+          <li>ランクマッチの日は、スタートのチップ（ふつうは 10,000点）から <b>増えた分・減った分が RP</b> に。100点 ＝ 1RP。</li>
+          <li>最後まで残った人は <b>+5 RP</b>。1回で動くのは <b>±300 RP</b> まで。練習会のランクマッチは半分（×0.5）。</li>
+          <li>BRONZE→SILVER のような大きいランクの境目は、<b>1回だけ耐えて</b>から下がります（昇格するか★2まで戻ると、また耐えられます）。</li>
+          <li>BRONZE 1,000 ／ SILVER 1,300 ／ GOLD 1,800 ／ PLATINUM 2,450 ／ BLACK 3,250（★3 は 4,000）。その先は……ひみつ。</li>
+          <li>ゲームはその日に運営が決めたブラインドまで。終わったときのチップを運営が入力します。</li>
+        </ul>
+      </details>
     </div>
 
     <details class="fold">
@@ -167,6 +196,8 @@
     <h2 class="hd"><small>EVENT</small>イベント</h2>
     <p class="sub">申し込むと参加者リストに名前が出ます。定員を超えた分はキャンセル待ちになります。</p>
     <div id="ev-up" class="evlist"></div>
+    <h2 class="hd"><small>RANKING</small>RPランキング <small class="rpchip">TOP 10</small></h2>
+    <div class="panel"><ol class="list rkl" id="rk-list"><li class="empty">読み込み中…</li></ol><p class="note" id="rk-me"></p></div>
     <h2 class="hd"><small>ARCHIVE</small>おわったイベント</h2>
     <div id="ev-past" class="evlist"></div>
   </div>
@@ -192,11 +223,12 @@
 
     <div class="panel gbox" id="g-tix" hidden>
       <p class="gh">🎟 ガチャチケット</p>
-      <p class="sub">スタンプカードでもらったチケットで、もう1回回せます。</p>
+      <p class="sub">スタンプカード・プレゼント・レベルアップでもらったチケットで、もう1回回せます。</p>
       <div class="grid2" style="margin-top:10px">
         <button class="btn sm" id="g-t" type="button"></button>
         <button class="btn alt sm" id="g-r" type="button"></button>
       </div>
+      <button class="btn sm block" id="g-s" type="button" hidden style="margin-top:8px"></button>
     </div>
 
     <h2 class="hd" id="sc-anchor"><small>STAMP</small>スタンプカード</h2>
@@ -321,7 +353,7 @@
 </div>
 
 <script type="module">
-import { api, isDemo, errText, tierOf, starStr, stepLabel, STEPS, capOf, isFrozen, deviceOthers, kindOf, giftTicketIds, NEWS_KINDS, NEWS_LINKS } from "./spl-core.js";
+import { api, isDemo, errText, tierOf, starStr, stepLabel, STEPS, capOf, isFrozen, deviceOthers, kindOf, giftTicketIds, NEWS_KINDS, NEWS_LINKS, levelOf, levelTicketIds, LV_MAX, RANKED, rpOf, rpBestOf } from "./spl-core.js";
 import { fmtWhen, profileCard, recordOf, initialNode } from "./spl-ui.js";
 import { collectionOf, gotKeys, labelOfKey, twinName, fullTitle, medalOptions, MEDAL } from "./spl-titles.js";
 import { POOL, RARITY, itemOf, rarityOf, dayNumber, msUntilNext, drawFor } from "./spl-gacha.js";
@@ -429,16 +461,17 @@ function renderRank(p) {
   $("card").className = "card " + t.id + " s" + (t.star || 3);
   $("m-tier").textContent = `${t.name} ${starStr(t)}`;
   $("r-gem").className = "gem " + t.id; $("r-gem").textContent = GEM[t.id] || "♠";
-  $("r-name").textContent = stepLabel(t);
+  const rp = rpOf(p), pos = rankPos(p);
+  $("r-name").textContent = stepLabel(t) + (["black", "ruby", "legend"].includes(t.id) && pos ? `　全体${pos}位` : "");
   if (t.next) {
-    const pct = Math.max(0, Math.min(100, ((p.earned - t.min) / (t.next.min - t.min)) * 100));
+    const pct = Math.max(0, Math.min(100, ((rp - t.min) / (t.next.min - t.min)) * 100));
     $("r-bar").style.width = pct + "%";
-    $("r-next").textContent = `${stepLabel(t.next)} まで あと ${fmt(t.next.min - p.earned)} SP`;
+    $("r-next").textContent = `${fmt(rp)} RP ・ ${stepLabel(t.next)} まで あと ${fmt(t.next.min - rp)} RP`;
   } else { $("r-bar").style.width = "100%"; $("r-next").textContent = t.id === "legend" ? "伝説の称号 LEGEND。SPLの歴史に名前が残る人だけの特別枠です" : t.hidden ? "隠しランクに到達。ごく一部の猛者だけの特別枠です" : "最高ランクです"; }
   const row = $("r-row"); row.textContent = "";
   for (const x of TIERS.filter(x => !x.hidden || x.id === t.id)) {
     const sp = document.createElement("span");
-    const reached = p.earned >= x.stars[0];
+    const reached = rp >= x.stars[0];
     sp.className = "tg " + x.id + (reached ? " on" : "") + (x.id === t.id ? " cur" : "");
     sp.textContent = x.name;
     const sm = document.createElement("small");
@@ -447,6 +480,71 @@ function renderRank(p) {
     sp.append(sm); row.append(sp);
   }
   if (t.id === "legend") { const sp = document.createElement("span"); sp.className = "tg legend on cur"; sp.textContent = "LEGEND"; const sm = document.createElement("small"); sm.textContent = "✦"; sp.append(sm); row.append(sp); }
+  renderRpLog(p);
+}
+/* RPのグラフと試合の記録 */
+function renderRpLog(p) {
+  const log = p.rpLog || [];
+  $("r-graphbox").hidden = !log.length;
+  const ul = $("r-log"); ul.textContent = "";
+  if (!log.length) { const li = document.createElement("li"); li.className = "empty"; li.textContent = "まだランクマッチの記録はありません。⚔️マークのイベントに出るとRPが動きます。"; ul.append(li); return; }
+  $("r-best").textContent = `最高 ${fmt(rpBestOf(p))} RP ・ ${(p.rps || {}).games || log.length}試合`;
+  const pts = [...(((p.rps || {}).games || 0) <= log.length ? [RANKED.startRp] : []), ...log.map(x => x.rp)].slice(-31);
+  const lo = Math.min(...pts) - 20, hi = Math.max(...pts) + 20, W = 300, H = 90;
+  const X = i => (pts.length < 2 ? W / 2 : (i / (pts.length - 1)) * W), Y = v => H - 6 - ((v - lo) / (hi - lo)) * (H - 12);
+  const svg = $("r-graph"); svg.textContent = ""; const NS = "http://www.w3.org/2000/svg";
+  TIERS.forEach(tr => tr.stars.forEach((v, k) => { if (v > lo && v < hi && !tr.hidden) { const l = document.createElementNS(NS, "line"); l.setAttribute("x1", 0); l.setAttribute("x2", W); l.setAttribute("y1", Y(v)); l.setAttribute("y2", Y(v)); l.setAttribute("class", "gl " + tr.id + (k ? "" : " major")); svg.append(l); } }));
+  const d = pts.map((v, i) => `${i ? "L" : "M"}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join(" ");
+  const area = document.createElementNS(NS, "path"); area.setAttribute("d", `${d} L${X(pts.length - 1).toFixed(1)} ${H} L0 ${H} Z`); area.setAttribute("class", "ga"); svg.append(area);
+  const line = document.createElementNS(NS, "path"); line.setAttribute("d", d); line.setAttribute("class", "gline"); line.setAttribute("vector-effect", "non-scaling-stroke"); svg.append(line);
+  log.slice(-5).reverse().forEach(x => {
+    const li = document.createElement("li");
+    const a = document.createElement("span"); a.className = "erow";
+    const nm = document.createElement("span"); nm.textContent = x.ev || "ランクマッチ";
+    const m = document.createElement("span"); m.className = "meta"; const dt = x.date ? new Date(x.date) : null;
+    m.textContent = (dt ? `${dt.getMonth() + 1}/${dt.getDate()} ・ ` : "") + `${fmt(x.chips)}点` + (x.chips > 0 ? "（生存）" : "（飛び）") + ` → ${fmt(x.rp)} RP`;
+    a.append(nm, m);
+    const b = document.createElement("b"); b.className = x.d > 0 ? "plus" : x.d < 0 ? "minus" : ""; b.textContent = (x.d > 0 ? "+" : "") + x.d;
+    li.append(a, b); ul.append(li);
+  });
+}
+/* RPランキング */
+let ranking = [], rkSig = -1;
+/* ランキングに出す称号（二つ名／勲章）。ガチャ・スタンプの称号もあるので、その人の記録を読んで計算 */
+const titleCache = {};
+function titleOf(p) {
+  if (cur && p.uid === cur.uid && col) return Promise.resolve(fullTitle(cur, col));
+  if (!p.tPre && !p.tSuf && !p.tAward) return Promise.resolve("");
+  const key = p.uid + "|" + p.tPre + "|" + p.tSuf + "|" + p.tAward;
+  return (titleCache[key] ||= Promise.all([api.getGacha(p.uid).catch(() => []), api.getStamps(p.uid).catch(() => [])])
+    .then(([g, st]) => { const q = withGacha({ ...p, gacha: g, stamps: st }); return fullTitle(q, collectionOf(q, events)); })
+    .catch(() => ""));
+}
+const rankPos = p => { const i = ranking.findIndex(x => x.uid === p.uid); return i >= 0 ? i + 1 : 0; };
+async function loadRanking() {
+  try { ranking = (await api.rpRanking(50)).filter(Boolean); } catch { ranking = []; }
+  const ol = $("rk-list"); ol.textContent = "";
+  if (!ranking.length) { const li = document.createElement("li"); li.className = "empty"; li.textContent = "まだランクマッチの結果はありません"; ol.append(li); }
+  ranking.slice(0, 10).forEach((x, i) => {
+    const t = tierOf(x), li = document.createElement("li"); if (cur && x.uid === cur.uid) li.className = "me";
+    const btn = document.createElement("button"); btn.type = "button"; btn.className = "rkb";
+    btn.setAttribute("aria-label", `${i + 1}位 ${x.name} のプロフィールを見る`);
+    const no = document.createElement("i"); no.className = "no" + (i < 3 ? " n" + (i + 1) : ""); no.textContent = i + 1;
+    const mid = document.createElement("span"); mid.className = "rkm";
+    const top = document.createElement("span"); top.className = "rkt";
+    const nm = document.createElement("span"); nm.className = "rknm"; nm.textContent = x.name;
+    const tg = document.createElement("small"); tg.className = "tg " + t.id; tg.textContent = stepLabel(t);
+    top.append(nm, tg);
+    const ttl = document.createElement("small"); ttl.className = "rkttl";
+    mid.append(top, ttl);
+    const b = document.createElement("b"); b.textContent = fmt(x.rp); const u = document.createElement("small"); u.textContent = " RP"; b.append(u);
+    btn.append(no, mid, b); btn.onclick = () => openPerson(x.uid);
+    li.append(btn); ol.append(li);
+    titleOf(x).then(tx => { ttl.textContent = tx; ttl.hidden = !tx; });
+  });
+  const pos = cur ? rankPos(cur) : 0;
+  $("rk-me").textContent = cur ? (pos ? `あなたは ${pos}位（${fmt(rpOf(cur))} RP）` : `あなたは ${fmt(rpOf(cur))} RP。ランクマッチに出るとランキングに載ります。`) : "";
+  if (cur) renderRank(cur);
 }
 
 /* ---- プロフィールと二つ名 ---- */
@@ -478,6 +576,7 @@ function renderProfile(p) {
   $("m-name").textContent = p.name;
   $("m-grade").textContent = p.grade || "";
   $("m-sp").textContent = fmt(p.sp);
+  renderLevel(p);
   $("m-eq").textContent = `= ${fmt(p.sp * CHIPS_PER_SP)} チップ分（交換の上限は大会ごと）`;
   $("m-code").textContent = p.code;
   $("m-earned").textContent = `累計獲得 ${fmt(p.earned)} SP`;
@@ -534,7 +633,7 @@ function renderResults() {
   for (const r of rec.res.slice(0, 12)) {
     const li = document.createElement("li");
     const a = document.createElement("span"); const t = document.createElement("span"); t.textContent = r.ev;
-    const m = document.createElement("span"); m.className = "meta"; m.textContent = fmtWhen(r.date) + (r.n ? ` ・ ${r.n}人中` : "");
+    const m = document.createElement("span"); m.className = "meta"; m.textContent = fmtWhen(r.date) + (r.n ? ` ・ ${r.n}人中` : "") + (typeof r.chips === "number" ? ` ・ ${fmt(r.chips)}点 → ${r.rp > 0 ? "+" : ""}${r.rp} RP` : "");
     a.append(t, m);
     const b = document.createElement("b"); b.className = "place p" + Math.min(r.place, 4); b.textContent = r.place + "位";
     li.append(a, b); ul.append(li);
@@ -688,17 +787,23 @@ function celebrate() {
   const k = "spl-known-" + me.uid; let known = null;
   try { known = JSON.parse(localStorage.getItem(k) || "null"); } catch {}
   const t = tierOf(cur), keys = gotKeys(col);
-  if (!known) { try { localStorage.setItem(k, JSON.stringify({ step: t.idx, keys })); } catch {} return; } // 初回は静かに覚えるだけ
+  const L = levelOf(cur), lvKey = L.star * 100 + L.lv;
+  if (known && known.rpv !== 1) known.step = t.idx; // v3.1：ランクがRPに変わったので、いまのランクを覚えなおす
+  if (!known) { try { localStorage.setItem(k, JSON.stringify({ step: t.idx, rpv: 1, keys, lv: lvKey })); } catch {} return; } // 初回は静かに覚えるだけ
+  if (known.lv == null) known.lv = lvKey; // レベル機能ができる前のデータ：今のレベルを覚えるだけ
+  if (lvKey > known.lv) {
+    queue.push({ kind: "LEVEL UP！", name: L.label, sub: (L.lv >= 50 && known.lv % 100 < 50 ? "SR以上確定チケット・" : "") + "ガチャチケットをもらいました（ガチャタブで使えます）", cls: "fxlevel", burst: true });
+  }
   if (t.idx > known.step) {
     const prev = STEPS[known.step] || STEPS[0];
     queue.push(t.id === "legend" ? { kind: "伝説入り！", name: "LEGEND", sub: "SPLの殿堂に名前が刻まれました", cls: "fxrank legend", burst: true }
-      : { kind: prev.id !== t.id ? "ランクアップ！" : "★アップ！", name: stepLabel(t) + " に昇格！", sub: `累計 ${fmt(cur.earned)} SP`, cls: "fxrank " + t.id });
+      : { kind: prev.id !== t.id ? "ランクアップ！" : "★アップ！", name: stepLabel(t) + " に昇格！", sub: `ランクマッチ ${fmt(rpOf(cur))} RP`, cls: "fxrank " + t.id });
   }
   const old = new Set(known.keys);
   const news = keys.filter(x => !old.has(x)).map(x => labelOfKey(col, x)).filter(Boolean);
   if (news.length <= 3) news.forEach(l => queue.push({ kind: l.kind + " ゲット！", name: l.name, sub: "図鑑に追加されました", cls: "title" }));
   else queue.push({ kind: `称号を ${news.length}個 ゲット！`, name: news[0].name, sub: news.slice(1).map(l => l.name).join(" ・ "), cls: "title" });
-  try { localStorage.setItem(k, JSON.stringify({ step: Math.max(t.idx, known.step), keys: [...new Set([...known.keys, ...keys])] })); } catch {}
+  try { localStorage.setItem(k, JSON.stringify({ step: t.idx, rpv: 1, keys: [...new Set([...known.keys, ...keys])], lv: Math.max(lvKey, known.lv) })); } catch {}
   nextFx();
 }
 function nextFx() {
@@ -780,8 +885,9 @@ function renderGacha() {
   cands.forEach(x => { const o = document.createElement("option"); o.value = x.id; o.textContent = `${KIND[x.kind]}：${x.name}`; sel.append(o); });
   if (cands.some(x => x.id === keep)) sel.value = keep;
   // チケット
-  const nt = unusedTickets("t").length, nr = unusedTickets("r").length;
-  $("g-tix").hidden = !nt && !nr;
+  const nt = unusedTickets("t").length, nr = unusedTickets("r").length, ns = unusedTickets("s").length;
+  $("g-tix").hidden = !nt && !nr && !ns;
+  $("g-s").hidden = !ns; $("g-s").textContent = `🌟 SR以上確定 ×${ns}`; $("g-s").disabled = !ns || spinning || frz;
   $("g-t").textContent = `🎟 チケットで回す ×${nt}`; $("g-t").disabled = !nt || spinning || frz;
   $("g-r").textContent = `✨ RR以上確定 ×${nr}`; $("g-r").disabled = !nr || spinning || frz;
   // 記録
@@ -792,7 +898,7 @@ function renderGacha() {
     const it = itemOf(x.item) || { name: x.item, r: "C", kind: "sp" };
     const li = document.createElement("li");
     const a = document.createElement("span"); const t = document.createElement("span"); t.textContent = it.name;
-    const m2 = document.createElement("span"); m2.className = "meta"; m2.textContent = dayLabel(x.day != null ? x.day : x.stampDay) + (x.tk ? (x.gift ? " ・ 🎁プレゼントの" : " ・ ") + (x.tk === "r" ? "RR以上確定チケット" : "ガチャチケット") : "") + (x.dup ? " ・ かぶり → かけら +1" : "");
+    const m2 = document.createElement("span"); m2.className = "meta"; m2.textContent = dayLabel(x.day != null ? x.day : x.stampDay) + (x.tk ? (x.gift ? " ・ 🎁プレゼントの" : " ・ ") + (x.lvTicket ? "⬆Lv." + x.lvTicket + "の" : "") + (x.tk === "s" ? "SR以上確定チケット" : x.tk === "r" ? "RR以上確定チケット" : "ガチャチケット") : "") + (x.dup ? " ・ かぶり → かけら +1" : "");
     a.append(t, m2);
     const b = document.createElement("b"); b.className = "rtag r-" + it.r; b.textContent = it.r;
     li.append(a, b); ul.append(li);
@@ -869,7 +975,8 @@ function unusedTickets(kind) {
   const used = new Set(myGacha.filter(x => x.tk).map(x => x.id));
   const fromStamps = myStamps.filter(x => x.ticket === kind && !used.has(`${kind}-${x.day}`)).map(x => `${kind}-${x.day}`).sort();
   const fromGifts = giftDefs.filter(g => myGifts.includes(g.id)).flatMap(g => giftTicketIds(g, kind)).filter(id => !used.has(id));
-  return [...fromGifts, ...fromStamps];
+  const fromLevel = cur ? levelTicketIds(cur, kind).filter(id => !used.has(id)) : [];
+  return [...fromLevel, ...fromGifts, ...fromStamps];
 }
 /* ---- プレゼント（運営が期間とチケットを決めて配る） ---- */
 let giftDefs = [], myGifts = [], stopGD = null, stopMG = null, gifting = false;
@@ -893,7 +1000,7 @@ $("gift-go").onclick = async () => {
   } catch (err) { alert(errText(err)); }
   gifting = false; renderGift(); renderGacha();
 };
-for (const k of ["t", "r"]) $("g-" + k).onclick = () => {
+for (const k of ["t", "r", "s"]) $("g-" + k).onclick = () => {
   const id = unusedTickets(k)[0]; if (!id) return;
   runDraw(id, res => api.drawTicket(me.uid, id, res));
 };
@@ -1017,7 +1124,7 @@ function myState(e) {
   const xs = entries[e.id] || [], i = xs.findIndex(x => x.uid === me.uid);
   if (i < 0) return { k: "none" };
   const x = xs[i];
-  if (x.place) return { k: "place", t: x.place + "位" };
+  if (x.place) return { k: "place", t: x.place + "位" + (typeof x.rp === "number" ? `・${x.rp > 0 ? "+" : ""}${x.rp}RP` : "") };
   if (x.checkedIn) return { k: "in", t: "受付済み" };
   if (e.capacity && i >= e.capacity) return { k: "wait", t: `キャンセル待ち ${i - e.capacity + 1}番目` };
   return { k: "ok", t: "申込済み" };
@@ -1031,6 +1138,7 @@ function evCard(e) {
   const cnt = document.createElement("span"); cnt.className = "pill2"; cnt.textContent = `申込 ${xs.length}` + (e.capacity ? ` / 定員 ${e.capacity}` : "");
   meta.append(cnt);
   const kd = document.createElement("span"); kd.className = "pill2 kind-" + kindOf(e).id; kd.textContent = kindOf(e).label + ` ・ 参加 +${kindOf(e).join} SP`; meta.append(kd);
+  if (e.ranked) { const rk = document.createElement("span"); rk.className = "pill2 kind-ranked"; rk.textContent = `⚔️ ランクマッチ（${fmt(e.chips || RANKED.startChips)}点スタート）`; meta.append(rk); }
   const capE = capOf(e), cp = document.createElement("span"); cp.className = "pill2"; cp.textContent = capE ? `交換上限 ${fmt(capE)} SP` : "チップ交換なし"; meta.append(cp);
   const sb = document.createElement("span"); sb.className = "pill2 s-" + e.status; sb.textContent = { open: "受付中", closed: "締切", done: "終了" }[e.status] || ""; meta.append(sb);
   if (st.k !== "none") { const m = document.createElement("span"); m.className = "pill2 me-" + st.k; m.textContent = st.t; meta.append(m); }
@@ -1087,6 +1195,20 @@ function renderEvents() {
   const n = up.filter(e => e.status === "open" && myState(e).k === "none").length;
   $("ev-badge").hidden = !n; $("ev-badge").textContent = n;
   renderTodo();
+}
+
+/* ---- レベル ---- */
+const LV_NAMES = [[99, "極めし 生き字引"], [90, "守り神"], [80, "生きた化石"], [70, "伝承の 語り部"], [60, "主（ぬし）"], [50, "仙人の 長老"], [40, "百戦錬磨の 師匠"], [30, "達人の マスター"], [25, "年季の入った 住人"], [20, "熟練の 古強者"], [15, "場慣れした 常連客"], [10, "一人前の プレイヤー"], [5, "駆け出しの 見習い"], [1, "はじまり"]];
+function renderLevel(p) {
+  const L = levelOf(p);
+  $("m-lv").textContent = L.label; $("m-lv").className = "lvb b" + L.band + (L.star ? " star" : "");
+  $("l-num").textContent = L.lv; $("l-star").textContent = L.star ? "★" + L.star : "LEVEL";
+  $("l-big").className = "lvbig b" + L.band + (L.star ? " star" : "");
+  $("l-name").textContent = L.label + "　" + ((LV_NAMES.find(([n]) => L.lv >= n) || [0, ""])[1]);
+  const nextLv = L.lv < LV_MAX ? "Lv." + (L.lv + 1) : "★" + (L.star + 1) + " Lv.1";
+  const perks = L.lv + 1 === 50 ? "SR以上確定チケット" : (L.lv + 1) % 5 === 0 ? "RR以上確定チケット" : "ガチャチケット";
+  $("l-next").textContent = `${nextLv} まで あと ${fmt(L.toNext)} SP（ごほうび：${L.lv < LV_MAX ? perks : "★"}）`;
+  $("l-bar").style.width = Math.round(L.ratio * 100) + "%";
 }
 
 /* ---- お知らせ（ニュース） ---- */
@@ -1165,7 +1287,7 @@ function renderTodo() {
   // プレゼント
   if (giftNow()) item("🎁", "プレゼント", "受け取れる！", false, "#gacha", "gift");
   // チケット
-  const nt = unusedTickets("t").length + unusedTickets("r").length;
+  const nt = unusedTickets("t").length + unusedTickets("r").length + unusedTickets("s").length;
   if (nt && !frz) item("🎟", "チケット", `${nt}枚あり`, false, "#gacha", "g-tix");
   // イベント
   const up = events.filter(isUpcoming).sort((a, b) => (a.date || "").localeCompare(b.date || ""));
@@ -1213,6 +1335,7 @@ api.onUser(async u => {
     events = list; eventsReady = true;
     watchEventsFor(list.filter(e => isUpcoming(e) || openList.has(e.id)).concat(list.filter(e => !isUpcoming(e)).slice(0, 5)));
     renderMine(); renderEvents();
+    const sig = list.filter(e => e.resultsAt).length; if (sig !== rkSig) { rkSig = sig; loadRanking(); }
   });
   $("to-admin").hidden = !(await api.isAdmin(u.uid));
 });
