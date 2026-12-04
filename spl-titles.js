@@ -3,12 +3,13 @@
    ここで名前と条件を決めています。条件は「f（その人の記録）」から計算します。
    f の中身は factsOf() を見てください。
    ===================================================================== */
-import { statsOf, tierOf, STEPS } from "./spl-core.js";
+import { statsOf, tierOf, STEPS, levelOf, rpBestOf, RANKED } from "./spl-core.js";
 import { POOL, RARITY } from "./spl-gacha.js";
 import { LIMITED, cardOf } from "./spl-stamps.js";
 
 const n = (cur, max) => ({ cur: Math.min(cur, max), max });
 const rname = r => r;
+const rpN = (f, x) => n(f.rpBest, x); // 「1,125 / 1,300」のように最高RPで表示
 /* ガチャで出る二つ名 */
 function gachaNames(kind) {
   return POOL.filter(x => x.kind === kind).map(x => ({ id: x.id, name: x.name, cond: `デイリーガチャで出る（${rname(x.r)}）`, p: f => n(f.items.has(x.id) ? 1 : 0, 1), gacha: x.r, show: x.show }));
@@ -68,11 +69,34 @@ export const PRE = [
   { id: "natsu", name: "夏の", cond: "7〜9月に大会か練習会に参加", p: f => n(f.season.has("summer") ? 1 : 0, 1) },
   { id: "aki", name: "秋の", cond: "10〜12月に大会か練習会に参加", p: f => n(f.season.has("autumn") ? 1 : 0, 1) },
   { id: "fuyu", name: "冬の", cond: "1〜3月に大会か練習会に参加", p: f => n(f.season.has("winter") ? 1 : 0, 1) },
-  { id: "hakugin", name: "白銀の", cond: "SILVER到達（累計 300 SP）", p: f => n(f.earned, 300) },
-  { id: "ougon", name: "黄金の", cond: "GOLD到達（累計 1,500 SP）", p: f => n(f.earned, 1500) },
-  { id: "hakkin", name: "白金の", cond: "PLATINUM到達（累計 4,500 SP）", p: f => n(f.earned, 4500) },
-  { id: "shikkoku", name: "漆黒の", cond: "BLACK到達（累計 10,000 SP）", p: f => n(f.earned, 10000) },
-  { id: "shinku", name: "真紅の", cond: "？？？", p: f => n(f.earned, 30000), hidden: true },
+  // ランクの二つ名（ランクマッチのRP。いちど届けば、そのあと下がっても消えません）
+  { id: "hakugin", name: "白銀の", cond: "ランクマッチでSILVERに到達（1,300 RP）", p: f => rpN(f, 1300), ranked: true },
+  { id: "ougon", name: "黄金の", cond: "ランクマッチでGOLDに到達（1,800 RP）", p: f => rpN(f, 1800), ranked: true },
+  { id: "hakkin", name: "白金の", cond: "ランクマッチでPLATINUMに到達（2,450 RP）", p: f => rpN(f, 2450), ranked: true },
+  { id: "shikkoku", name: "漆黒の", cond: "ランクマッチでBLACKに到達（3,250 RP）", p: f => rpN(f, 3250), ranked: true },
+  { id: "shinku", name: "真紅の", cond: "？？？", p: f => rpN(f, 4500), hidden: true, ranked: true },
+  // ランクマッチの二つ名
+  { id: "shokaku", name: "昇格の", cond: "ランクマッチで初めて★かランクが上がる", p: f => n(f.bestIdx, 1), ranked: true },
+  { id: "kenjitsu", name: "堅実な", cond: "ランクマッチで5試合続けてRPが減らない", p: f => n(f.rp.bestStreak, 5), ranked: true },
+  { id: "teppeki", name: "鉄壁の", cond: "ランクマッチで10試合続けてRPが減らない", p: f => n(f.rp.bestStreak, 10), ranked: true },
+  { id: "ichigeki", name: "一撃の", cond: "ランクマッチ1試合で +300 RP（上限いっぱい）", p: f => n(Math.max(0, f.rp.maxGain), 300), ranked: true },
+  { id: "muhai", name: "無敗の", cond: "ランクマッチ5試合以上で、RPが一度も減っていない（減ると消えます・コンプの数には入りません）", p: f => n(f.rp.minus ? 0 : f.rp.games, 5), extra: true, ranked: true },
+  // レベルの二つ名（続けた証）
+  { id: "lv-kakedashi", name: "駆け出しの", cond: "Lv.5になる", p: f => n(f.level, 5), lvT: true },
+  { id: "lv-ichininmae", name: "一人前の", cond: "Lv.10になる", p: f => n(f.level, 10), lvT: true },
+  { id: "lv-banare", name: "場慣れした", cond: "Lv.15になる", p: f => n(f.level, 15), lvT: true },
+  { id: "lv-jukuren", name: "熟練の", cond: "Lv.20になる", p: f => n(f.level, 20), lvT: true },
+  { id: "lv-nenki", name: "年季の入った", cond: "Lv.25になる", p: f => n(f.level, 25), lvT: true },
+  { id: "lv-tatsujin", name: "達人の", cond: "Lv.30になる", p: f => n(f.level, 30), lvT: true },
+  { id: "lv-hyakusen", name: "百戦錬磨の", cond: "Lv.40になる", p: f => n(f.level, 40), lvT: true },
+  { id: "lv-sennin", name: "仙人の", cond: "Lv.50になる", p: f => n(f.level, 50), lvT: true },
+  { id: "lv-densho", name: "伝承の", cond: "Lv.70になる", p: f => n(f.level, 70), lvT: true },
+  { id: "lv-kaseki", name: "生きた化石の", cond: "Lv.80になる", p: f => n(f.level, 80), lvT: true },
+  { id: "lv-kiwameshi", name: "極めし", cond: "Lv.99になる", p: f => n(f.level, 99), lvT: true },
+  { id: "lv-hoshi", name: "星を持つ", cond: "★1になる（Lv.99のあと、もう一周）", p: f => n(f.star, 1), lvT: true },
+  { id: "lv-itsutsuboshi", name: "五つ星の", cond: "★5になる", p: f => n(f.star, 5), lvT: true },
+  { id: "lv-ginga", name: "銀河の", cond: "★10になる", p: f => n(f.star, 10), lvT: true },
+  { id: "lv-eien", name: "永遠の", cond: "★20になる", p: f => n(f.star, 20), lvT: true },
   // 練習会の称号（練習会の参加・順位だけで数える）
   { id: "renshu-nesshin", name: "練習熱心な", cond: "練習会に3回参加", p: f => n(f.pPlays, 3), practice: true },
   { id: "doryokuka", name: "努力家の", cond: "練習会に10回参加", p: f => n(f.pPlays, 10), practice: true },
@@ -110,8 +134,28 @@ export const SUF = [
   { id: "full-house", name: "フルハウス", cond: "優勝・2位・3位を全部経験", p: f => n((f.win1 ? 1 : 0) + (f.win2 ? 1 : 0) + (f.win3 ? 1 : 0), 3) },
   { id: "four-card", name: "フォーカード", cond: "春夏秋冬すべての季節に大会か練習会に参加", p: f => n(f.season.size, 4) },
   { id: "straight-flush", name: "ストレートフラッシュ", cond: "5大会連続で入賞（練習会はのぞく）", p: f => n(f.podStreak, 5) },
-  { id: "royal-flush", name: "ロイヤルフラッシュ", cond: "BLACK★3到達（累計 23,000 SP）", p: f => n(f.earned, 23000) },
+  { id: "royal-flush", name: "ロイヤルフラッシュ", cond: "ランクマッチでBLACK★3に到達（4,000 RP）", p: f => rpN(f, 4000), ranked: true },
+  // ランクマッチの二つ名
+  { id: "chip-leader", name: "チップリーダー", cond: "ランクマッチでチップ1位を5回", p: f => n(f.rp.top, 5), ranked: true },
+  { id: "darkhorse", name: "ダークホース", cond: "BRONZEかSILVERのときに、ランクマッチでチップ1位", p: f => n(f.rp.dark, 1), ranked: true },
+  { id: "high-roller", name: "ハイローラー", cond: "ランクマッチでBLACKに到達", p: f => rpN(f, 3250), ranked: true },
   { id: "founder", name: "創設メンバー", cond: "第0回大会に参加（もう取れない限定）", p: f => n(f.founder ? 1 : 0, 1), limited: true },
+  // レベルの二つ名
+  { id: "lv-minarai", name: "見習い", cond: "Lv.5になる", p: f => n(f.level, 5), lvT: true },
+  { id: "lv-player", name: "プレイヤー", cond: "Lv.10になる", p: f => n(f.level, 10), lvT: true },
+  { id: "lv-jorenkyaku", name: "常連客", cond: "Lv.15になる", p: f => n(f.level, 15), lvT: true },
+  { id: "lv-furutsuwamono", name: "古強者", cond: "Lv.20になる", p: f => n(f.level, 20), lvT: true },
+  { id: "lv-junin", name: "住人", cond: "Lv.25になる", p: f => n(f.level, 25), lvT: true },
+  { id: "lv-master", name: "マスター", cond: "Lv.30になる", p: f => n(f.level, 30), lvT: true },
+  { id: "lv-shisho", name: "師匠", cond: "Lv.40になる", p: f => n(f.level, 40), lvT: true },
+  { id: "lv-chorou", name: "長老", cond: "Lv.50になる", p: f => n(f.level, 50), lvT: true },
+  { id: "lv-nushi", name: "主（ぬし）", cond: "Lv.60になる", p: f => n(f.level, 60), lvT: true },
+  { id: "lv-kataribe", name: "語り部", cond: "Lv.70になる", p: f => n(f.level, 70), lvT: true },
+  { id: "lv-mamorigami", name: "守り神", cond: "Lv.90になる", p: f => n(f.level, 90), lvT: true },
+  { id: "lv-ikijibiki", name: "生き字引", cond: "Lv.99になる", p: f => n(f.level, 99), lvT: true },
+  { id: "lv-chouetsu", name: "超越者", cond: "★1になる（Lv.99のあと、もう一周）", p: f => n(f.star, 1), lvT: true },
+  { id: "lv-hoshinoou", name: "星の王", cond: "★5になる", p: f => n(f.star, 5), lvT: true },
+  { id: "lv-uchujin", name: "宇宙人", cond: "★10になる", p: f => n(f.star, 10), lvT: true },
   // 練習会の称号
   { id: "renshusei", name: "練習生", cond: "練習会に初参加", p: f => n(f.pPlays, 1), practice: true },
   { id: "renshu-bancho", name: "練習番長", cond: "練習会で優勝1回", p: f => n(f.pWin, 1), practice: true },
@@ -136,7 +180,12 @@ export const BADGES = [
   { id: "savings", name: "コツコツ貯金", unit: "SP（累計）", steps: [1000, 10000, 100000], v: f => f.earned },
   { id: "streak", name: "連続出場", unit: "回連続で参加（大会・練習会）", steps: [3, 12, 24], v: f => f.streak },
   { id: "suits", name: "スート図鑑", unit: "種類", steps: [2, 3, 4], v: f => f.suits, note: "♠優勝 ♥友だち紹介 ♦チップ交換 ♣お手伝い" },
-  { id: "rankup", name: "ランクアップ", unit: "段階あげた", steps: [5, 10, 15], v: f => f.stepIdx },
+  { id: "rankup", name: "ランクアップ", unit: "段階あげた（最高ランク）", steps: [5, 10, 15], v: f => f.stepIdx },
+  { id: "ranked-warrior", name: "ランクマッチ戦士", unit: "試合", steps: [10, 50, 200], v: f => f.rp.games },
+  { id: "rp-hunter", name: "RPハンター", unit: "RP（増えた分の合計）", steps: [1000, 5000, 20000], v: f => f.rp.plus },
+  { id: "itadaki", name: "頂への道", unit: "RP（最高）", steps: [1800, 2450, 3250], v: f => f.rpBest, note: "銅＝GOLD・銀＝PLATINUM・金＝BLACK に届く" },
+  { id: "lv-craft", name: "レベル職人", unit: "レベル", steps: [10, 30, 99], v: f => f.level, note: "金になると「👑 Lv.99」の勲章" },
+  { id: "star-collector", name: "星の収集家", unit: "★", steps: [1, 5, 10], v: f => f.star, note: "Lv.99のあと、★が増えるたびに" },
   { id: "award-collector", name: "特別賞コレクター", unit: "種類", steps: [1, 5, 12], v: f => f.awards, note: "運営特別賞を集める" },
   { id: "title-collector", name: "称号コレクター", unit: "個", steps: [10, 25, 0], v: f => f.count, meta: true }, // 0 = 全部
 ];
@@ -145,7 +194,7 @@ export const MEDAL = ["", "銅", "銀", "金"];
 /* 隠し称号（手に入れるまで条件は秘密） */
 export const HIDDEN = [
   { id: "h-founder", name: "創設メンバー", cond: "第0回大会に参加した", ok: f => f.founder },
-  { id: "h-ruby", name: "RUBY", cond: "累計 30,000 SP に到達した", ok: f => f.earned >= 30000 },
+  { id: "h-ruby", name: "RUBY", cond: "ランクマッチで 4,500 RP に到達した", ok: f => f.rpBest >= 4500 },
   { id: "h-renpa", name: "連覇", cond: "2大会連続で優勝した（練習会はのぞく）", ok: f => f.repeat },
   { id: "h-beginner", name: "ビギナーズラック", cond: "初めて出た大会（練習会はのぞく）で優勝した", ok: f => f.beginnerWin },
   { id: "h-lucky7", name: "ラッキー7", cond: "残高がぴったり 777 SP になった", ok: f => f.lucky7 },
@@ -191,8 +240,10 @@ export function factsOf(p, events = []) {
   const firstRes = firstGame && res[firstGame.id];
   const beginnerWin = !!(firstRes && firstRes.place === 1);
   const created = typeof p.createdAt === "number" ? p.createdAt : now;
+  const f0best = rpBestOf(p); // ランクの称号は「最高RP」で判定（下がっても消えない）
   return {
     ...s, plays: s.join, podium: s.win1 + s.win2 + s.win3, earned: p.earned || 0,
+    level: levelOf(p).star > 0 ? 99 : levelOf(p).lv, star: levelOf(p).star,
     streak, podStreak, repeat, season, winStreak, pPlays, pWin, pPod, secretWeapon,
     items, awards: AWARDS.filter(a => (p.awards || {})[a.id] > 0).length,
     days: Math.floor((now - created) / 864e5),
@@ -201,7 +252,8 @@ export function factsOf(p, events = []) {
     founder: (g => g.length > 0 && att.has(g[0].id))(past.filter(e => !practice(e))),
     bigStage: Object.values(res).filter(r => kindOfEid[r.eid] !== "practice" && r.n >= 20 && r.place <= 3).length,
     suits: (s.win1 ? 1 : 0) + (s.invite ? 1 : 0) + (s.exchange ? 1 : 0) + (s.help ? 1 : 0),
-    stepIdx: Math.min(tierOf(p).idx, 15),
+    stepIdx: Math.min(tierOf(f0best).idx, 15), bestIdx: tierOf(f0best).idx,
+    rpBest: rpBestOf(p), rp: { games: 0, plus: 0, streak: 0, bestStreak: 0, top: 0, dark: 0, maxGain: 0, minus: 0, ...(p.rps || {}) },
     lucky7: !!s.lucky7,
     beginnerWin, upset: beginnerWin && firstRes.n >= 10,
     count: 0, total: 0, awardMap: p.awards || {},
