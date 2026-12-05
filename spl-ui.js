@@ -1,5 +1,17 @@
 /* SPL 画面共通の部品（日付・プロフィールカード） */
 import { levelOf, tierOf, statsOf, starStr } from "./spl-core.js";
+// ランクの★を星の絵で（取った★は光る・まだの★は暗い）。★のないランクは null
+export function starsEl(t, opts = {}) {
+  if (!t || !t.star) return null;
+  const box = document.createElement("span"); box.className = "stars" + (opts.big ? " big" : "");
+  box.setAttribute("role", "img"); box.setAttribute("aria-label", `★${t.star}（3つ中）`);
+  for (let i = 1; i <= 3; i++) {
+    const im = document.createElement("img"); im.src = "star.webp"; im.alt = ""; im.width = 160; im.height = 144;
+    im.className = "star" + (i <= t.star ? " on" : "") + (opts.pop && i === t.star ? " pop" : "");
+    box.append(im);
+  }
+  return box;
+}
 import { collectionOf, fullTitle } from "./spl-titles.js";
 
 export const fmt = n => Number(n || 0).toLocaleString("ja-JP");
@@ -35,7 +47,10 @@ export function profileCard(p, events = []) {
   const t = tierOf(p), rec = recordOf(p), col = collectionOf(p, events), twin = fullTitle(p, col);
   const box = document.createElement("div"); box.className = "pcard " + t.id;
   const tier = document.createElement("p"); tier.className = "ptier";
-  tier.textContent = `${levelOf(p).label} ・ ${t.name} ${starStr(t)}` + (typeof p.rp === "number" ? ` ${p.rp.toLocaleString("ja-JP")}RP` : "") + (p.grade ? " ・ " + p.grade : "");
+  const se = starsEl(t);
+  tier.textContent = `${levelOf(p).label} ・ ${t.name}` + (se ? "" : " " + starStr(t));
+  if (se) tier.append(se);
+  tier.append((typeof p.rp === "number" ? ` ${p.rp.toLocaleString("ja-JP")}RP` : "") + (p.grade ? " ・ " + p.grade : ""));
   const nm = document.createElement("p"); nm.className = "pname"; nm.textContent = p.name;
   box.append(tier, nm);
   if (twin) { const b = document.createElement("p"); b.className = "titlebadge"; b.textContent = twin; box.append(b); }
