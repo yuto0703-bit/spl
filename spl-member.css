@@ -850,3 +850,7 @@ details.fold .hd:first-of-type{margin-top:4px}
 .card.black .bal b,.card.black .name{color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.8)}
 .card.black #m-tier{color:#ffd65a}
 .card.gold{--glow:rgba(255,205,50,.7)}
+/* 背景画像が読めないときの保険：ランクの色のグラデーション（枠の内側だけ） */
+.card:is(.bronze,.silver,.gold,.platinum,.black,.ruby,.legend){background:linear-gradient(118deg,var(--c3) 0%,var(--c2) 55%,var(--c1) 100%);background-clip:padding-box;background-origin:padding-box}
+.stars .startxt{color:rgba(255,255,255,.35);font-size:1.1em;line-height:1}
+.stars .startxt.on{color:#ffd65a;text-shadow:0 0 6px rgba(255,200,60,.6)}
