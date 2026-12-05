@@ -8,6 +8,8 @@ export function starsEl(t, opts = {}) {
   for (let i = 1; i <= 3; i++) {
     const im = document.createElement("img"); im.src = "star.webp"; im.alt = ""; im.width = 160; im.height = 144;
     im.className = "star" + (i <= t.star ? " on" : "") + (opts.pop && i === t.star ? " pop" : "");
+    // 画像が読めないときは文字の★に
+    im.onerror = () => { const sp = document.createElement("span"); sp.className = "startxt" + (i <= t.star ? " on" : ""); sp.textContent = i <= t.star ? "★" : "☆"; im.replaceWith(sp); };
     box.append(im);
   }
   return box;
