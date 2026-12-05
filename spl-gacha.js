@@ -56,6 +56,9 @@ export const POOL = [
 
 ];
 
+// 高レアの「名前だけ見せる」景品（目標になるように。シークレット枠は隠したまま）
+const SHOW_HIGH = ["sr-ichiman", "sr-densetsukyu", "sr-hero", "sr-daigakusei", "ssr-ikkaku", "ssr-chogekirea", "ssr-luckyman", "ssr-shujinko"];
+for (const x of POOL) if (SHOW_HIGH.includes(x.id)) x.show = true;
 export const itemOf = id => POOL.find(x => x.id === id);
 export const rarityOf = id => RARITY.find(x => x.id === id);
 
