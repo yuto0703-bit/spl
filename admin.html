@@ -42,9 +42,11 @@
 
   <section id="v-admin" hidden>
     <h1 class="hd"><small>STAFF</small>運営ページ</h1>
-    <div class="tabs" role="tablist">
-      <button type="button" role="tab" id="m-sp" aria-selected="true">♠ 会員・SP</button>
-      <button type="button" role="tab" id="m-ev" aria-selected="false">♥ イベント</button>
+    <div class="seg" role="tablist" aria-label="運営ページの切り替え">
+      <button type="button" role="tab" id="m-sp" aria-selected="true">受付・会員</button>
+      <button type="button" role="tab" id="m-ev" aria-selected="false">イベント</button>
+      <button type="button" role="tab" id="m-nw" aria-selected="false">お知らせ</button>
+      <button type="button" role="tab" id="m-gf" aria-selected="false">プレゼント</button>
     </div>
 
   <div id="a-sp">
@@ -74,29 +76,17 @@
         </div>
         <p class="note" id="s-used"></p>
         <button class="btn alt block" id="s-checkin" type="button" hidden style="margin-top:10px"></button>
-        <div class="awbox" style="margin-top:12px">
-          <p class="gh">🏆 運営特別賞を贈る</p>
-          <div style="display:flex;gap:8px;margin-top:8px"><select id="s-aw"></select><button class="btn alt sm" id="s-awgo" type="button">贈る</button></div>
-        </div>
-        <div class="flagbox" id="s-flagbox" style="margin-top:12px">
-          <p class="gh">🛡 アカウントの状態 <span class="flagst" id="s-flagst"></span></p>
-          <p class="note" id="s-devs"></p>
-          <input id="s-fnote" maxlength="60" placeholder="本人に見せるひとこと（なくてもOK）" style="margin-top:8px">
-          <div class="flagbtns">
-            <button class="btn alt sm" type="button" data-f="">✅ 通常</button>
-            <button class="btn alt sm" type="button" data-f="warn">⚠ 警告</button>
-            <button class="btn sm" type="button" data-f="ban">⛔ 凍結</button>
-          </div>
-        </div>
         <div id="s-tickets" hidden style="margin-top:12px">
           <p class="gh">🎟 ガチャのSP引換券</p>
           <ul class="list" id="s-tklist" style="margin-top:8px"></ul>
         </div>
       </div>
 
-      <div class="tabs" role="tablist" style="margin-top:14px">
-        <button type="button" role="tab" id="tab-ex" aria-selected="true">♠ チップ交換</button>
-        <button type="button" role="tab" id="tab-gr" aria-selected="false">＋ SPを付与</button>
+      <div class="seg sub" role="tablist" aria-label="この会員にすること" style="margin-top:14px">
+        <button type="button" role="tab" id="tab-ex" aria-selected="true">チップ交換</button>
+        <button type="button" role="tab" id="tab-gr" aria-selected="false">SP付与</button>
+        <button type="button" role="tab" id="tab-aw" aria-selected="false">特別賞</button>
+        <button type="button" role="tab" id="tab-fl" aria-selected="false">状態</button>
       </div>
 
       <div class="panel" id="p-ex">
@@ -122,11 +112,27 @@
         <div class="form-actions"><button class="btn alt block" id="gr-go" type="button">付与する</button></div>
       </div>
 
+        <div class="panel awbox" id="p-aw" hidden>
+          <p class="sub">大会で光った人に。贈ると称号図鑑の「特別賞」に入ります。</p>
+          <div style="display:flex;gap:8px;margin-top:8px"><select id="s-aw"></select><button class="btn alt sm" id="s-awgo" type="button">贈る</button></div>
+        </div>
+        <div class="panel flagbox" id="s-flagbox" hidden>
+          <p class="gh">アカウントの状態 <span class="flagst" id="s-flagst"></span></p>
+          <p class="note" id="s-devs"></p>
+          <input id="s-fnote" maxlength="60" placeholder="本人に見せるひとこと（なくてもOK）" style="margin-top:8px">
+          <div class="flagbtns">
+            <button class="btn alt sm" type="button" data-f="">✅ 通常</button>
+            <button class="btn alt sm" type="button" data-f="warn">⚠ 警告</button>
+            <button class="btn sm" type="button" data-f="ban">⛔ 凍結</button>
+          </div>
+        </div>
       <div class="result" id="result" hidden></div>
       <p class="msg err" id="err" hidden></p>
 
-      <h2 class="hd"><small>HISTORY</small>この会員の履歴</h2>
-      <ul class="list hist" id="hist"></ul>
+      <details class="fold">
+        <summary>この会員の履歴</summary>
+        <ul class="list hist" id="hist" style="margin-top:10px"></ul>
+      </details>
     </div>
   </div>
 
@@ -136,42 +142,6 @@
       <button class="btn block" id="ev-new" type="button">＋ 新しいイベントを作る</button>
       <ul class="list memberlist" id="ev-list" style="margin-top:14px"></ul>
 
-      <h2 class="hd" style="margin-top:22px"><small>NEWS</small>お知らせ</h2>
-      <div class="panel">
-        <p class="note">会員のマイページ（会員証タブのいちばん上）に出ます。新しいお知らせには「NEW」が付きます。</p>
-        <label for="nw-kind">種類</label>
-        <select id="nw-kind"></select>
-        <label for="nw-title">タイトル <small>（40文字まで）</small></label>
-        <input id="nw-title" maxlength="40" placeholder="例：12/20 学内大会の申込を受付中！">
-        <label for="nw-body">本文 <small>（なくてもOK・400文字まで）</small></label>
-        <textarea id="nw-body" maxlength="400" rows="4" placeholder="くわしい内容"></textarea>
-        <label for="nw-link">ボタンの飛び先</label>
-        <select id="nw-link"></select>
-        <button class="btn block" id="nw-go" type="button" style="margin-top:12px">お知らせを出す</button>
-        <p class="msg err" id="nw-msg" hidden></p>
-        <ul class="list" id="nw-list" style="margin-top:12px"></ul>
-      </div>
-
-      <h2 class="hd" style="margin-top:22px"><small>GIFT</small>プレゼント配布</h2>
-      <div class="panel">
-        <p class="note">期間中にマイページを開いた会員が「受け取る」を押すと、SPやガチャチケットがもらえます（1人1回）。チケットは各10枚まで、SPは1000まで。</p>
-        <ul class="list" id="gf-list" style="margin-top:8px"></ul>
-        <button class="btn alt sm block" id="gf-xmas" type="button" style="margin-top:10px">🎄 クリスマスの内容を入れる</button>
-        <label for="gf-label">名前</label>
-        <input id="gf-label" maxlength="30" placeholder="例：クリスマスプレゼント">
-        <div style="display:flex;gap:8px">
-          <div style="flex:1"><label for="gf-from">はじまり</label><input id="gf-from" type="date"></div>
-          <div style="flex:1"><label for="gf-to">おわり</label><input id="gf-to" type="date"></div>
-        </div>
-        <div style="display:flex;gap:8px">
-          <div style="flex:1"><label for="gf-t">🎟 ガチャチケット</label><select id="gf-t"><option>0</option><option selected>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></div>
-          <div style="flex:1"><label for="gf-sp">💰 SP</label><input id="gf-sp" type="number" inputmode="numeric" min="0" max="1000" step="10" value="0"></div>
-          <div style="flex:1"><label for="gf-r">✨ RR以上確定</label><select id="gf-r"><option>0</option><option selected>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></div>
-        </div>
-        <label class="check" style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="gf-news" checked style="width:auto"> お知らせも出す（🎅 サンタからのプレゼント）</label>
-        <button class="btn block" id="gf-save" type="button" style="margin-top:12px">プレゼントを用意する</button>
-        <p class="msg err" id="gf-msg" hidden></p>
-      </div>
     </div>
 
     <form class="panel" id="ev-form" hidden style="margin-top:4px">
@@ -220,7 +190,7 @@
       </div>
 
       <h2 class="hd"><small>CHECK-IN</small>受付</h2>
-      <p class="sub">受付すると「参加 +100 SP」（はじめての人は「はじめての参加 +50 SP」も）が自動で付きます。</p>
+      <p class="sub" id="ed-cisub"></p>
       <div class="panel" style="margin-top:10px">
         <button class="btn alt block" id="ed-scan" type="button">📷 QRで受付（当日参加もOK）</button>
         <div id="ed-reader" class="reader" hidden></div>
@@ -235,6 +205,48 @@
       <div class="result" id="ed-result" hidden></div>
       <p class="msg err" id="ed-err" hidden></p>
     </div>
+  </div>
+
+  <!-- お知らせ -->
+  <div id="a-nw" hidden>
+      <div class="panel">
+        <p class="sub">会員証タブのいちばん上に出ます。新しいものには「NEW」が付きます。</p>
+        <label for="nw-kind">種類</label>
+        <select id="nw-kind"></select>
+        <label for="nw-title">タイトル <small>（40文字まで）</small></label>
+        <input id="nw-title" maxlength="40" placeholder="例：12/20 学内大会の申込を受付中！">
+        <label for="nw-body">本文 <small>（なくてもOK・400文字まで）</small></label>
+        <textarea id="nw-body" maxlength="400" rows="4" placeholder="くわしい内容"></textarea>
+        <label for="nw-link">ボタンの飛び先</label>
+        <select id="nw-link"></select>
+        <button class="btn block" id="nw-go" type="button" style="margin-top:12px">お知らせを出す</button>
+        <p class="msg err" id="nw-msg" hidden></p>
+        <ul class="list" id="nw-list" style="margin-top:12px"></ul>
+      </div>
+
+  </div>
+
+  <!-- プレゼント -->
+  <div id="a-gf" hidden>
+      <div class="panel">
+        <p class="sub">期間中に会員が「受け取る」を押すともらえます（1人1回）。チケットは各10枚まで、SPは1000まで。</p>
+        <ul class="list" id="gf-list" style="margin-top:8px"></ul>
+        <button class="btn alt sm block" id="gf-xmas" type="button" style="margin-top:10px">🎄 クリスマスの内容を入れる</button>
+        <label for="gf-label">名前</label>
+        <input id="gf-label" maxlength="30" placeholder="例：クリスマスプレゼント">
+        <div style="display:flex;gap:8px">
+          <div style="flex:1"><label for="gf-from">はじまり</label><input id="gf-from" type="date"></div>
+          <div style="flex:1"><label for="gf-to">おわり</label><input id="gf-to" type="date"></div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <div style="flex:1"><label for="gf-t">🎟 ガチャチケット</label><select id="gf-t"><option>0</option><option selected>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></div>
+          <div style="flex:1"><label for="gf-sp">💰 SP</label><input id="gf-sp" type="number" inputmode="numeric" min="0" max="1000" step="10" value="0"></div>
+          <div style="flex:1"><label for="gf-r">✨ RR以上確定</label><select id="gf-r"><option>0</option><option selected>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></div>
+        </div>
+        <label class="check" style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="gf-news" checked style="width:auto"> お知らせも出す（🎅 サンタからのプレゼント）</label>
+        <button class="btn block" id="gf-save" type="button" style="margin-top:12px">プレゼントを用意する</button>
+        <p class="msg err" id="gf-msg" hidden></p>
+      </div>
   </div>
   </section>
 </main>
@@ -410,11 +422,11 @@ function renderHistory(list) {
 }
 
 /* ---- タブ ---- */
+const SUBT = { ex: "p-ex", gr: "p-gr", aw: "p-aw", fl: "s-flagbox" };
 function tab(t) {
-  $("tab-ex").setAttribute("aria-selected", t === "ex"); $("tab-gr").setAttribute("aria-selected", t === "gr");
-  $("p-ex").hidden = t !== "ex"; $("p-gr").hidden = t !== "gr";
+  for (const [k, id] of Object.entries(SUBT)) { $("tab-" + k).setAttribute("aria-selected", t === k); $(id).hidden = t !== k; }
 }
-$("tab-ex").onclick = () => tab("ex"); $("tab-gr").onclick = () => tab("gr");
+for (const k of Object.keys(SUBT)) $("tab-" + k).onclick = () => tab(k);
 
 /* ---- チップ交換 ---- */
 for (const sp of EXCHANGE_STEPS) {
@@ -553,11 +565,12 @@ async function loadTickets(uid) {
 }
 
 /* ---- 上のタブ ---- */
+const MT = ["sp", "ev", "nw", "gf"];
 function mtab(t) {
-  $("m-sp").setAttribute("aria-selected", t === "sp"); $("m-ev").setAttribute("aria-selected", t === "ev");
-  $("a-sp").hidden = t !== "sp"; $("a-ev").hidden = t !== "ev"; stopScan();
+  for (const k of MT) { $("m-" + k).setAttribute("aria-selected", t === k); $("a-" + k).hidden = t !== k; }
+  stopScan(); scrollTo(0, 0);
 }
-$("m-sp").onclick = () => mtab("sp"); $("m-ev").onclick = () => mtab("ev");
+for (const k of MT) $("m-" + k).onclick = () => mtab(k);
 
 /* ---- イベント管理 ---- */
 let events = [], curEv = null, curEntries = [], stopEnt = null, editing = null;
@@ -657,6 +670,7 @@ function renderEv() {
   $("ed-when").textContent = (e.ranked ? "⚔️ランクマッチ " : "") + `【${kindOf(e).label}】` + fmtWhen(e.date) + (e.place ? " ・ " + e.place : "") + " ・ " + (ST[e.status] || "") + " ・ 交換上限 " + (capOf(e) ? capOf(e) + " SP" : "なし") + " ／ " + kindText(kindOf(e));
   $("ed-name").textContent = e.name;
   const inN = curEntries.filter(x => x.checkedIn).length;
+  $("ed-cisub").textContent = `受付すると「参加 +${kindOf(e).join} SP」（はじめての人は「はじめての参加 +50 SP」も）が自動で付きます。`;
   $("ed-count").textContent = `申込 ${curEntries.length}${e.capacity ? " / 定員 " + e.capacity : ""} ・ 受付済み ${inN}`;
   // 受付リスト
   const ul = $("ed-entries"); ul.textContent = "";
