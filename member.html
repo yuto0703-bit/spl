@@ -25,7 +25,10 @@
       <img src="logo.webp" alt="" width="40" height="40">
       <span><b>SPL</b><small>MEMBER PAGE</small></span>
     </a>
-    <a class="btn line sm" href="./">トップへ</a>
+    <div class="topbtns">
+      <button class="btn sm guidebtn" id="guide-open" type="button" hidden>使い方</button>
+      <a class="btn line sm" href="./">トップへ</a>
+    </div>
   </div>
 </header>
 
@@ -343,6 +346,20 @@
   </div>
 </div>
 
+<div class="coach" id="coach" hidden role="dialog" aria-modal="true" aria-labelledby="coach-h">
+  <div class="coach-hole" id="coach-hole"></div>
+  <div class="coach-bub" id="coach-bub">
+    <div class="coach-top"><img src="logo.webp" alt="" width="34" height="34"><span class="coach-k" id="coach-k"></span><button class="coach-skip" id="coach-skip" type="button">スキップ</button></div>
+    <h2 id="coach-h"></h2>
+    <p class="coach-b" id="coach-b"></p>
+    <div class="coach-foot">
+      <div class="coach-bar"><i id="coach-bar"></i></div>
+      <button class="btn line sm" id="coach-prev" type="button">もどる</button>
+      <button class="btn sm" id="coach-next" type="button">つぎへ</button>
+    </div>
+  </div>
+</div>
+
 <div class="tourov" id="tour" hidden role="dialog" aria-modal="true" aria-labelledby="tour-h">
   <div class="tourbox">
     <p class="tour-k" id="tour-k"></p>
@@ -386,7 +403,7 @@
 </div>
 
 <script type="module">
-import { api, isDemo, errText, tierOf, starStr, stepLabel, STEPS, capOf, isFrozen, deviceOthers, kindOf, giftTicketIds, NEWS_KINDS, NEWS_LINKS, levelOf, levelTicketIds, LV_MAX, RANKED, rpOf, rpBestOf } from "./spl-core.js";
+import { api, isDemo, errText, tierOf, starStr, stepLabel, STEPS, capOf, isFrozen, deviceOthers, kindOf, giftTicketIds, NEWS_KINDS, NEWS_LINKS, levelOf, levelTicketIds, LV_MAX, RANKED, rpOf, rpBestOf, roundNames, rankedText } from "./spl-core.js";
 import { fmtWhen, profileCard, recordOf, initialNode, starsEl } from "./spl-ui.js";
 import { collectionOf, gotKeys, labelOfKey, twinName, fullTitle, medalOptions, MEDAL } from "./spl-titles.js";
 import { POOL, RARITY, itemOf, rarityOf, dayNumber, msUntilNext, drawFor } from "./spl-gacha.js";
@@ -398,7 +415,7 @@ import { GRANT_PRESETS, CHIPS_PER_SP, MAX_SP_PER_EVENT, TIERS, EVENT_KINDS } fro
 const $ = id => document.getElementById(id);
 const fmt = n => Number(n || 0).toLocaleString("ja-JP");
 const views = ["v-loading", "v-auth", "v-setup", "v-me"];
-const show = v => views.forEach(x => ($(x).hidden = x !== v));
+const show = v => { views.forEach(x => ($(x).hidden = x !== v)); const g = document.getElementById("guide-open"); if (g) g.hidden = v !== "v-me"; };
 const say = (el, text, ok) => { el.textContent = text; el.className = "msg " + (ok ? "ok" : "err"); el.hidden = !text; };
 
 $("demo-bar").hidden = !isDemo;
@@ -535,7 +552,7 @@ function renderRpLog(p) {
     const a = document.createElement("span"); a.className = "erow";
     const nm = document.createElement("span"); nm.textContent = x.ev || "ランクマッチ";
     const m = document.createElement("span"); m.className = "meta"; const dt = x.date ? new Date(x.date) : null;
-    m.textContent = (dt ? `${dt.getMonth() + 1}/${dt.getDate()} ・ ` : "") + `${fmt(x.chips)}点` + (x.chips > 0 ? "（生存）" : "（飛び）") + ` → ${fmt(x.rp)} RP`;
+    m.textContent = (dt ? `${dt.getMonth() + 1}/${dt.getDate()} ・ ` : "") + (x.r ? x.r + " " : "") + `${fmt(x.chips)}点` + (x.chips > 0 ? "（生存）" : "（飛び）") + ` → ${fmt(x.rp)} RP`;
     a.append(nm, m);
     const b = document.createElement("b"); b.className = x.d > 0 ? "plus" : x.d < 0 ? "minus" : ""; b.textContent = (x.d > 0 ? "+" : "") + x.d;
     li.append(a, b); ul.append(li);
@@ -666,7 +683,7 @@ function renderResults() {
   for (const r of rec.res.slice(0, 12)) {
     const li = document.createElement("li");
     const a = document.createElement("span"); const t = document.createElement("span"); t.textContent = r.ev;
-    const m = document.createElement("span"); m.className = "meta"; m.textContent = fmtWhen(r.date) + (r.n ? ` ・ ${r.n}人中` : "") + (typeof r.chips === "number" ? ` ・ ${fmt(r.chips)}点 → ${r.rp > 0 ? "+" : ""}${r.rp} RP` : "");
+    const m = document.createElement("span"); m.className = "meta"; m.textContent = fmtWhen(r.date) + (r.n ? ` ・ ${r.n}人中` : "") + (rankedText(r, fmt) ? " ・ " + rankedText(r, fmt) : "");
     a.append(t, m);
     const b = document.createElement("b"); b.className = "place p" + Math.min(r.place, 4); b.textContent = r.place + "位";
     li.append(a, b); ul.append(li);
@@ -1186,7 +1203,7 @@ function evCard(e) {
   // 細かい情報は1行の文字で
   const capE = capOf(e);
   const info = document.createElement("p"); info.className = "evinfo";
-  info.textContent = [`参加 +${kindOf(e).join} SP`, `申込 ${xs.length}人` + (e.capacity ? `（定員 ${e.capacity}）` : ""), capE ? `チップ交換 ${fmt(capE)} SPまで` : "チップ交換なし", e.ranked ? `${fmt(e.chips || RANKED.startChips)}点スタート` : ""].filter(Boolean).join(" ・ ");
+  info.textContent = [`参加 +${kindOf(e).join} SP`, `申込 ${xs.length}人` + (e.capacity ? `（定員 ${e.capacity}）` : ""), capE ? `チップ交換 ${fmt(capE)} SPまで` : "チップ交換なし", e.ranked ? `${fmt(e.chips || RANKED.startChips)}点スタート` : "", e.ranked && roundNames(e).length > 1 ? `${roundNames(e).join("・")}（各レベル1〜${e.levels || 5}）` : ""].filter(Boolean).join(" ・ ");
   c.append(top, nm, meta, info);
   if (e.note) { const n = document.createElement("p"); n.className = "evnote"; n.textContent = e.note; c.append(n); }
   if (e.status === "done" && e.results && e.results.length) {
@@ -1382,8 +1399,11 @@ const HELP = {
   ]],
   rank: () => ["ランクマッチって？", [
     hPoints(["イベントに「⚔️ ランクマッチ」と付いている日だけ動く、ランク用のポイント（RP）です。SP・レベルとは別もの。",
-      `スタートのチップ（ふつう ${fmt(RANKED.startChips)}点）から、終わったときに増えた分・減った分が RP に。100点 ＝ 1 RP。`,
-      `最後まで残ったら +${RANKED.survive} RP。1回で動くのは ±${RANKED.cap} RP まで。練習会のランクマッチは半分。`,
+      `スタートのチップから、終わったときに増えた分・減った分が RP に。スタートの1% ＝ 1 RP（${fmt(RANKED.startChips)}点スタートなら100点、200コインなら2コイン）。`,
+      "ランクマッチの日は、全員同じチップで始めるので、SPのチップ交換はありません。",
+      `最後まで残ったら +${RANKED.survive} RP。1戦で動くのは ±${RANKED.cap} RP まで。練習会のランクマッチは半分。`,
+      "日によっては「前半戦・中盤戦・後半戦」に分かれます。1戦ごとにレベル1から始めて、最後のレベルで精算。次の戦は全員スタートのチップに戻るので、飛んでも次で取り返せます。",
+      "RPは1戦ごとに動きます。その日の順位（順位のSP）は、各戦のRPの合計で決まります。",
       `全員 ${fmt(RANKED.startRp)} RP（BRONZE★1）からスタート。それより下にはなりません。`,
       "BRONZE→SILVER のような大きいランクの境目は、1回だけ耐えてから下がります。",
       "参加SP・順位のSPは、ふつうのイベントと同じようにもらえます。負けてもSPは減りません。"]),
@@ -1426,6 +1446,8 @@ function openHelp(key) {
   const [title, nodes] = f();
   $("help-h").textContent = title;
   const b = $("help-body"); b.textContent = ""; nodes.forEach(n => b.append(n));
+  const g = el("button", "btn line block", "画面を見ながら案内してもらう（チュートリアル）"); g.type = "button";
+  g.onclick = () => { closeHelp(); openCoach(); }; b.append(g);
   helpBack = document.activeElement;
   $("help").hidden = false; document.body.style.overflow = "hidden"; $("help-x").focus();
 }
@@ -1477,14 +1499,72 @@ function closeTour() {
 }
 $("tour-next").onclick = () => { if (tourI < tour.length - 1) { tourI++; showTourPage(); } else closeTour(); };
 $("tour-skip").onclick = closeTour;
-$("tour-again").onclick = () => openTour(TOUR_UPDATE);
+$("tour-again").onclick = () => openCoach();
 function maybeTour(wasHere) {
-  let seen = false; try { seen = localStorage.getItem(TOUR_KEY) === "1"; } catch {}
-  if (seen || !$("tour").hidden) return;
+  let seen = false; try { seen = localStorage.getItem(COACH_KEY) === "1"; } catch {}
+  if (seen || !$("tour").hidden || !$("coach").hidden) return;
   if (fxOn || queue.length) return setTimeout(() => maybeTour(wasHere), 900); // お祝いの演出が終わってから
-  openTour(wasHere ? TOUR_UPDATE : TOUR_NEW);
+  if (!location.hash || location.hash.startsWith("#card")) openCoach(); // 会員証を開いたときだけ（リンクで別の画面に来た人はじゃましない）
 }
 
+
+/* ---- ゲームのチュートリアル風の案内（画面の本物の場所を光らせて説明） ---- */
+const COACH = [
+  { hash: "#card", sel: null, h: "SPLへようこそ！", b: "1分でアプリの使い方を案内します。画面の光っているところを見てね。" },
+  { hash: "#card", sel: "#card", h: "これがあなたの会員証", b: "大会や練習会の受付では、この会員証（右下のQRか会員番号）を見せるだけ。" },
+  { hash: "#card", sel: "#card .bal", h: "SP（ポイント）", b: "イベントに出るたびにたまります。受付で 1 SP ＝ 100 チップに交換できます。お金や景品には換えられません。" },
+  { hash: "#card", sel: "#todo", h: "今日やること", b: "まだやっていないことが並びます。押すと、その場所にすぐ行けます。" },
+  { hash: "#card", sel: "#st-lv", h: "レベル", b: "もらったSPの合計で上がります。使っても下がりません。上がるたびにガチャチケット！" },
+  { hash: "#card", sel: "#st-rk", h: "ランク", b: "「ランクマッチ」の日の結果で上がります。BRONZE から BLACK まで、その先は……？" },
+  { hash: "#card", sel: '.tabbar a[data-t="events"]', h: "イベントに申し込む", b: "大会や練習会はここから申し込めます。" },
+  { hash: "#events/rank", sel: '.seg[data-tab="events"] [data-seg="rank"]', h: "ランクマッチ", b: "自分のランク・RPのグラフ・ランキングはここ。負けてもSPは減りません。" },
+  { hash: "#gacha/draw", sel: '.seg[data-tab="gacha"]', h: "毎日のお楽しみ", b: "ガチャとスタンプは1日1回。上の切り替えで選びます。赤い点は「まだやっていない」の合図。" },
+  { hash: "#gacha/draw", sel: "#tab-gacha .segp:not([hidden]) .hbtn", h: "わからないときは「？」", b: "どの画面にも「？」があります。押すと、くわしい説明が出ます。" },
+  { hash: "#profile/me", sel: '.tabbar a[data-t="profile"]', h: "二つ名をつけよう", b: "プロフィールで、集めた二つ名を会員証につけられます。この案内は「設定」からもう一度見られます。" },
+  { hash: "#card", sel: null, h: "準備OK！", b: "まずは次の大会の受付で、会員証を見せてみてください。" },
+];
+let coachI = 0, coachBack = null;
+const COACH_KEY = "spl-tour-32";
+function coachPlace() {
+  const st = COACH[coachI], hole = $("coach-hole"), bub = $("coach-bub");
+  const t = st.sel ? document.querySelector(st.sel) : null;
+  const vw = innerWidth, vh = innerHeight;
+  if (!t || !t.getClientRects().length) { hole.style.cssText = `left:${vw / 2}px;top:${vh / 2}px;width:0;height:0`; bub.style.top = Math.max(16, vh / 2 - bub.offsetHeight / 2) + "px"; bub.classList.remove("up", "down"); return; }
+  const r = t.getBoundingClientRect(), pad = 6;
+  hole.style.cssText = `left:${r.left - pad}px;top:${r.top - pad}px;width:${r.width + pad * 2}px;height:${r.height + pad * 2}px`;
+  const below = r.bottom + 14, above = r.top - 14 - bub.offsetHeight;
+  if (vh - r.bottom > bub.offsetHeight + 30 || above < 10) { bub.style.top = Math.min(below, vh - bub.offsetHeight - 10) + "px"; bub.classList.add("down"); bub.classList.remove("up"); }
+  else { bub.style.top = above + "px"; bub.classList.add("up"); bub.classList.remove("down"); }
+  bub.style.setProperty("--ax", Math.max(24, Math.min(r.left + r.width / 2 - bub.getBoundingClientRect().left, bub.offsetWidth - 24)) + "px");
+}
+function coachShow() {
+  const st = COACH[coachI];
+  if (location.hash !== st.hash) { history.replaceState(null, "", st.hash); route(); }
+  $("coach-k").textContent = `チュートリアル ${coachI + 1} / ${COACH.length}`;
+  $("coach-h").textContent = st.h; $("coach-b").textContent = st.b;
+  $("coach-bar").style.width = ((coachI + 1) / COACH.length * 100) + "%";
+  $("coach-prev").hidden = coachI === 0;
+  $("coach-next").textContent = coachI === COACH.length - 1 ? "はじめる" : "つぎへ";
+  const t = st.sel ? document.querySelector(st.sel) : null;
+  if (t) { const r = t.getBoundingClientRect(); if (r.top < 80 || r.bottom > innerHeight - 220) scrollTo({ top: scrollY + r.top - innerHeight * 0.3, behavior: "instant" }); }
+  requestAnimationFrame(() => requestAnimationFrame(coachPlace));
+}
+function openCoach() {
+  coachI = 0; coachBack = document.activeElement;
+  $("coach").hidden = false; document.body.style.overflow = "hidden"; coachShow(); $("coach-next").focus();
+}
+function closeCoach() {
+  $("coach").hidden = true; document.body.style.overflow = "";
+  try { localStorage.setItem(COACH_KEY, "1"); } catch {}
+  history.replaceState(null, "", "#card"); route(); scrollTo(0, 0);
+  coachBack && coachBack.focus && coachBack.focus();
+}
+$("coach-next").onclick = () => { if (coachI < COACH.length - 1) { coachI++; coachShow(); } else closeCoach(); };
+$("coach-prev").onclick = () => { if (coachI > 0) { coachI--; coachShow(); } };
+$("coach-skip").onclick = closeCoach;
+$("guide-open").onclick = () => openCoach();
+addEventListener("resize", () => { if (!$("coach").hidden) coachPlace(); });
+document.addEventListener("keydown", e => { if ($("coach").hidden) return; if (e.key === "Escape") closeCoach(); if (e.key === "ArrowRight") $("coach-next").click(); if (e.key === "ArrowLeft") $("coach-prev").click(); });
 /* ---- タブ ---- */
 // #タブ/切り替え（例：#gacha/stamp）。切り替えは最後に開いたものを覚えておく
 const SEGS = { events: ["list", "rank"], gacha: ["draw", "stamp", "items"], profile: ["me", "zukan", "log", "set"] };
