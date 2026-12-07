@@ -69,7 +69,7 @@ export const MAX_SP_PER_EVENT = 100;
 export const EXCHANGE_STEPS = [5, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100];
 
 // ⑤ ランクマッチ（RP）
-//    スタートのチップから増えた分・減った分が RP になります（100点＝1RP、練習会は×0.5）
+//    スタートのチップから増えた分・減った分が RP になります（スタートの1%＝1RP。10,000点なら100点、200コインなら2コインで1RP。練習会は×0.5）
 //    最後まで残った人（0点でない人）は +5、1回で動くRPは ±300 まで、1,000 RP（BRONZE★1）より下がらない
-export const RANKED = { startRp: 1000, startChips: 10000, chipsPerRp: 100, practiceMult: 0.5, survive: 5, cap: 300 };
+export const RANKED = { startRp: 1000, startChips: 10000, rpPerStart: 100, practiceMult: 0.5, survive: 5, cap: 300 };
 
