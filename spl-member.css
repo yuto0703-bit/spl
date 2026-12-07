@@ -854,3 +854,27 @@ details.fold .hd:first-of-type{margin-top:4px}
 .card:is(.bronze,.silver,.gold,.platinum,.black,.ruby,.legend){background:linear-gradient(118deg,var(--c3) 0%,var(--c2) 55%,var(--c1) 100%);background-clip:padding-box;background-origin:padding-box}
 .stars .startxt{color:rgba(255,255,255,.35);font-size:1.1em;line-height:1}
 .stars .startxt.on{color:#ffd65a;text-shadow:0 0 6px rgba(255,200,60,.6)}
+
+/* ゲームのチュートリアル風の案内 */
+.coach{position:fixed;inset:0;z-index:95}
+.coach-hole{position:fixed;border-radius:16px;box-shadow:0 0 0 9999px rgba(8,5,6,.78),0 0 0 3px var(--yellow),0 0 22px 4px rgba(255,225,74,.55);transition:left .3s,top .3s,width .3s,height .3s;pointer-events:none;animation:coachpulse 1.6s ease-in-out infinite}
+@keyframes coachpulse{50%{box-shadow:0 0 0 9999px rgba(8,5,6,.78),0 0 0 3px var(--yellow),0 0 34px 8px rgba(255,225,74,.75)}}
+.coach-bub{position:fixed;left:14px;right:14px;max-width:420px;margin:0 auto;background:var(--paper);color:#1b1315;border:3px solid #1b1315;border-radius:20px;padding:14px 16px 12px;box-shadow:6px 6px 0 var(--red);transition:top .3s}
+.coach-bub.down::before,.coach-bub.up::after{content:"";position:absolute;left:var(--ax,50%);width:16px;height:16px;background:var(--paper);border:3px solid #1b1315;transform:translateX(-50%) rotate(45deg)}
+.coach-bub.down::before{top:-11px;border-right:0;border-bottom:0}
+.coach-bub.up::after{bottom:-11px;border-left:0;border-top:0}
+.coach-top{display:flex;align-items:center;gap:8px}
+.coach-top img{border-radius:9px;border:2px solid #1b1315}
+.coach-k{flex:1;font-size:11px;font-weight:900;letter-spacing:.08em;color:var(--red)}
+.coach-skip{font:inherit;font-size:12px;font-weight:900;color:#5a4f52;background:none;border:0;padding:8px 4px;cursor:pointer;text-decoration:underline}
+.coach-bub h2{font-family:var(--f-d);font-weight:400;font-size:21px;line-height:1.3;margin-top:6px}
+.coach-b{font-size:14.5px;line-height:1.7;margin-top:4px;font-weight:700}
+.coach-foot{display:flex;align-items:center;gap:8px;margin-top:10px}
+.coach-bar{flex:1;height:6px;border-radius:3px;background:#e2d9d0;overflow:hidden}
+.coach-bar i{display:block;height:100%;background:var(--red);transition:width .3s}
+.coach-foot .btn{min-height:40px}
+.coach-foot .btn.line{color:#1b1315;border-color:#1b1315}
+@media (prefers-reduced-motion:reduce){.coach-hole,.coach-bub{transition:none;animation:none}}
+.topbtns{display:flex;gap:8px;align-items:center}
+.guidebtn{background:var(--yellow);color:#1b1315;border-color:#1b1315}
+.helpbody .btn.line{margin-top:4px}
