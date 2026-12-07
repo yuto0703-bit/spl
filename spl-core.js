@@ -47,11 +47,12 @@ const majorOf = rp => { let i = 0; TIERS.forEach((t, k) => { if (rp >= t.stars[0
 // 最後のチップ → RPの増減（上限・生存ボーナス・練習会の倍率こみ）
 export function rpDelta(chips, ev) {
   const start = (ev && ev.chips) || RANKED.startChips, mult = ev && ev.kind === "practice" ? RANKED.practiceMult : 1;
-  const d = Math.round(((chips - start) / RANKED.chipsPerRp) * mult + (chips > 0 ? RANKED.survive : 0));
+  // スタートと同じだけ増えたら +100 RP（何点・何コインで始めても同じ動き方）
+  const d = Math.round(((chips - start) / start) * RANKED.rpPerStart * mult + (chips > 0 ? RANKED.survive : 0));
   return Math.max(-RANKED.cap, Math.min(RANKED.cap, d));
 }
 // 1回のランクマッチの結果を会員に反映（大きいランクの区切りは1回だけ耐える）
-export function applyRanked(u, chips, ev, eid, isTop, n) {
+export function applyRanked(u, chips, ev, eid, isTop, n, round) {
   const before = rpOf(u);
   let after = Math.max(RANKED.startRp, before + rpDelta(chips, ev)), hold = u.rpHold || "";
   const tb = majorOf(before), ta = majorOf(after);
@@ -63,9 +64,45 @@ export function applyRanked(u, chips, ev, eid, isTop, n) {
   if (raw >= 0) { s.streak++; s.bestStreak = Math.max(s.bestStreak, s.streak); } else { s.streak = 0; s.minus++; }
   if (isTop) { s.top++; if (tb <= 1) s.dark++; }
   s.maxGain = Math.max(s.maxGain, d);
-  const rpLog = [...(u.rpLog || []), { eid, ev: ev.name || "", date: ev.date || "", chips, n: n || 0, d, rp: after }].slice(-60);
+  const rpLog = [...(u.rpLog || []), { eid, ev: ev.name || "", date: ev.date || "", chips, n: n || 0, d, rp: after, ...(round ? { r: round } : {}) }].slice(-60);
   return { rp: after, rpBest: Math.max(rpBestOf(u), after), rpHold: hold, rps: s, rpLog, d };
 }
+/* 1日を何戦かに分ける（各戦ごとに精算。RPは各戦ごとに動く） */
+export const ROUND_NAMES = { 1: ["本戦"], 2: ["前半戦", "後半戦"], 3: ["前半戦", "中盤戦", "後半戦"] };
+export const roundsOf = ev => (ev && ev.ranked && [2, 3].includes(ev.rounds) ? ev.rounds : 1);
+export const roundNames = ev => ROUND_NAMES[roundsOf(ev)];
+// 入力の形をそろえる：rc＝各戦の最後のチップ（出なかった戦は null）
+export function roundChips(pl, ev) {
+  const R = roundsOf(ev), src = Array.isArray(pl.rc) ? pl.rc : typeof pl.chips === "number" ? [pl.chips] : [];
+  return Array.from({ length: R }, (_, i) => (typeof src[i] === "number" && src[i] >= 0 ? Math.floor(src[i]) : null));
+}
+// その日の順位の目安：各戦のRPの合計（上限・練習会の倍率こみ）
+export const dayRp = (rc, ev) => rc.reduce((a, c) => a + (c === null ? 0 : rpDelta(c, ev)), 0);
+// 1日分（全部の戦）をまとめて反映。tops[i]＝その戦のチップ1位の点数
+export function applyRankedDay(u, rc, ev, eid, tops, n) {
+  const names = roundNames(ev), R = names.length;
+  let cur = { ...u }, d = 0, played = 0;
+  const ds = rc.map((c, i) => {
+    if (c === null) return null;
+    const rk = applyRanked(cur, c, ev, eid, c === tops[i], n, R > 1 ? names[i] : "");
+    const { d: x, ...patch } = rk; cur = { ...cur, ...patch }; d += x; played++; return x;
+  });
+  if (!played) return null;
+  return { rp: cur.rp, rpBest: cur.rpBest, rpHold: cur.rpHold, rps: cur.rps, rpLog: cur.rpLog, d, ds };
+}
+// 結果に残す形：1戦なら chips、何戦かなら rc（各戦のチップ）と rs（各戦のRP）。rp は1日の合計
+export function rankedFields(rc, rk) {
+  return rc.length === 1 ? { chips: rc[0], rp: rk.d } : { rc, rs: rk.ds, rp: rk.d };
+}
+// 「248点 → +29RP」や「前半 0点 ・ 中盤 320点 … → +12RP」の文
+export function rankedText(x, fmt = v => v.toLocaleString("ja-JP")) {
+  const sg = v => (v >= 0 ? "+" : "") + v;
+  if (typeof x.chips === "number") return `${fmt(x.chips)}点 → ${sg(x.rp)} RP`;
+  if (!Array.isArray(x.rc)) return "";
+  const nm = ROUND_NAMES[x.rc.length] || [];
+  return x.rc.map((c, i) => `${(nm[i] || "").replace("戦", "")} ${c === null ? "—" : fmt(c) + "点"}`).join(" ・ ") + ` → 合計 ${sg(x.rp)} RP`;
+}
+export const roundTops = (pls, ev) => Array.from({ length: roundsOf(ev) }, (_, i) => Math.max(-1, ...pls.map(p => { const v = roundChips(p, ev)[i]; return v === null ? -1 : v; })));
 // 会員（プロフィール）かRPを渡すとランクを返す
 export function tierOf(x) {
   if (isLegend(x)) return { ...LEGEND, next: null, label: "LEGEND" };
@@ -102,7 +139,8 @@ export function cleanProfile(p, d) {
 }
 
 /* イベント */
-export function capOf(ev) { return ev && Number.isInteger(ev.maxSp) ? ev.maxSp : MAX_SP_PER_EVENT; }
+// ランクマッチの日はSPのチップ交換なし（全員同じチップで始めるため）
+export function capOf(ev) { return ev && ev.ranked ? 0 : ev && Number.isInteger(ev.maxSp) ? ev.maxSp : MAX_SP_PER_EVENT; }
 export function cleanEvent(d) {
   return {
     name: String(d.name || "").trim().slice(0, 40),
@@ -113,7 +151,9 @@ export function cleanEvent(d) {
     status: ["open", "closed", "done"].includes(d.status) ? d.status : "open",
     kind: EVENT_KINDS.some(k => k.id === d.kind) ? d.kind : "campus",
     ranked: !!d.ranked,
-    chips: Math.max(1000, Math.min(1000000, parseInt(d.chips, 10) || RANKED.startChips)),
+    chips: Math.max(10, Math.min(1000000, parseInt(d.chips, 10) || RANKED.startChips)),
+    rounds: [1, 2, 3].includes(+d.rounds) ? +d.rounds : 1,      // 何戦に分けるか
+    levels: Math.max(1, Math.min(12, parseInt(d.levels, 10) || 5)), // 1戦あたりのブラインドのレベル数（表示用）
     // チップ交換の上限SP（空なら標準の MAX_SP_PER_EVENT、0なら交換なし）
     maxSp: d.maxSp === "" || d.maxSp == null || isNaN(parseInt(d.maxSp, 10)) ? null : Math.max(0, Math.min(100000, parseInt(d.maxSp, 10))),
   };
@@ -459,20 +499,21 @@ function demoApi() {
     async saveResults(eid, placements, by) {
       const ev = db.events[eid]; if (!ev) throw fail("no-ev"); if (ev.resultsAt) throw fail("already-results");
       const n = Object.values(db.entries[eid] || {}).filter(x => x.checkedIn).length;
-      const topChips = ev.ranked ? Math.max(...placements.map(x => x.chips ?? -1)) : null, rpMap = {};
-      for (const { uid, place, chips } of placements) {
-        const u = db.users[uid]; if (!u) continue;
+      const tops = ev.ranked ? roundTops(placements, ev) : null, rkMap = {};
+      for (const pl of placements) {
+        const { uid, place } = pl, u = db.users[uid]; if (!u) continue;
         const r = applyGrants(u, placeGrants(place, ev));
         const res = { eid, ev: ev.name, date: ev.date, place, n };
-        let rk = null;
-        if (ev.ranked && typeof chips === "number") { rk = applyRanked(u, chips, ev, eid, chips === topChips, n); res.chips = chips; res.rp = rk.d; }
+        const rc = ev.ranked ? roundChips(pl, ev) : null, rk = rc ? applyRankedDay(u, rc, ev, eid, tops, n) : null;
+        const rx = rk ? rankedFields(rc, rk) : {};
+        Object.assign(res, rx);
         Object.assign(u, { sp: r.sp, earned: r.earned, stats: r.stats, results: [...(u.results || []), res] });
-        if (rk) { const { d, ...patch } = rk; Object.assign(u, patch); }
+        if (rk) { const { d, ds, ...patch } = rk; Object.assign(u, patch); }
         r.hist.forEach(h => addHist(uid, { ...h, by }));
-        if (db.entries[eid] && db.entries[eid][uid]) Object.assign(db.entries[eid][uid], { place, ...(rk ? { chips, rp: rk.d } : {}) });
-        if (rk) rpMap[uid] = rk.d;
+        if (db.entries[eid] && db.entries[eid][uid]) Object.assign(db.entries[eid][uid], { place, ...rx });
+        rkMap[uid] = rx;
       }
-      Object.assign(ev, { status: "done", resultsAt: Date.now(), results: placements.map(p => ({ ...p, ...(p.uid in rpMap ? { rp: rpMap[p.uid] } : {}), name: (db.users[p.uid] || {}).name || "" })) });
+      Object.assign(ev, { status: "done", resultsAt: Date.now(), results: placements.map(p => ({ uid: p.uid, place: p.place, ...(rkMap[p.uid] || {}), name: (db.users[p.uid] || {}).name || "" })) });
       save();
     },
   };
@@ -718,19 +759,21 @@ async function firebaseApi() {
         const users = [];
         for (const pl of placements) users.push([pl, await t.get(F.doc(fs, "users", pl.uid))]);
         const named = [];
-        const topChips = ev.ranked ? Math.max(...placements.map(x => x.chips ?? -1)) : null;
-        for (const [{ uid, place, chips }, us] of users) {
+        const tops = ev.ranked ? roundTops(placements, ev) : null;
+        for (const [pl, us] of users) {
+          const { uid, place } = pl;
           if (!us.exists()) continue;
           const u = us.data(), r = applyGrants(u, placeGrants(place, ev));
           const res = { eid, ev: ev.name, date: ev.date, place, n };
-          let rk = null;
-          if (ev.ranked && typeof chips === "number") { rk = applyRanked(u, chips, ev, eid, chips === topChips, n); res.chips = chips; res.rp = rk.d; }
+          const rc = ev.ranked ? roundChips(pl, ev) : null, rk = rc ? applyRankedDay(u, rc, ev, eid, tops, n) : null;
+          const rx = rk ? rankedFields(rc, rk) : {};
+          Object.assign(res, rx);
           const upd = { sp: r.sp, earned: r.earned, stats: r.stats, results: F.arrayUnion(res) };
-          if (rk) { const { d, ...patch } = rk; Object.assign(upd, patch); }
+          if (rk) { const { d, ds, ...patch } = rk; Object.assign(upd, patch); }
           t.update(us.ref, upd);
           r.hist.forEach(h => t.set(F.doc(F.collection(fs, "users", uid, "history")), { ...h, by, at: F.serverTimestamp() }));
-          t.set(F.doc(fs, "events", eid, "entries", uid), { place, ...(rk ? { chips, rp: rk.d } : {}) }, { merge: true });
-          named.push({ uid, place, name: u.name, ...(rk ? { chips, rp: rk.d } : {}) });
+          t.set(F.doc(fs, "events", eid, "entries", uid), { place, ...rx }, { merge: true });
+          named.push({ uid, place, name: u.name, ...rx });
         }
         t.update(evRef, { status: "done", resultsAt: F.serverTimestamp(), results: named });
       });
