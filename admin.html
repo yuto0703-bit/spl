@@ -154,8 +154,16 @@
       <label class="check" style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="ef-ranked" style="width:auto"> ⚔️ ランクマッチにする <small>（最後のチップで RP が動きます）</small></label>
       <div id="ef-rankbox" hidden>
         <label for="ef-chips">スタートのチップ</label>
-        <input id="ef-chips" type="number" inputmode="numeric" min="1000" step="1000" value="10000">
-        <p class="note" style="margin-top:4px">100点＝1RP（練習会は×0.5）・最後まで残れば +5RP・1回で動くのは ±300RP まで。終わりのブラインドはその日に運営が決めます。</p>
+        <input id="ef-chips" type="number" inputmode="numeric" min="10" step="10" value="10000">
+        <p class="note" style="margin-top:4px">その日ごとに変えてOK（10,000点の日も30,000点の日も、RPの動き方は同じ）</p>
+        <div class="row2" style="display:flex;gap:10px">
+          <div style="flex:1"><label for="ef-rounds">何戦にわける？</label>
+          <select id="ef-rounds"><option value="1">1戦（本戦のみ）</option><option value="2">2戦（前半戦・後半戦）</option><option value="3">3戦（前半・中盤・後半）</option></select></div>
+          <div style="flex:1"><label for="ef-levels">1戦のレベル数</label>
+          <input id="ef-levels" type="number" inputmode="numeric" min="1" max="12" value="5"></div>
+        </div>
+        <p class="note" style="margin-top:4px">1戦ごとにレベル1から始めて、最後のレベルが終わったら精算。次の戦は全員スタートのチップに戻ります（飛んだ人も復活）。RPは1戦ごとに動き、その日の順位は各戦のRPの合計で決まります。</p>
+        <p class="note" style="margin-top:4px">スタートの1%＝1RP（10,000点なら100点、200コインなら2コイン）。練習会は×0.5・最後まで残れば +5RP・1回で動くのは ±300RP まで。<b>ランクマッチの日はSPのチップ交換はできません。</b></p>
       </div>
       <label for="ef-date">日時</label>
       <input id="ef-date" type="datetime-local" required>
@@ -263,7 +271,7 @@
 </div>
 
 <script type="module">
-import { api, isDemo, errText, eventKey, tierOf, capOf, isFrozen, deviceGroups, kindOf, NEWS_KINDS, NEWS_LINKS, levelOf, RANKED, rpDelta, rpOf } from "./spl-core.js";
+import { api, isDemo, errText, eventKey, tierOf, capOf, isFrozen, deviceGroups, kindOf, NEWS_KINDS, NEWS_LINKS, levelOf, RANKED, rpDelta, rpOf, roundNames, dayRp, rankedText } from "./spl-core.js";
 import { fmtWhen } from "./spl-ui.js";
 import { drawFor, itemOf, dayNumber, OLD_RATES } from "./spl-gacha.js";
 import { AWARDS } from "./spl-titles.js";
@@ -384,12 +392,12 @@ function renderSel() {
   $("s-sp").textContent = fmt(sel.sp);
   const ev = $("ev").value.trim(), used = usedHere(), cap = capNow(), left = Math.min(sel.sp, cap - used);
   $("s-used").textContent = !ev ? "上で大会名を入れると交換できます"
-    : cap === 0 ? `「${ev}」はチップ交換なしの大会です`
+    : cap === 0 ? ((curEvByName() || {}).ranked ? `「${ev}」はランクマッチなので、SPのチップ交換はありません` : `「${ev}」はチップ交換なしの大会です`)
     : `「${ev}」での交換：${fmt(used)} / 上限 ${fmt(cap)} SP（あと ${fmt(Math.max(left, 0))} SP 交換できます）` + (curEvByName() ? "" : "　※イベント設定がないので標準の上限");
   const frz = isFrozen(sel);
   if (frz) $("s-used").textContent = "⛔ 凍結中の会員です。チップ交換はできません";
   document.querySelectorAll("#ex-steps .preset").forEach(b => (b.disabled = frz || !ev || +b.dataset.sp > left));
-  $("ex-go").disabled = !ev || frz;
+  $("ex-go").disabled = !ev || frz || cap === 0;
   renderFlagBox();
   renderPrev();
   const evo = events.find(x => x.name === ev && x.status !== "done");
@@ -601,7 +609,7 @@ function openForm(e) {
   $("ef-status").value = e ? e.status : "open"; $("ef-note").value = e ? e.note || "" : "";
   $("ef-max").value = e && Number.isInteger(e.maxSp) ? e.maxSp : "";
   $("ef-kind").value = kindOf(e).id; kindInfo();
-  $("ef-ranked").checked = !!(e && e.ranked); $("ef-chips").value = (e && e.chips) || RANKED.startChips; $("ef-rankbox").hidden = !$("ef-ranked").checked;
+  $("ef-ranked").checked = !!(e && e.ranked); $("ef-chips").value = (e && e.chips) || RANKED.startChips; $("ef-rounds").value = String((e && e.rounds) || 1); $("ef-levels").value = (e && e.levels) || 5; $("ef-rankbox").hidden = !$("ef-ranked").checked;
   $("ef-del").hidden = !e; $("ef-msg").hidden = true; evShow("form");
 }
 $("ev-new").onclick = () => openForm(null);
@@ -616,7 +624,7 @@ $("ev-form").onsubmit = async e => {
   e.preventDefault();
   if (!$("ef-name").value.trim() || !$("ef-date").value) { $("ef-msg").textContent = "イベント名と日時を入れてください。"; $("ef-msg").hidden = false; return; }
   try {
-    const id = await api.saveEvent(editing, { name: $("ef-name").value, date: $("ef-date").value, place: $("ef-place").value, capacity: $("ef-cap").value, status: $("ef-status").value, kind: $("ef-kind").value, ranked: $("ef-ranked").checked, chips: $("ef-chips").value, note: $("ef-note").value, maxSp: $("ef-max").value });
+    const id = await api.saveEvent(editing, { name: $("ef-name").value, date: $("ef-date").value, place: $("ef-place").value, capacity: $("ef-cap").value, status: $("ef-status").value, kind: $("ef-kind").value, ranked: $("ef-ranked").checked, chips: $("ef-chips").value, rounds: $("ef-rounds").value, levels: $("ef-levels").value, note: $("ef-note").value, maxSp: $("ef-max").value });
     openEv(id);
   } catch (err) { $("ef-msg").textContent = errText(err); $("ef-msg").hidden = false; }
 };
@@ -629,7 +637,7 @@ function openEv(id) {
   stopEnt && stopEnt(); curEntries = [];
   curEv = events.find(e => e.id === id) || { id, name: "", status: "open" };
   stopEnt = api.watchEntries(id, xs => { curEntries = xs; renderEv(); });
-  $("ed-result").hidden = true; $("ed-err").hidden = true; picks = {}; chipsIn = {};
+  $("ed-result").hidden = true; $("ed-err").hidden = true; picks = {}; chipsIn = {}; rkRound = 0;
   renderEv(); evShow("detail"); scrollTo(0, 0);
 }
 $("ed-back").onclick = () => { stopEnt && stopEnt(); stopEnt = null; curEv = null; stopScan(); evShow("home"); };
@@ -694,7 +702,7 @@ function renderEv() {
   if (e.resultsAt) {
     const p = document.createElement("p"); p.className = "sub"; p.textContent = "結果は登録済みです（入賞SPと称号は付与済み）。"; box.append(p);
     const ol = document.createElement("ol"); ol.className = "list"; ol.style.marginTop = "10px";
-    (e.results || []).slice().sort((a, b) => a.place - b.place).forEach(r => { const li = document.createElement("li"); const a = document.createElement("span"); a.textContent = r.name + (typeof r.chips === "number" ? `（${fmt(r.chips)}点 → ${r.rp >= 0 ? "+" : ""}${r.rp} RP）` : ""); const b = document.createElement("b"); b.textContent = r.place + "位"; li.append(a, b); ol.append(li); });
+    (e.results || []).slice().sort((a, b) => a.place - b.place).forEach(r => { const li = document.createElement("li"); const a = document.createElement("span"); const rt = rankedText(r, fmt); a.textContent = r.name + (rt ? `（${rt}）` : ""); const b = document.createElement("b"); b.textContent = r.place + "位"; li.append(a, b); ol.append(li); });
     box.append(ol); return;
   }
   const ins = curEntries.filter(x => x.checkedIn);
@@ -714,51 +722,83 @@ function renderEv() {
   const go = document.createElement("button"); go.type = "button"; go.className = "btn block"; go.style.marginTop = "14px"; go.textContent = "結果を確定して入賞SPを付ける";
   go.onclick = saveResults; box.append(go);
 }
-/* ランクマッチ：最後のチップを入れる → 順位は自動（0点の人の順位は飛んだ順に直せます） */
+/* ランクマッチ：各戦の最後のチップを入れる → 順位は各戦のRPの合計で自動
+   入力は端末に下書き保存されるので、前半戦が終わったらその場で精算して、中盤戦・後半戦を続けて入れられる */
+let rkRound = 0;
+const draftKey = e => "spl-rk-draft-" + e.id;
+function loadDraft(e) { try { const d = JSON.parse(localStorage.getItem(draftKey(e)) || "null"); if (d && typeof d === "object") chipsIn = d; } catch {} }
+function saveDraft(e) { try { localStorage.setItem(draftKey(e), JSON.stringify(chipsIn)); } catch {} }
+const cell = (uid, i) => { const v = (chipsIn[uid] || [])[i]; return v === undefined || v === "" || v === null ? null : +v; };
+const rcOf = (uid, R) => Array.from({ length: R }, (_, i) => cell(uid, i));
 function renderRanked(e, ins, box) {
-  const start = e.chips || RANKED.startChips, want = start * ins.length;
+  if (!Object.keys(chipsIn).length) loadDraft(e);
+  const names = roundNames(e), R = names.length, start = e.chips || RANKED.startChips;
+  if (rkRound >= R) rkRound = 0;
   const p = document.createElement("p"); p.className = "sub";
-  p.textContent = `受付済み ${ins.length}人 × ${fmt(start)}点 ＝ 合計 ${fmt(want)}点。全員の最後のチップを入れてください（飛んだ人は 0）。順位はチップの多い順に自動で入ります。0点の人どうしは、先に飛んだ人が下になるように直してください。`;
+  p.textContent = R === 1
+    ? `受付済み ${ins.length}人 × ${fmt(start)}点。全員の最後のチップを入れてください（飛んだ人は 0）。順位はRPの多い順に自動で入ります。0点の人どうしは、先に飛んだ人が下になるように直してください。`
+    : `${names.join("・")}（各レベル1〜${e.levels || 5}）。1戦終わるごとに、その戦の最後のチップを入れてください（飛んだ人は 0、その戦に出なかった人は空のまま）。次の戦は全員 ${fmt(start)}点から。順位は各戦のRPの合計で自動で入ります。入力はこの端末に残るので、途中で閉じても大丈夫です。`;
   box.append(p);
+  if (R > 1) {
+    const seg = document.createElement("div"); seg.className = "seg sub"; seg.style.marginTop = "10px"; seg.setAttribute("role", "tablist");
+    names.forEach((nm, i) => { const b = document.createElement("button"); b.type = "button"; b.textContent = nm; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(i === rkRound)); b.onclick = () => { rkRound = i; renderEv(); }; seg.append(b); });
+    box.append(seg);
+  }
   const ul2 = document.createElement("ul"); ul2.className = "list"; ul2.style.marginTop = "10px";
   const sum = document.createElement("p"); sum.className = "note"; sum.style.marginTop = "8px";
   const sels = {}, rps = {};
   const refresh = () => {
-    const tot = ins.reduce((a, x) => a + (+chipsIn[x.uid] || 0), 0), filled = ins.filter(x => chipsIn[x.uid] !== undefined && chipsIn[x.uid] !== "").length;
-    sum.textContent = `入力 ${filled}/${ins.length}人 ・ 合計 ${fmt(tot)}点` + (filled === ins.length ? (tot === want ? " ✓ ぴったり" : ` ⚠ ${fmt(want)}点と ${fmt(Math.abs(tot - want))}点ずれています`) : "");
-    sum.style.color = filled === ins.length && tot !== want ? "#c0392b" : "";
-    ins.forEach(x => { const v = chipsIn[x.uid]; const d = v === undefined || v === "" ? null : rpDelta(+v, e); rps[x.uid].textContent = d === null ? "" : `${d >= 0 ? "+" : ""}${d}RP`; });
+    const xs = ins.filter(x => cell(x.uid, rkRound) !== null), tot = xs.reduce((a, x) => a + cell(x.uid, rkRound), 0);
+    const want = start * (R === 1 ? ins.length : xs.length);
+    sum.textContent = (R > 1 ? `${names[rkRound]}：` : "") + `入力 ${xs.length}/${ins.length}人 ・ 合計 ${fmt(tot)}点` + (xs.length && (R > 1 || xs.length === ins.length) ? (tot === want ? " ✓ ぴったり" : ` ⚠ ${fmt(want)}点と ${fmt(Math.abs(tot - want))}点ずれています`) : "");
+    sum.style.color = xs.length && tot !== want && (R > 1 || xs.length === ins.length) ? "#c0392b" : "";
+    ins.forEach(x => {
+      const rc = rcOf(x.uid, R), any = rc.some(v => v !== null), d = dayRp(rc, e), dr = cell(x.uid, rkRound);
+      rps[x.uid].textContent = !any ? "" : R === 1 ? `${d >= 0 ? "+" : ""}${d}RP` : (dr === null ? "—" : `${rpDelta(dr, e) >= 0 ? "+" : ""}${rpDelta(dr, e)}`) + ` / 計${d >= 0 ? "+" : ""}${d}`;
+    });
   };
   const autoPlace = () => {
-    ins.filter(x => chipsIn[x.uid] !== undefined && chipsIn[x.uid] !== "").sort((a, b) => (+chipsIn[b.uid]) - (+chipsIn[a.uid])).forEach((x, i) => { picks[x.uid] = String(i + 1); sels[x.uid].value = picks[x.uid]; });
+    const last = uid => { const rc = rcOf(uid, R); for (let i = R - 1; i >= 0; i--) if (rc[i] !== null) return rc[i]; return -1; };
+    ins.filter(x => rcOf(x.uid, R).some(v => v !== null))
+      .sort((a, b) => dayRp(rcOf(b.uid, R), e) - dayRp(rcOf(a.uid, R), e) || last(b.uid) - last(a.uid))
+      .forEach((x, i) => { picks[x.uid] = String(i + 1); sels[x.uid].value = picks[x.uid]; });
   };
   ins.forEach(x => {
     const li = document.createElement("li"); const a = document.createElement("span"); a.textContent = x.name; a.style.cssText = "flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
-    const inp = document.createElement("input"); inp.type = "number"; inp.inputMode = "numeric"; inp.min = "0"; inp.step = "100"; inp.placeholder = "チップ"; inp.className = "chipin"; inp.style.cssText = "width:78px;flex:none;margin:0;padding:8px 6px";
-    inp.setAttribute("aria-label", x.name + " の最後のチップ"); inp.value = chipsIn[x.uid] ?? "";
-    inp.oninput = () => { chipsIn[x.uid] = inp.value === "" ? "" : Math.max(0, parseInt(inp.value, 10) || 0); autoPlace(); refresh(); };
-    const rp = document.createElement("small"); rp.className = "meta"; rp.style.cssText = "flex:none;width:46px;text-align:right;font-size:11px"; rps[x.uid] = rp;
+    const inp = document.createElement("input"); inp.type = "number"; inp.inputMode = "numeric"; inp.min = "0"; inp.step = "100"; inp.placeholder = R > 1 ? "—" : "チップ"; inp.className = "chipin"; inp.style.cssText = "width:78px;flex:none;margin:0;padding:8px 6px";
+    inp.setAttribute("aria-label", x.name + (R > 1 ? ` の${names[rkRound]}の最後のチップ` : " の最後のチップ")); const cv = cell(x.uid, rkRound); inp.value = cv === null ? "" : cv;
+    inp.oninput = () => { const arr = (chipsIn[x.uid] ||= []); arr[rkRound] = inp.value === "" ? "" : Math.max(0, parseInt(inp.value, 10) || 0); saveDraft(e); autoPlace(); refresh(); };
+    const rp = document.createElement("small"); rp.className = "meta"; rp.style.cssText = `flex:none;width:${R > 1 ? 78 : 46}px;text-align:right;font-size:11px`; rps[x.uid] = rp;
     const sel2 = document.createElement("select"); sel2.className = "placesel"; sel2.style.cssText = "flex:none;width:66px"; sel2.setAttribute("aria-label", x.name + " の順位"); sels[x.uid] = sel2;
     const o0 = document.createElement("option"); o0.value = ""; o0.textContent = "—"; sel2.append(o0);
     for (let k = 1; k <= ins.length; k++) { const o = document.createElement("option"); o.value = k; o.textContent = k + "位"; sel2.append(o); }
     sel2.value = picks[x.uid] || ""; sel2.onchange = () => { picks[x.uid] = sel2.value; };
     li.style.gap = "6px"; li.style.paddingRight = "10px"; li.append(a, inp, rp, sel2); ul2.append(li);
   });
-  box.append(ul2, sum); refresh();
-  const go = document.createElement("button"); go.type = "button"; go.className = "btn block"; go.style.marginTop = "14px"; go.textContent = "結果を確定して RP・入賞SPを付ける";
-  go.onclick = () => saveRanked(e, ins, want); box.append(go);
+  box.append(ul2, sum); autoPlace(); refresh();
+  if (R > 1 && rkRound < R - 1) {
+    const nx = document.createElement("button"); nx.type = "button"; nx.className = "btn ghost block"; nx.style.marginTop = "14px"; nx.textContent = `${names[rkRound]}を精算して ${names[rkRound + 1]}へ`;
+    nx.onclick = () => { if (!ins.some(x => cell(x.uid, rkRound) !== null)) return edErr(`${names[rkRound]}のチップがまだ1人も入っていません。`); rkRound++; renderEv(); };
+    box.append(nx);
+  }
+  const go = document.createElement("button"); go.type = "button"; go.className = "btn block"; go.style.marginTop = "10px"; go.textContent = R > 1 ? "1日の結果を確定して RP・入賞SPを付ける" : "結果を確定して RP・入賞SPを付ける";
+  go.onclick = () => saveRanked(e, ins); box.append(go);
 }
-async function saveRanked(e, ins, want) {
-  if (ins.some(x => chipsIn[x.uid] === undefined || chipsIn[x.uid] === "")) return edErr("全員の最後のチップを入れてください（飛んだ人は 0）。");
+async function saveRanked(e, ins) {
+  const names = roundNames(e), R = names.length, start = e.chips || RANKED.startChips;
+  if (R === 1 && ins.some(x => cell(x.uid, 0) === null)) return edErr("全員の最後のチップを入れてください（飛んだ人は 0）。");
+  if (ins.some(x => !rcOf(x.uid, R).some(v => v !== null))) return edErr("どの戦のチップも入っていない人がいます（出なかった人は受付を取り消すか、0 を入れてください）。");
   if (ins.some(x => !picks[x.uid])) return edErr("順位が入っていない人がいます。");
-  const pl = ins.map(x => ({ uid: x.uid, place: +picks[x.uid], chips: +chipsIn[x.uid] }));
+  const pl = ins.map(x => ({ uid: x.uid, place: +picks[x.uid], rc: rcOf(x.uid, R) }));
   if (new Set(pl.map(x => x.place)).size !== pl.length) return edErr("bad-place");
-  const tot = pl.reduce((a, x) => a + x.chips, 0);
+  const off = names.map((nm, i) => { const xs = pl.filter(x => x.rc[i] !== null); const tot = xs.reduce((a, x) => a + x.rc[i], 0); return xs.length && tot !== start * xs.length ? `${R > 1 ? nm + "の" : ""}チップの合計が ${fmt(tot)}点で、${fmt(start * xs.length)}点と合っていません` : ""; }).filter(Boolean);
   const top = pl.slice().sort((a, b) => a.place - b.place).slice(0, 3).map(x => `${x.place}位 ${(curEntries.find(y => y.uid === x.uid) || {}).name}`).join(" / ");
-  const warn = tot !== want ? `⚠ チップの合計が ${fmt(tot)}点で、${fmt(want)}点と合っていません。入力ミスがないか確かめてください。 ／ ` : "";
-  if (!(await ask("ランクマッチの結果を確定しますか？", `${warn}${top} ／ 確定すると取り消せません。`))) return;
+  const warn = off.length ? `⚠ ${off.join("。")}。入力ミスがないか確かめてください。 ／ ` : "";
+  const missing = R > 1 ? names.filter((_, i) => !pl.some(x => x.rc[i] !== null)) : [];
+  const warn2 = missing.length ? `⚠ ${missing.join("・")}のチップが1人も入っていません（その戦はなかったことになります）。 ／ ` : "";
+  if (!(await ask("ランクマッチの結果を確定しますか？", `${warn}${warn2}${top} ／ 確定すると取り消せません。`))) return;
   busy = true;
-  try { await api.saveResults(curEv.id, pl, staff.uid); edMsg("結果を登録しました", "RP・入賞SP・称号が付きました"); picks = {}; chipsIn = {}; }
+  try { await api.saveResults(curEv.id, pl, staff.uid); edMsg("結果を登録しました", "RP・入賞SP・称号が付きました"); picks = {}; chipsIn = {}; rkRound = 0; try { localStorage.removeItem(draftKey(e)); } catch {} }
   catch (err) { edErr(err); }
   busy = false;
 }
