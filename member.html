@@ -1229,10 +1229,21 @@ function evCard(e) {
     if (!xs.length) { const li = document.createElement("li"); li.className = "empty"; li.textContent = "まだ申込はありません"; ul.append(li); }
     xs.forEach((x, i) => {
       const li = document.createElement("li"); const b = document.createElement("button"); b.type = "button";
-      const av = initialNode(x.name, "bronze", 34); b.append(av);
-      personOf(x.uid).then(p => { if (p) av.className = "av t-" + tierOf(p).id; });
-      const n = document.createElement("span"); n.textContent = x.name; b.append(n);
-      const tag = document.createElement("small");
+      // 名前・ランク・称号だけ（ランキングと同じ形）：名前＋ランク、その下に称号
+      const mid = document.createElement("span"); mid.className = "pm";
+      const top = document.createElement("span"); top.className = "pt";
+      const n = document.createElement("span"); n.className = "pn"; n.textContent = x.name;
+      const tg = document.createElement("small"); tg.className = "tg"; tg.hidden = true;
+      top.append(n, tg);
+      const ttl = document.createElement("small"); ttl.className = "pttl"; ttl.hidden = true;
+      mid.append(top, ttl); b.append(mid);
+      personOf(x.uid).then(p => {
+        if (!p) return;
+        const t = tierOf(p);
+        tg.className = "tg " + t.id; tg.textContent = stepLabel(t); tg.hidden = false;
+        titleOf(p).then(tx => { ttl.textContent = tx; ttl.hidden = !tx; });
+      });
+      const tag = document.createElement("small"); tag.className = "pst";
       tag.textContent = x.place ? x.place + "位" : x.checkedIn ? "受付済" : e.capacity && i >= e.capacity ? "待ち" : "";
       b.append(tag); b.onclick = () => openPerson(x.uid); li.append(b); ul.append(li);
     });
