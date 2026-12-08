@@ -245,6 +245,14 @@ body:has(.tabbar:not([hidden])){padding-bottom:calc(90px + env(safe-area-inset-b
 .people{list-style:none;padding:0;display:grid;gap:6px;margin-top:12px}
 .people button{width:100%;display:flex;align-items:center;gap:10px;background:var(--panel2);border:0;border-radius:12px;padding:6px 10px;color:var(--paper);font:inherit;font-weight:700;text-align:left;cursor:pointer;min-height:48px}
 .people button span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.people button{padding:8px 14px}
+.people .pm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;overflow:visible;white-space:normal}
+.people .pt{display:flex;align-items:center;gap:6px;min-width:0;flex:none;overflow:visible}
+.people .pn{flex:0 1 auto;font-weight:900}
+.people .tg{flex:none;font-size:10px;font-weight:900;border-radius:6px;padding:0 6px;color:#fff}
+.people .tg.black{box-shadow:inset 0 0 0 1.5px #e9b93a;color:#ffe14a}
+.people .pttl{font-size:11px;font-weight:900;color:var(--yellow);letter-spacing:.04em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.people .pst{flex:none}
 .people small{color:var(--yellow);font-weight:900;font-size:12px}
 
 /* プロフィールを見るモーダル */
