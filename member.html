@@ -403,7 +403,7 @@
 </div>
 
 <script type="module">
-import { api, isDemo, errText, tierOf, starStr, stepLabel, STEPS, capOf, isFrozen, deviceOthers, kindOf, giftTicketIds, NEWS_KINDS, NEWS_LINKS, levelOf, levelTicketIds, LV_MAX, RANKED, rpOf, rpBestOf, roundNames, rankedText } from "./spl-core.js";
+import { api, isDemo, errText, tierOf, starStr, stepLabel, STEPS, capOf, isFrozen, deviceOthers, kindOf, giftTicketIds, NEWS_KINDS, NEWS_LINKS, levelOf, levelTicketIds, LV_MAX, RANKED, rpOf, rpBestOf, roundNames, rankedText, rpDelta, dayRp, roundChips } from "./spl-core.js";
 import { fmtWhen, profileCard, recordOf, initialNode, starsEl } from "./spl-ui.js";
 import { collectionOf, gotKeys, labelOfKey, twinName, fullTitle, medalOptions, MEDAL } from "./spl-titles.js";
 import { POOL, RARITY, itemOf, rarityOf, dayNumber, msUntilNext, drawFor } from "./spl-gacha.js";
@@ -574,11 +574,13 @@ function titleOf(p) {
 const placeOf = i => (i < 0 ? 0 : ranking.findIndex(x => x.rp === ranking[i].rp) + 1);
 const tieOf = i => i >= 0 && ranking.filter(x => x.rp === ranking[i].rp).length > 1;
 const rankPos = p => placeOf(ranking.findIndex(x => x.uid === p.uid));
+let rkAll = false; // ランキングを全員ぶん見せるか（ふだんは上位10人）
 async function loadRanking() {
   try { ranking = (await api.rpRanking(50)).filter(Boolean); } catch { ranking = []; }
   const ol = $("rk-list"); ol.textContent = "";
   if (!ranking.length) { const li = document.createElement("li"); li.className = "empty"; li.textContent = "まだランクマッチの結果はありません"; ol.append(li); }
-  ranking.slice(0, 10).forEach((x, i) => {
+  const showN = rkAll ? ranking.length : 10;
+  ranking.slice(0, showN).forEach((x, i) => {
     const t = tierOf(x), li = document.createElement("li"); if (cur && x.uid === cur.uid) li.className = "me";
     const btn = document.createElement("button"); btn.type = "button"; btn.className = "rkb";
     const pl = placeOf(i);
@@ -596,6 +598,12 @@ async function loadRanking() {
     li.append(btn); ol.append(li);
     titleOf(x).then(tx => { ttl.textContent = tx; ttl.hidden = !tx; });
   });
+  if (ranking.length > 10) {
+    const li = document.createElement("li"); li.className = "rkmore"; li.style.cssText = "background:none;border:0;box-shadow:none;padding:8px 0 0";
+    const mb = document.createElement("button"); mb.type = "button"; mb.className = "btn line sm block";
+    mb.textContent = rkAll ? "上位10人だけにする" : `全員を見る（${ranking.length}人）`;
+    mb.onclick = () => { rkAll = !rkAll; loadRanking(); }; li.append(mb); ol.append(li);
+  }
   const pos = cur ? rankPos(cur) : 0;
   $("rk-me").textContent = cur ? (pos ? `あなたは ${tieOf(ranking.findIndex(x => x.uid === cur.uid)) ? "同率" : ""}${pos}位（${fmt(rpOf(cur))} RP）` : `あなたは ${fmt(rpOf(cur))} RP。ランクマッチに出るとランキングに載ります。`) : "";
   if (cur) renderRank(cur);
@@ -1212,7 +1220,8 @@ function evCard(e) {
   if (e.note) { const n = document.createElement("p"); n.className = "evnote"; n.textContent = e.note; c.append(n); }
   if (e.status === "done" && e.results && e.results.length) {
     const r = document.createElement("ol"); r.className = "podium";
-    e.results.slice().sort((a, b) => a.place - b.place).slice(0, 3).forEach(x => { const li = document.createElement("li"); li.textContent = `${x.place}位 ${x.name}`; r.append(li); });
+    const rpl = shownPlaces(e, e.results);
+    e.results.slice().sort((a, b) => rpl[a.uid] - rpl[b.uid] || a.place - b.place).filter(x => rpl[x.uid] <= 3).slice(0, 6).forEach(x => { const li = document.createElement("li"); li.textContent = `${tiedAt(rpl, x.uid) ? "同率" : ""}${rpl[x.uid]}位 ${x.name}`; r.append(li); });
     c.append(r);
   }
   const row = document.createElement("div"); row.className = "evbtns";
@@ -1231,7 +1240,9 @@ function evCard(e) {
   if (openList.has(e.id)) {
     const ul = document.createElement("ul"); ul.className = "people";
     if (!xs.length) { const li = document.createElement("li"); li.className = "empty"; li.textContent = "まだ申込はありません"; ul.append(li); }
-    xs.forEach((x, i) => {
+    const pl = shownPlaces(e, xs);
+    const order = e.status === "done" && Object.keys(pl).length ? xs.slice().sort((a, b) => (pl[a.uid] || 999) - (pl[b.uid] || 999) || (a.place || 999) - (b.place || 999)) : xs;
+    order.forEach((x, i) => {
       const li = document.createElement("li"); const b = document.createElement("button"); b.type = "button";
       // 名前・ランク・称号だけ（ランキングと同じ形）：名前＋ランク、その下に称号
       const mid = document.createElement("span"); mid.className = "pm";
@@ -1248,13 +1259,23 @@ function evCard(e) {
         titleOf(p).then(tx => { ttl.textContent = tx; ttl.hidden = !tx; });
       });
       const tag = document.createElement("small"); tag.className = "pst";
-      tag.textContent = x.place ? x.place + "位" : x.checkedIn ? "受付済" : e.capacity && i >= e.capacity ? "待ち" : "";
+      tag.textContent = x.place ? (tiedAt(pl, x.uid) ? "同率" : "") + pl[x.uid] + "位" : x.checkedIn ? "受付済" : e.capacity && i >= e.capacity ? "待ち" : "";
       b.append(tag); b.onclick = () => openPerson(x.uid); li.append(b); ul.append(li);
     });
     c.append(ul);
   }
   return c;
 }
+/* ランクマッチの結果：その日のRP（各戦の合計）が同じ人は同じ順位（同率）。ふつうのイベントは登録した順位のまま */
+function shownPlaces(e, xs) {
+  const done = xs.filter(x => x.place);
+  if (!e.ranked) return Object.fromEntries(done.map(x => [x.uid, x.place]));
+  const score = x => (Array.isArray(x.rc) ? dayRp(roundChips(x, e), e) : typeof x.chips === "number" ? rpDelta(x.chips, e) : typeof x.rp === "number" ? x.rp : null);
+  const sc = Object.fromEntries(done.map(x => [x.uid, score(x)]));
+  if (done.some(x => sc[x.uid] === null)) return Object.fromEntries(done.map(x => [x.uid, x.place]));
+  return Object.fromEntries(done.map(x => [x.uid, 1 + done.filter(y => sc[y.uid] > sc[x.uid]).length]));
+}
+const tiedAt = (pl, uid) => Object.entries(pl).some(([u, v]) => u !== uid && v === pl[uid]);
 async function evAct(fn) {
   if (busyEv) return; busyEv = true;
   try { await fn(); } catch (err) { alert(errText(err)); }
