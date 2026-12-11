@@ -65,6 +65,9 @@ export const TIERS = [
 //    MAX_SP_PER_EVENT は「イベントで上限を決めていないとき」の上限です。
 export const CHIPS_PER_SP = 100;
 export const MAX_SP_PER_EVENT = 100;
+
+// ⑤ 事前申込ボーナス：イベントの前日までにアプリで申し込んだ人は、受付のときにこのSPが上乗せされる（0 で なし）
+export const EARLY_SP = 20;
 // 運営ページの交換ボタン（SP）。この下の「数を指定」で1 SP単位にも調整できます
 export const EXCHANGE_STEPS = [5, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100];
 
