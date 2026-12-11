@@ -135,6 +135,7 @@ export function cleanProfile(p, d) {
     tSuf: /^[a-z0-9-]{0,24}$/.test(d.tSuf || "") ? d.tSuf || "" : "",
     tAward: /^[a-z0-9-]{0,24}$/.test(d.tAward || "") ? d.tAward || "" : "",
   };
+  if (typeof d.hidePulls === "boolean") out.hidePulls = d.hidePulls; // ガチャの当たりをみんなに見せない
   return out;
 }
 
@@ -231,6 +232,10 @@ function gachaDoc(r, at) {
   if (at) d.at = at;
   return d;
 }
+
+/* みんなの当たり：SR・SSRが出たら、ニックネームといっしょにみんなに見せる（設定で見せないこともできる） */
+export const PULL_RARITIES = ["SR", "SSR"];
+function pullDoc(uid, name, g, r) { return { uid, name: cleanName(name), item: r.item.id, r: r.rarity.id, g: String(g) }; }
 
 export const isDemo = !FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey === "YOUR_API_KEY";
 
@@ -339,7 +344,7 @@ function demoApi() {
   const KEY = "spl-demo-v1";
   const subs = new Set();
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
-  const db = Object.assign({ users: {}, history: {}, session: null, admins: {}, events: {}, entries: {}, gacha: {}, stamps: {}, giftDefs: {}, gifts: {}, news: {} }, load());
+  const db = Object.assign({ users: {}, history: {}, session: null, admins: {}, events: {}, entries: {}, gacha: {}, stamps: {}, giftDefs: {}, gifts: {}, news: {}, pulls: {} }, load());
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} subs.forEach(f => f()); };
   const uidOf = () => "demo" + makeCode() + makeCode();
   const pub = u => u && ({ uid: u.uid, email: u.email });
@@ -384,6 +389,12 @@ function demoApi() {
     watchGiftDefs(cb) { const f = () => cb(Object.entries(db.giftDefs).map(([id, g]) => ({ id, ...g })).sort((a, b) => b.from - a.from)); subs.add(f); later(f); return () => subs.delete(f); },
     async saveGift(id, d) { const g = cleanGift(d); id ||= newGiftId(); db.giftDefs[id] = { ...(db.giftDefs[id] || {}), ...g }; save(); return id; },
     async deleteGift(id) { delete db.giftDefs[id]; save(); },
+    watchPulls(cb) { const f = () => cb(Object.entries(db.pulls || {}).map(([id, x]) => ({ id, ...x })).sort((a, b) => b.at - a.at).slice(0, 20)); subs.add(f); later(f); return () => subs.delete(f); },
+    async postPull(uid, name, g, r) {
+      if (!PULL_RARITIES.includes(r.rarity.id) || !(db.gacha[uid] || {})[g]) return;
+      (db.pulls ||= {})[uid + "_" + g] = { ...pullDoc(uid, name, g, r), at: Date.now() }; save();
+    },
+    async hideMyPulls(uid) { for (const [id, x] of Object.entries(db.pulls || {})) if (x.uid === uid) delete db.pulls[id]; save(); },
     watchNews(cb) { const f = () => cb(Object.entries(db.news || {}).map(([id, x]) => ({ id, ...x })).sort((a, b) => b.at - a.at).slice(0, 30)); subs.add(f); later(f); return () => subs.delete(f); },
     async postNews(d, by) { const id = "n" + Date.now().toString(36); (db.news ||= {})[id] = { ...cleanNews(d), by, at: Date.now() }; save(); return id; },
     async deleteNews(id) { delete db.news[id]; save(); },
@@ -589,6 +600,15 @@ async function firebaseApi() {
     watchGiftDefs(cb) { return F.onSnapshot(F.collection(fs, "gifts"), s => cb(s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.from - a.from)), () => cb([])); },
     async saveGift(id, d) { const g = cleanGift(d); id ||= newGiftId(); await F.setDoc(F.doc(fs, "gifts", id), g, { merge: true }); return id; },
     async deleteGift(id) { return F.deleteDoc(F.doc(fs, "gifts", id)); },
+    watchPulls(cb) { return F.onSnapshot(F.query(F.collection(fs, "pulls"), F.orderBy("at", "desc"), F.limit(20)), s => cb(s.docs.map(d => ({ id: d.id, ...d.data(), at: msOf(d.data().at) }))), () => cb([])); },
+    async postPull(uid, name, g, r) {
+      if (!PULL_RARITIES.includes(r.rarity.id)) return;
+      await F.setDoc(F.doc(fs, "pulls", uid + "_" + g), { ...pullDoc(uid, name, g, r), at: F.serverTimestamp() });
+    },
+    async hideMyPulls(uid) {
+      const s = await F.getDocs(F.query(F.collection(fs, "pulls"), F.where("uid", "==", uid)));
+      await Promise.all(s.docs.map(d => F.deleteDoc(d.ref)));
+    },
     watchNews(cb) { return F.onSnapshot(F.query(F.collection(fs, "news"), F.orderBy("at", "desc"), F.limit(30)), s => cb(s.docs.map(d => ({ id: d.id, ...d.data(), at: msOf(d.data().at) }))), () => cb([])); },
     async postNews(d, by) { const r = await F.addDoc(F.collection(fs, "news"), { ...cleanNews(d), by, at: F.serverTimestamp() }); return r.id; },
     async deleteNews(id) { return F.deleteDoc(F.doc(fs, "news", id)); },
