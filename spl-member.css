@@ -886,3 +886,26 @@ details.fold .hd:first-of-type{margin-top:4px}
 .topbtns{display:flex;gap:8px;align-items:center}
 .guidebtn{background:var(--yellow);color:#1b1315;border-color:#1b1315}
 .helpbody .btn.line{margin-top:4px}
+
+/* 期間限定ガチャ */
+.evg{margin:4px 0 18px;border-radius:18px;overflow:hidden;background:#13284a;border:2px solid #3d5a85}
+.ev-ban{display:block;width:100%;height:auto;aspect-ratio:760/221;background:#0b1730}
+.ev-body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px}
+.ev-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:900}
+.ev-left{background:var(--red);color:#fff8f2;padding:2px 8px;border-radius:6px;margin-right:6px}
+.ev-cost{color:var(--yellow);flex:none}
+.ev-feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ev-card{border-radius:12px;background:#fff8f2;color:#0d090a;padding:7px 4px;text-align:center;box-shadow:inset 0 0 0 2px var(--red);min-width:0}
+.ev-card small{display:block;font-size:10px;font-weight:900;color:var(--red)}
+.ev-card b{display:block;font-size:12.5px;font-weight:900;overflow-wrap:anywhere;line-height:1.3}
+.ev-card.got{box-shadow:inset 0 0 0 2px #1faa64}.ev-card.got small{color:#1faa64}
+.ev-card.all{background:transparent;color:#cfe4ff;box-shadow:none;border:2px dashed #7fb6ff}.ev-card.all small{color:#cfe4ff}
+.ev-pity{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:900}
+.ev-bar{flex:1;height:8px;border-radius:99px;background:#0b1730;overflow:hidden}
+.ev-bar i{display:block;height:100%;width:0;background:var(--yellow);border-radius:99px;transition:width .4s}
+.ev-go{background:var(--yellow);color:var(--black)}
+.ev-body .note{margin:0;color:#cfe4ff}
+.ev-fold{margin-top:0}
+.ev-sub{font-family:var(--f-d);font-weight:400;font-size:18px;margin:6px 0 4px}
+.ev-card b{font-size:11.5px;white-space:nowrap;letter-spacing:-.02em}
+.ev-fold .rate summary span{font-size:13px}
