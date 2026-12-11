@@ -64,7 +64,7 @@ for (const x of POOL) if (SHOW_HIGH.includes(x.id)) x.show = true;
    ・from〜to は日本時間の日の番号（dayNumber）。to の日の 23:59 まで
    ・記録のIDは「id-回数」（例：xm-1, xm-2 …）。1回目から順番に
    ・pity 回目までに目玉（SSR）が出ていなければ、その回は目玉が確定（1人1回だけ）
-   ・Cは入れない。もう持っている二つ名が出たら、かけら +1
+   ・36種（SSR 2・SR 8・RR 12・R 14）。Cは入れない。もう持っている二つ名が出たら、かけら +1
    ===================================================================== */
 export const EVENT_GACHA = {
   id: "xm", name: "クリスマスガチャ", catch: "サンタがプレゼントをオールイン！",
@@ -74,9 +74,9 @@ export const EVENT_GACHA = {
 };
 export const EV_POOL = [
   ["xm-seiya", "聖夜の", "pre", "SSR"], ["xm-santa", "オールインサンタ", "suf", "SSR"],
-  ["xm-yukifuru", "雪降る", "pre", "SR"], ["xm-tonakai", "トナカイ", "suf", "SR"],
-  ["xm-suzu", "鈴を鳴らす", "pre", "RR"], ["xm-present", "プレゼント係", "suf", "RR"],
-  ["xm-fuyuyasumi", "冬休みの", "pre", "R"], ["xm-cake", "ケーキ番", "suf", "R"],
+  ["xm-merry", "メリーな", "pre", "SR"], ["xm-jingle", "ジングルベルな", "pre", "SR"], ["xm-awatenbo", "あわてんぼうの", "pre", "SR"], ["xm-yoteinashi", "イブも予定がない", "pre", "SR"], ["xm-christmas", "クリスマス", "suf", "SR"], ["xm-blizzard", "ブリザード", "suf", "SR"], ["xm-bocchisanta", "ぼっちサンタ", "suf", "SR"], ["xm-kuribocchi", "クリぼっち", "suf", "SR"],
+  ["xm-eve", "イブの", "pre", "RR"], ["xm-yukifuru", "雪降る", "pre", "RR"], ["xm-whitexmas", "ホワイトクリスマスの", "pre", "RR"], ["xm-kiseki", "奇跡を配る", "pre", "RR"], ["xm-atsuatsu", "熱々な", "pre", "RR"], ["xm-hitorijime", "ケーキを独り占めする", "pre", "RR"], ["xm-hoshi", "ツリーの星", "suf", "RR"], ["xm-present", "プレゼント", "suf", "RR"], ["xm-jinglebet", "ジングルベット", "suf", "RR"], ["xm-bakappuru", "バカップル", "suf", "RR"], ["xm-minarai", "サンタ見習い", "suf", "RR"], ["xm-dorobo", "プレゼント泥棒", "suf", "RR"],
+  ["xm-fuyuyasumi", "冬休みの", "pre", "R"], ["xm-chickenkakae", "チキンを抱えた", "pre", "R"], ["xm-nenmatsu", "年末の", "pre", "R"], ["xm-nukunuku", "ぬくぬくの", "pre", "R"], ["xm-nebo", "寝坊した", "pre", "R"], ["xm-shinjiru", "サンタを信じる", "pre", "R"], ["xm-hashagu", "雪にはしゃぐ", "pre", "R"], ["xm-akahana", "赤鼻のディーラー", "suf", "R"], ["xm-presentgakari", "プレゼント係", "suf", "R"], ["xm-cake", "ケーキ番", "suf", "R"], ["xm-chicken", "チキン好き", "suf", "R"], ["xm-kutsushita", "靴下", "suf", "R"], ["xm-kotatsumuri", "こたつむり", "suf", "R"], ["xm-futtcho", "太っちょ", "suf", "R"],
 ].map(([id, name, kind, r]) => ({ id, name, kind, r, show: true, ev: EVENT_GACHA.id }));
 export const evOpen = (day = dayNumber()) => day >= EVENT_GACHA.from && day <= EVENT_GACHA.to;
 export const evDaysLeft = (day = dayNumber()) => EVENT_GACHA.to - day + 1;
