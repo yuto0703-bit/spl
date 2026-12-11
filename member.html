@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="SPL（SHUNAN POKER LEAGUE）会員ページ。SPL COINの残高・履歴の確認と、大会でのチップ交換に使う会員証。">
+<meta name="description" content="SPL（SHUNAN POKER LEAGUE）会員ページ。受付で見せる会員証、SP（ポイント）とRP（ランク）の確認、イベントの申し込み。">
 <meta name="theme-color" content="#0d090a">
 <link rel="icon" href="logo.webp">
 <link rel="apple-touch-icon" href="icon.png">
@@ -53,7 +53,7 @@
   <!-- ログイン / 新規登録 -->
   <section id="v-auth" hidden>
     <h1 class="hd"><small>JOIN</small>SPLアカウント</h1>
-    <p class="sub">登録するとSPL COIN（SP）がたまり、大会でチップに交換できます。<b>はじめに 50 SP</b> プレゼント。</p>
+    <p class="sub">受付で見せる会員証になります。来るたびにSPがたまり、ランクマッチでRP（ランク）が動きます。<b>はじめに 50 SP</b> プレゼント。</p>
     <div class="panel" style="margin-top:14px">
       <div class="tabs" role="tablist">
         <button type="button" role="tab" id="t-reg" aria-selected="true">新規登録</button>
@@ -234,7 +234,7 @@
     </div>
 
     <div class="segp" data-segp="gacha/stamp" hidden>
-      <div class="lead"><p>1日1回押せます。マスごとにごほうび。</p><button class="hbtn" type="button" data-help="stamp" aria-label="スタンプカードの説明">？</button></div>
+      <div class="lead"><p>アプリを開くと1日1回自動でポン。マスごとにごほうび。</p><button class="hbtn" type="button" data-help="stamp" aria-label="スタンプカードの説明">？</button></div>
       <div class="stampcard" id="sc">
         <div class="sc-head">
           <p class="sc-ttl" id="sc-ttl"></p>
@@ -632,6 +632,7 @@ function checkDevice(p) {
   if (others.length && others.some(x => !had.includes(x))) api.reportDevice(p.uid, [...new Set([...had, ...others])].slice(-20)).catch(() => {});
 }
 function renderProfile(p) {
+  setTimeout(() => autoStamp(), 900);
   if (!p) { show("v-setup"); return; }
   cur = p;
   renderFlag(p); checkDevice(p);
@@ -639,7 +640,7 @@ function renderProfile(p) {
   $("m-grade").textContent = p.grade || "";
   $("m-sp").textContent = fmt(p.sp);
   renderLevel(p);
-  $("m-eq").textContent = `= ${fmt(p.sp * CHIPS_PER_SP)} チップ分（交換の上限は大会ごと）`;
+  $("m-eq").textContent = `SPの日に、最大 ${fmt(p.sp * CHIPS_PER_SP)} 点分のチップを足せます`;
   $("m-code").textContent = p.code;
   $("m-earned").textContent = `累計獲得 ${fmt(p.earned)} SP`;
   if (!formDirty) { $("e-name").value = p.name; $("e-grade").value = p.grade || ""; }
@@ -1138,13 +1139,22 @@ function renderStamps() {
   }
   const nextR = rest > 0 ? rewardFor(mine.length + 1, card) : null;
   $("sc-go").disabled = pressing || done || rest <= 0 || isFrozen(cur);
-  $("sc-go").textContent = isFrozen(cur) ? "凍結中は押せません" : rest <= 0 ? "コンプリート！🎉" : done ? "今日は押しました（また明日）" : `スタンプを押す（${mine.length + 1}マス目）`;
+  $("sc-go").textContent = isFrozen(cur) ? "凍結中は押せません" : rest <= 0 ? "コンプリート！🎉" : done ? "今日の分は押しました（明日も開くだけでOK）" : `スタンプを押す（${mine.length + 1}マス目）`;
   { const t = $("sc-today"); t.textContent = ""; if (rest > 0) { const b = document.createElement("b"); b.textContent = rewardText(nextR, card, true); t.append(done ? "あしたのごほうび：" : "今日のごほうび：", b); } }
   $("sc-lim").textContent = "このカードの限定二つ名：" + limText(card);
   const nx = cardOf(no + 1);
   $("sc-next").textContent = `次のカード予告：第${no + 1}期（${cardLabel(nx)}）` + (nx.theme ? ` テーマ「${nx.theme}」` : "") + (nx.all.length ? " ・ 限定二つ名 " + [10, 20].map(at => nx.all.filter(x => x.at === at).map(x => "「" + x.name + "」").join("＋")).filter(Boolean).join(" ／ ") : "");
 }
-$("sc-go").onclick = async () => {
+/* アプリを開いたら、その日のスタンプは自動で押す（ボタンは押しそびれたとき用に残す） */
+let stampsReady = false;
+function autoStamp() {
+  if (!me || !cur || !stampsReady || pressing || isFrozen(cur) || !stampAvailable()) return;
+  pressStamp(true);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) autoStamp(); });
+setInterval(autoStamp, 60000); // 開いたまま日付が変わったとき
+$("sc-go").onclick = () => pressStamp();
+async function pressStamp(auto = false) {
   if (isFrozen(cur)) return;
   if (pressing || !stampAvailable()) return;
   pressing = true; renderStamps();
@@ -1154,9 +1164,9 @@ $("sc-go").onclick = async () => {
     await api.pressStamp(me.uid, day, no, r);
     queue.unshift({ kind: n >= SQUARES ? "スタンプコンプリート！" : `スタンプ ${n}マス目`, name: "ポン！", sub: rewardText(r, card), cls: "stampfx", burst: n >= SQUARES || r.items.length > 0 });
     fxOn = false; spinning = false; nextFx();
-  } catch (err) { alert(errText(err)); }
+  } catch (err) { if (!auto) alert(errText(err)); }
   pressing = false; renderStamps(); renderGacha();
-};
+}
 setInterval(() => { if (!$("tab-gacha").hidden) renderStamps(); }, 60000);
 
 $("g-ex").onclick = async () => {
@@ -1215,7 +1225,7 @@ function evCard(e) {
   // 細かい情報は1行の文字で
   const capE = capOf(e);
   const info = document.createElement("p"); info.className = "evinfo";
-  info.textContent = [`参加 +${kindOf(e).join} SP`, `申込 ${xs.length}人` + (e.capacity ? `（定員 ${e.capacity}）` : ""), capE ? `チップ交換 ${fmt(capE)} SPまで` : "チップ交換なし", e.ranked ? `${fmt(e.chips || RANKED.startChips)}点スタート` : "", e.ranked && roundNames(e).length > 1 ? `${roundNames(e).join("・")}（各レベル1〜${e.levels || 5}）` : ""].filter(Boolean).join(" ・ ");
+  info.textContent = [`参加 +${kindOf(e).join} SP`, `申込 ${xs.length}人` + (e.capacity ? `（定員 ${e.capacity}）` : ""), !e.ranked && e.baseChips ? `チップ ${fmt(e.baseChips)}点は無料` : "", capE ? (!e.ranked && e.baseChips ? `SPで追加 ${fmt(capE)} SPまで（1 SP＝100点）` : `チップ交換 ${fmt(capE)} SPまで`) : "チップ交換なし", e.ranked ? `${fmt(e.chips || RANKED.startChips)}点スタート` : "", e.ranked && roundNames(e).length > 1 ? `${roundNames(e).join("・")}（各レベル1〜${e.levels || 5}）` : ""].filter(Boolean).join(" ・ ");
   c.append(top, nm, meta, info);
   if (e.note) { const n = document.createElement("p"); n.className = "evnote"; n.textContent = e.note; c.append(n); }
   if (e.status === "done" && e.results && e.results.length) {
@@ -1422,7 +1432,7 @@ function hTable(title, rows) {
 const HELP = {
   sp: () => ["SPって？", [
     hPoints(["SPLの中だけのポイントです。お金や景品には換えられません。",
-      `大会の受付で、1 SP ＝ ${fmt(CHIPS_PER_SP)} チップに交換して使えます（交換できる上限は大会ごと）。`,
+      `基本のチップは全員無料。SPは、飛んだときの復活（リバイ）や途中のチップ追加（アドオン）に使えます。1 SP ＝ ${fmt(CHIPS_PER_SP)} チップ（使える上限は大会ごと）。`,
       "SPを使ってもレベルは下がりません（レベルは、もらったSPの合計で決まります）。"]),
     hTable("イベントでもらえるSP", EVENT_KINDS.map(k => [k.label, `参加 +${fmt(k.join)}` + (k.places[0] ? ` ・ 1位 +${fmt(k.places[0])}` : "")])),
     hTable("ほかにも", GRANT_PRESETS.filter(g => ["first", "invite", "help"].includes(g.key)).map(g => [g.label, `+${fmt(g.sp)}`]).concat([["ガチャ・スタンプ", "ときどき"]])),
@@ -1450,6 +1460,7 @@ const HELP = {
       "定員をこえたらキャンセル待ち。空きが出たら順番にくり上がります。",
       "当日は受付で会員証（QRか会員番号）を見せる。これで参加SPが入ります。",
       "結果が出たら順位のSP。「⚔️ ランクマッチ」ならRPも動きます。",
+      "ランクマッチではない日は、基本のチップを全員無料でもらって始めます。飛んだときの復活（リバイ）や途中の追加（アドオン）は、受付でSPをチップに換えます（1 SP＝100点）。",
       "行けなくなったら「キャンセル」を押してね。"]),
   ]],
   gacha: () => ["ガチャって？", [
@@ -1460,7 +1471,7 @@ const HELP = {
       "どれがどのくらい出るかは「出る確率」で見られます。"]),
   ]],
   stamp: () => ["スタンプカード", [
-    hPoints(["1日1回押せます。毎日0時にリセット。",
+    hPoints(["1日1回、アプリを開くと自動で押されます。毎日0時にリセット。",
       `1枚は3週間で ${SQUARES}マス。1日休んでもコンプできます。`,
       "マスごとにごほうび（ガチャチケット・かけら・RR以上確定チケット）。",
       "10マス目と20マス目は、その期間だけの限定二つ名。",
@@ -1502,9 +1513,9 @@ const TOUR_UPDATE = [
   { k: "アップデート", h: "わからないときは「？」", b: "説明は「？」を押すと出ます。SPの履歴は「プロフィール → 記録」に移りました。", pic: "help" },
 ];
 const TOUR_NEW = [
-  { k: "ようこそ", h: "会員証を見せるだけ", b: "大会や練習会の受付では、この会員証（QR）を見せるだけ。SPがたまって、レベルが上がります。", pic: "card" },
-  { k: "使い方", h: "イベントに申し込もう", b: "イベントタブから申し込めます。「ランクマッチ」の日は、ランクも動きます。", pic: "seg2" },
-  { k: "使い方", h: "毎日のお楽しみ", b: "ガチャとスタンプは1日1回。ガチャタブの上で切り替えます。", pic: "seg3" },
+  { k: "ようこそ", h: "会員証を見せるだけ", b: "受付では、この会員証（QR）を見せるだけ。来るたびにSPがたまって、レベルが上がります。", pic: "card" },
+  { k: "使い方", h: "イベントに申し込もう", b: "イベントタブから申し込めます。「ランクマッチ」の日はRP（ランク）が動き、それ以外の日はSPでチップを足せます。", pic: "seg2" },
+  { k: "使い方", h: "毎日のお楽しみ", b: "ガチャは1日1回。スタンプはアプリを開くと自動で押されます。", pic: "seg3" },
   { k: "使い方", h: "わからないときは「？」", b: "どの画面も「？」を押すと説明が出ます。", pic: "help" },
 ];
 let tour = null, tourI = 0, tourBack = null;
@@ -1548,13 +1559,13 @@ function maybeTour(wasHere) {
 const COACH = [
   { hash: "#card", sel: null, h: "SPLへようこそ！", b: "1分でアプリの使い方を案内します。画面の光っているところを見てね。" },
   { hash: "#card", sel: "#card", h: "これがあなたの会員証", b: "大会や練習会の受付では、この会員証（右下のQRか会員番号）を見せるだけ。" },
-  { hash: "#card", sel: "#card .bal", h: "SP（ポイント）", b: "イベントに出るたびにたまります。受付で 1 SP ＝ 100 チップに交換できます。お金や景品には換えられません。" },
+  { hash: "#card", sel: "#card .bal", h: "SP（ポイント）", b: "来るとたまるポイント。負けても減りません。「SPの日」に、飛んだときの復活やチップの追加に使えます（1 SP＝100点）。お金や景品には換えられません。" },
   { hash: "#card", sel: "#todo", h: "今日やること", b: "まだやっていないことが並びます。押すと、その場所にすぐ行けます。" },
   { hash: "#card", sel: "#st-lv", h: "レベル", b: "もらったSPの合計で上がります。使っても下がりません。上がるたびにガチャチケット！" },
-  { hash: "#card", sel: "#st-rk", h: "ランク", b: "「ランクマッチ」の日の結果で上がります。BRONZE から BLACK まで、その先は……？" },
+  { hash: "#card", sel: "#st-rk", h: "ランク（RP）", b: "「ランクマッチ」の日だけ動く成績。チップを増やせば上がり、減らせば下がります。SPとは別もの。BRONZE から BLACK まで、その先は……？" },
   { hash: "#card", sel: '.tabbar a[data-t="events"]', h: "イベントに申し込む", b: "大会や練習会はここから申し込めます。" },
-  { hash: "#events/rank", sel: '.seg[data-tab="events"] [data-seg="rank"]', h: "ランクマッチ", b: "自分のランク・RPのグラフ・ランキングはここ。負けてもSPは減りません。" },
-  { hash: "#gacha/draw", sel: '.seg[data-tab="gacha"]', h: "毎日のお楽しみ", b: "ガチャとスタンプは1日1回。上の切り替えで選びます。赤い点は「まだやっていない」の合図。" },
+  { hash: "#events/rank", sel: '.seg[data-tab="events"] [data-seg="rank"]', h: "ランクマッチ", b: "自分のランク・RPのグラフ・ランキングはここ。RPが下がっても、SPは減りません。" },
+  { hash: "#gacha/draw", sel: '.seg[data-tab="gacha"]', h: "毎日のお楽しみ", b: "ガチャは1日1回。スタンプはアプリを開くと自動で押されます。赤い点は「まだやっていない」の合図。" },
   { hash: "#gacha/draw", sel: "#tab-gacha .segp:not([hidden]) .hbtn", h: "わからないときは「？」", b: "どの画面にも「？」があります。押すと、くわしい説明が出ます。" },
   { hash: "#profile/me", sel: '.tabbar a[data-t="profile"]', h: "二つ名をつけよう", b: "プロフィールで、集めた二つ名を会員証につけられます。この案内は「設定」からもう一度見られます。" },
   { hash: "#card", sel: null, h: "準備OK！", b: "まずは次の大会の受付で、会員証を見せてみてください。" },
@@ -1654,7 +1665,8 @@ api.onUser(async u => {
   stopP = api.watchProfile(u.uid, renderProfile);
   stopH = api.watchHistory(u.uid, renderHistory);
   stopG = api.watchGacha(u.uid, list => { myGacha = list; renderGacha(); renderMine(); });
-  stopS = api.watchStamps(u.uid, list => { myStamps = list; renderStamps(); renderGacha(); renderMine(); });
+  stampsReady = false;
+  stopS = api.watchStamps(u.uid, list => { myStamps = list; renderStamps(); renderGacha(); renderMine(); if (!stampsReady) { stampsReady = true; setTimeout(autoStamp, 800); } });
   stopGD = api.watchGiftDefs(list => { giftDefs = list; renderGift(); renderGacha(); });
   stopNews = api.watchNews(list => { news = list; renderNews(); });
   stopMG = api.watchMyGifts(u.uid, list => { myGifts = list; renderGift(); renderGacha(); });
