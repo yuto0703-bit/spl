@@ -203,6 +203,21 @@
     </div>
 
     <div class="segp" data-segp="gacha/draw">
+      <section class="evg" id="ev" hidden>
+        <img class="ev-ban" id="ev-ban" width="760" height="221" alt="">
+        <div class="ev-body">
+          <div class="ev-row"><span><b class="ev-left" id="ev-left"></b><span id="ev-end"></span></span><span class="ev-cost" id="ev-cost"></span></div>
+          <div class="ev-feat" id="ev-feat"></div>
+          <div class="ev-pity"><span class="ev-bar"><i id="ev-pbar"></i></span><span id="ev-ptx"></span></div>
+          <button class="btn block ev-go" id="ev-go" type="button"></button>
+          <p class="note center" id="ev-note"></p>
+          <details class="fold ev-fold">
+            <summary>出る確率と中身</summary>
+            <div class="rates" id="ev-rates"></div>
+          </details>
+        </div>
+      </section>
+      <h3 class="ev-sub" id="ev-sub" hidden>いつものガチャ</h3>
       <div class="lead"><p>1日1回無料（0時にリセット）。</p><button class="hbtn" type="button" data-help="gacha" aria-label="ガチャの説明">？</button></div>
       <div class="machine2" id="g-machine" aria-hidden="true">
         <img class="m-body" id="m-body" alt="">
@@ -274,7 +289,7 @@
   <div class="tabp" id="tab-profile" hidden>
     <div class="seg" role="tablist" aria-label="プロフィールの切り替え" data-tab="profile">
       <button type="button" role="tab" data-seg="me">じぶん</button>
-      <button type="button" role="tab" data-seg="zukan">図鑑</button>
+      <button type="button" role="tab" data-seg="zukan">称号</button>
       <button type="button" role="tab" data-seg="log">記録</button>
       <button type="button" role="tab" data-seg="set">設定</button>
     </div>
@@ -403,14 +418,15 @@
 </div>
 
 <script type="module">
-import { api, isDemo, errText, tierOf, starStr, stepLabel, STEPS, capOf, isFrozen, deviceOthers, kindOf, giftTicketIds, NEWS_KINDS, NEWS_LINKS, levelOf, levelTicketIds, LV_MAX, RANKED, rpOf, rpBestOf, roundNames, rankedText, rpDelta, dayRp, roundChips } from "./spl-core.js";
+import { api, isDemo, errText, tierOf, starStr, stepLabel, STEPS, capOf, isFrozen, deviceOthers, kindOf, giftTicketIds, NEWS_KINDS, NEWS_LINKS, levelOf, levelTicketIds, LV_MAX, RANKED, rpOf, rpBestOf, roundNames, rankedText, rpDelta, dayRp, roundChips, eventDayStart, isEarly } from "./spl-core.js";
 import { fmtWhen, profileCard, recordOf, initialNode, starsEl } from "./spl-ui.js";
 import { collectionOf, gotKeys, labelOfKey, twinName, fullTitle, medalOptions, MEDAL } from "./spl-titles.js";
-import { POOL, RARITY, itemOf, rarityOf, dayNumber, msUntilNext, drawFor } from "./spl-gacha.js";
+import { POOL, RARITY, itemOf, rarityOf, dayNumber, msUntilNext, drawFor, EVENT_GACHA, EV_POOL, evOpen, evDaysLeft, drawEvent } from "./spl-gacha.js";
 import { shardsOf, SHARDS_NEED } from "./spl-core.js";
 import { SQUARES, MILESTONES, cardNoOf, cardOf, cardLabel, rewardFor } from "./spl-stamps.js";
 import { MACHINE_IMG, DIAL_IMG } from "./spl-art.js";
-import { GRANT_PRESETS, CHIPS_PER_SP, MAX_SP_PER_EVENT, TIERS, EVENT_KINDS } from "./spl-config.js";
+import { XMAS_BANNER } from "./spl-art-xmas.js";
+import { GRANT_PRESETS, CHIPS_PER_SP, MAX_SP_PER_EVENT, TIERS, EVENT_KINDS, EARLY_SP } from "./spl-config.js";
 
 const $ = id => document.getElementById(id);
 const fmt = n => Number(n || 0).toLocaleString("ja-JP");
@@ -866,7 +882,7 @@ function celebrate() {
   }
   const old = new Set(known.keys);
   const news = keys.filter(x => !old.has(x)).map(x => labelOfKey(col, x)).filter(Boolean);
-  if (news.length <= 3) news.forEach(l => queue.push({ kind: l.kind + " ゲット！", name: l.name, sub: "図鑑に追加されました", cls: "title" }));
+  if (news.length <= 3) news.forEach(l => queue.push({ kind: l.kind + " ゲット！", name: l.name, sub: "「称号」に追加されました", cls: "title" }));
   else queue.push({ kind: `称号を ${news.length}個 ゲット！`, name: news[0].name, sub: news.slice(1).map(l => l.name).join(" ・ "), cls: "title" });
   try { localStorage.setItem(k, JSON.stringify({ step: t.idx, rpv: 1, keys: [...new Set([...known.keys, ...keys])], lv: Math.max(lvKey, known.lv) })); } catch {}
   nextFx();
@@ -961,17 +977,18 @@ function renderGacha() {
   $("g-r").textContent = `✨ RR以上確定 ×${nr}`; $("g-r").disabled = !nr || spinning || frz;
   // 記録
   const ul = $("g-log"); ul.textContent = "";
-  const log = myGacha.filter(x => x.day != null || x.tk);
+  const log = myGacha.filter(x => x.day != null || x.tk || x.ev);
   if (!log.length) { const li = document.createElement("li"); li.className = "empty"; li.textContent = "まだ回していません"; ul.append(li); }
   log.slice(0, 14).forEach(x => {
     const it = itemOf(x.item) || { name: x.item, r: "C", kind: "sp" };
     const li = document.createElement("li");
     const a = document.createElement("span"); const t = document.createElement("span"); t.textContent = it.name;
-    const m2 = document.createElement("span"); m2.className = "meta"; m2.textContent = dayLabel(x.day != null ? x.day : x.stampDay) + (x.tk ? (x.gift ? " ・ 🎁プレゼントの" : " ・ ") + (x.lvTicket ? "⬆Lv." + x.lvTicket + "の" : "") + (x.tk === "s" ? "SR以上確定チケット" : x.tk === "r" ? "RR以上確定チケット" : "ガチャチケット") : "") + (x.dup ? " ・ かぶり → かけら +1" : "");
+    const m2 = document.createElement("span"); m2.className = "meta"; m2.textContent = dayLabel(x.day != null ? x.day : x.stampDay) + (x.ev ? " ・ " + EVENT_GACHA.name : "") + (x.tk ? (x.gift ? " ・ 🎁プレゼントの" : " ・ ") + (x.lvTicket ? "⬆Lv." + x.lvTicket + "の" : "") + (x.tk === "s" ? "SR以上確定チケット" : x.tk === "r" ? "RR以上確定チケット" : "ガチャチケット") : "") + (x.dup ? " ・ かぶり → かけら +1" : "");
     a.append(t, m2);
     const b = document.createElement("b"); b.className = "rtag r-" + it.r; b.textContent = it.r;
     li.append(a, b); ul.append(li);
   });
+  renderEv();
   renderTodo();
 }
 function dayLabel(day) { const d = new Date(day * 864e5); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`; }
@@ -1017,11 +1034,11 @@ async function machineShow(res, secret) {
 }
 
 /* ガチャを回す（デイリーでもチケットでも同じ演出） */
-async function runDraw(key, save) {
+async function runDraw(key, save, drawn) {
   if (isFrozen(cur)) return;
   if (spinning || !cur) return;
   spinning = true; renderGacha();
-  const res = drawFor(me.uid, key, ownedSet());
+  const res = drawn ? drawn() : drawFor(me.uid, key, ownedSet());
   const it = res.item, kind = it.kind;
   if (["pre", "suf"].includes(kind) && !res.dup) markKnown("n:" + it.id);
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1031,7 +1048,8 @@ async function runDraw(key, save) {
     if (!reduce) await machineShow(res, secret);
     const sub = kind === "sp" ? `+${res.sp} SP 当たり！`
       : kind === "ticket" ? `${res.ticket} SP 引換券！大会の受付で運営に見せてね`
-      : res.dup ? "もう持っていたので、かけら +1"
+      : res.dup ? (res.pity ? "目玉確定！…でも、もう持っていたので、かけら +1" : "もう持っていたので、かけら +1")
+      : res.pity ? "目玉確定！" + { pre: "二つ名（前半）", suf: "二つ名（後半）" }[kind] + "をゲット！"
       : { pre: "二つ名（前半）をゲット！", suf: "二つ名（後半）をゲット！" }[kind];
     queue.unshift({ kind: secret ? "シークレット！！" : `${res.rarity.id} ${res.rarity.name}！`, name: it.name, sub, cls: "gacha r-" + res.rarity.id + (secret ? " secret" : ""), burst: ["SR", "SSR"].includes(res.rarity.id) });
     fxOn = false; spinning = false; nextFx();
@@ -1047,6 +1065,60 @@ function unusedTickets(kind) {
   const fromLevel = cur ? levelTicketIds(cur, kind).filter(id => !used.has(id)) : [];
   return [...fromLevel, ...fromGifts, ...fromStamps];
 }
+/* ---- 期間限定ガチャ（SPを使う。チケットは使えない） ---- */
+const EG = EVENT_GACHA;
+$("ev-ban").src = XMAS_BANNER; $("ev-ban").alt = `期間限定 ${EG.name} ${EG.catch}`;
+(function evRates() {
+  const box = $("ev-rates");
+  for (const r of RARITY.filter(t => EG.rates[t.id]).reverse()) {
+    const d = document.createElement("details"); d.className = "rate r-" + r.id;
+    const sm = document.createElement("summary");
+    const a = document.createElement("b"); a.textContent = r.id; const n = document.createElement("span"); n.textContent = r.name; const pc = document.createElement("em"); pc.textContent = EG.rates[r.id] + "%";
+    sm.append(a, n, pc); d.append(sm);
+    const ul = document.createElement("ul");
+    EV_POOL.filter(x => x.r === r.id).forEach(x => { const li = document.createElement("li"); li.textContent = KIND[x.kind] + "：" + x.name + (r.id === "SSR" ? "（目玉）" : ""); ul.append(li); });
+    d.append(ul); box.append(d);
+  }
+  const p = document.createElement("p"); p.className = "rate-hi";
+  p.textContent = `🎁 ${EG.pity}回目までに目玉（SSR）が出ていなければ、${EG.pity}回目は目玉が確定（1人1回だけ）。もう持っている二つ名が出たら、かけら +1。`;
+  box.append(p);
+})();
+const evDone = () => myGacha.filter(x => x.ev === EG.id);
+function renderEv() {
+  const open = !!me && evOpen();
+  $("ev").hidden = !open; $("ev-sub").hidden = !open;
+  if (!open) return;
+  const done = evDone(), n = done.length, owned = ownedSet(), frz = isFrozen(cur), sp = (cur && cur.sp) || 0;
+  const left = evDaysLeft(), end = new Date(EG.to * 864e5);
+  $("ev-left").textContent = left <= 1 ? "今日まで" : `あと${left}日`;
+  $("ev-end").textContent = `${end.getUTCMonth() + 1}/${end.getUTCDate()}まで`;
+  $("ev-cost").textContent = `1回 ${EG.cost} SP`;
+  const f = $("ev-feat"); f.textContent = "";
+  EV_POOL.filter(x => x.r === "SSR").forEach(x => {
+    const c = document.createElement("div"); c.className = "ev-card" + (owned.has(x.id) ? " got" : "");
+    const sm = document.createElement("small"); sm.textContent = owned.has(x.id) ? "持ってる ✓" : "目玉 SSR";
+    const b = document.createElement("b"); b.textContent = x.name; c.append(sm, b); f.append(c);
+  });
+  const got = EV_POOL.filter(x => owned.has(x.id)).length;
+  const c = document.createElement("div"); c.className = "ev-card all";
+  const sm = document.createElement("small"); sm.textContent = "あつめた"; const b = document.createElement("b"); b.textContent = `${got} / ${EV_POOL.length}`;
+  c.append(sm, b); f.append(c);
+  const hadSSR = done.some(x => (itemOf(x.item) || {}).r === "SSR");
+  $("ev-pbar").style.width = (hadSSR ? 100 : Math.min(100, (n / EG.pity) * 100)) + "%";
+  $("ev-ptx").textContent = hadSSR ? (got === EV_POOL.length ? "コンプリート！" : "目玉ゲット済み") : n < EG.pity ? (EG.pity - n === 1 ? "次で目玉確定！" : `あと${EG.pity - n}回で目玉確定`) : "";
+  const go = $("ev-go");
+  go.disabled = spinning || frz || sp < EG.cost;
+  go.textContent = frz ? "凍結中は回せません" : sp < EG.cost ? `SPが足りません（あと ${EG.cost - sp} SP）` : `🎁 ${EG.cost} SPで回す`;
+  $("ev-note").textContent = `いまのSP ${fmt(sp)} ・ チケットは使えません`;
+}
+$("ev-go").onclick = () => {
+  if (spinning || !cur || !evOpen() || isFrozen(cur)) return;
+  const sp = cur.sp || 0; if (sp < EG.cost) return;
+  if (!confirm(`${EG.cost} SPを使って、${EG.name}を回しますか？\nSP ${fmt(sp)} → ${fmt(sp - EG.cost)}`)) return;
+  const done = evDone(), n = done.length + 1, id = `${EG.id}-${n}`;
+  runDraw(id, res => api.drawEvent(me.uid, id, EG.cost, res, EG.name), () => drawEvent(me.uid, n, ownedSet(), done.map(x => x.item)));
+};
+
 /* ---- プレゼント（運営が期間とチケットを決めて配る） ---- */
 let giftDefs = [], myGifts = [], stopGD = null, stopMG = null, gifting = false;
 const giftNow = () => !isFrozen(cur) && giftDefs.find(g => dayNumber() >= g.from && dayNumber() <= g.to && !myGifts.includes(g.id)) || null;
@@ -1225,7 +1297,9 @@ function evCard(e) {
   // 細かい情報は1行の文字で
   const capE = capOf(e);
   const info = document.createElement("p"); info.className = "evinfo";
-  info.textContent = [`参加 +${kindOf(e).join} SP`, `申込 ${xs.length}人` + (e.capacity ? `（定員 ${e.capacity}）` : ""), !e.ranked && e.baseChips ? `チップ ${fmt(e.baseChips)}点は無料` : "", capE ? (!e.ranked && e.baseChips ? `SPで追加 ${fmt(capE)} SPまで（1 SP＝100点）` : `チップ交換 ${fmt(capE)} SPまで`) : "チップ交換なし", e.ranked ? `${fmt(e.chips || RANKED.startChips)}点スタート` : "", e.ranked && roundNames(e).length > 1 ? `${roundNames(e).join("・")}（各レベル1〜${e.levels || 5}）` : ""].filter(Boolean).join(" ・ ");
+  const earlyOk = EARLY_SP > 0 && e.status === "open" && Date.now() < eventDayStart(e);
+  const myX = xs.find(x => x.uid === me.uid), earlyMine = isEarly(myX, e);
+  info.textContent = [`参加 +${kindOf(e).join} SP` + (earlyMine ? `（事前申込 +${EARLY_SP} SP つき）` : earlyOk ? `（前日までに申し込むと +${EARLY_SP} SP）` : ""), `申込 ${xs.length}人` + (e.capacity ? `（定員 ${e.capacity}）` : ""), !e.ranked && e.baseChips ? `チップ ${fmt(e.baseChips)}点は無料` : "", capE ? (!e.ranked && e.baseChips ? `SPで追加 ${fmt(capE)} SPまで（1 SP＝100点）` : `チップ交換 ${fmt(capE)} SPまで`) : "チップ交換なし", e.ranked ? `${fmt(e.chips || RANKED.startChips)}点スタート` : "", e.ranked && roundNames(e).length > 1 ? `${roundNames(e).join("・")}（各レベル1〜${e.levels || 5}）` : ""].filter(Boolean).join(" ・ ");
   c.append(top, nm, meta, info);
   if (e.note) { const n = document.createElement("p"); n.className = "evnote"; n.textContent = e.note; c.append(n); }
   if (e.status === "done" && e.results && e.results.length) {
@@ -1435,7 +1509,7 @@ const HELP = {
       `基本のチップは全員無料。SPは、飛んだときの復活（リバイ）や途中のチップ追加（アドオン）に使えます。1 SP ＝ ${fmt(CHIPS_PER_SP)} チップ（使える上限は大会ごと）。`,
       "SPを使ってもレベルは下がりません（レベルは、もらったSPの合計で決まります）。"]),
     hTable("イベントでもらえるSP", EVENT_KINDS.map(k => [k.label, `参加 +${fmt(k.join)}` + (k.places[0] ? ` ・ 1位 +${fmt(k.places[0])}` : "")])),
-    hTable("ほかにも", GRANT_PRESETS.filter(g => ["first", "invite", "help"].includes(g.key)).map(g => [g.label, `+${fmt(g.sp)}`]).concat([["ガチャ・スタンプ", "ときどき"]])),
+    hTable("ほかにも", GRANT_PRESETS.filter(g => ["first", "invite", "help"].includes(g.key)).map(g => [g.label, `+${fmt(g.sp)}`]).concat([["前日までにイベントへ申込", `+${fmt(EARLY_SP)}（受付のとき）`], ["ガチャ・スタンプ", "ときどき"]])),
   ]],
   level: () => ["レベルって？", [
     hPoints(["これまでにもらったSPの合計で上がります。SPを使っても下がりません。",
@@ -1459,6 +1533,7 @@ const HELP = {
     hPoints(["「申し込む」を押す。参加者リストに名前が出ます。",
       "定員をこえたらキャンセル待ち。空きが出たら順番にくり上がります。",
       "当日は受付で会員証（QRか会員番号）を見せる。これで参加SPが入ります。",
+      `前日までにアプリで申し込んでおくと、受付のときに「事前申込ボーナス」+${EARLY_SP} SP。当日いきなり来た人は、ふつうの参加SPだけです。`,
       "結果が出たら順位のSP。「⚔️ ランクマッチ」ならRPも動きます。",
       "ランクマッチではない日は、基本のチップを全員無料でもらって始めます。飛んだときの復活（リバイ）や途中の追加（アドオン）は、受付でSPをチップに換えます（1 SP＝100点）。",
       "行けなくなったら「キャンセル」を押してね。"]),
@@ -1466,6 +1541,7 @@ const HELP = {
   gacha: () => ["ガチャって？", [
     hPoints(["1日1回無料。毎日0時にリセットされます。",
       "チケット（スタンプ・レベルアップ・プレゼントでもらえる）があれば、もう1回回せます。",
+      "期間中だけ「期間限定ガチャ」も出ます。1回 50 SPで、チケットは使えません。3回目までに目玉が出なければ、3回目は目玉が確定（1人1回だけ）。",
       "景品はSP・SP引換券・二つ名・特別賞。",
       `もう持っている二つ名が出たら「かけら」に。${SHARDS_NEED}個でコモン景品と交換できます（「持ち物」）。`,
       "どれがどのくらい出るかは「出る確率」で見られます。"]),
@@ -1484,7 +1560,7 @@ const HELP = {
   twin: () => ["二つ名って？", [
     hPoints(["前半（〜の）と後半を組み合わせて「勝利の チップリーダー」のような名前にできます。",
       "勲章の枠には、特別賞・やり込み称号・隠し称号を1つ付けられます。",
-      "手に入れ方は「図鑑」へ。押すと条件が見られます。"]),
+      "手に入れ方は、プロフィールの「称号」へ。押すと条件が見られます。"]),
   ]],
 };
 let helpBack = null;
