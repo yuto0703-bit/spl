@@ -217,7 +217,7 @@
           </details>
         </div>
       </section>
-      <h3 class="ev-sub" id="ev-sub" hidden>いつものガチャ</h3>
+      <img class="dl-ban" id="dl-ban" width="760" height="220" alt="いつもの SPLガチャ 二つ名を集めよう！">
       <div class="lead"><p>1日1回無料（0時にリセット）。</p><button class="hbtn" type="button" data-help="gacha" aria-label="ガチャの説明">？</button></div>
       <div class="machine2" id="g-machine" aria-hidden="true">
         <img class="m-body" id="m-body" alt="">
@@ -236,6 +236,12 @@
           <button class="btn alt sm" id="g-r" type="button"></button>
         </div>
         <button class="btn sm block" id="g-s" type="button" hidden style="margin-top:8px"></button>
+      </div>
+
+      <div class="panel gbox pulls">
+        <p class="gh">🎉 みんなの当たり <small>SR・SSR</small></p>
+        <ul class="list" id="pl-list"></ul>
+        <p class="note">名前を出したくないときは、プロフィール →「設定」で切り替えられます。</p>
       </div>
 
       <details class="fold">
@@ -336,6 +342,10 @@
         </div>
         <p class="msg" id="e-msg" hidden></p>
       </form>
+      <div class="panel" style="margin-top:12px">
+        <label class="chk"><input type="checkbox" id="e-pulls"> <span>ガチャでSR・SSRが出たら「みんなの当たり」に名前を出す</span></label>
+        <p class="note" id="e-pmsg">オフにすると、これまでに出た自分の当たりも消えます。</p>
+      </div>
       <div class="form-actions">
         <button class="btn line block" id="tour-again" type="button">使い方をもう一度見る</button>
         <a class="btn line block" id="to-admin" href="admin.html" hidden>運営ページへ</a>
@@ -422,10 +432,10 @@ import { api, isDemo, errText, tierOf, starStr, stepLabel, STEPS, capOf, isFroze
 import { fmtWhen, profileCard, recordOf, initialNode, starsEl } from "./spl-ui.js";
 import { collectionOf, gotKeys, labelOfKey, twinName, fullTitle, medalOptions, MEDAL } from "./spl-titles.js";
 import { POOL, RARITY, itemOf, rarityOf, dayNumber, msUntilNext, drawFor, EVENT_GACHA, EV_POOL, evOpen, evDaysLeft, drawEvent } from "./spl-gacha.js";
-import { shardsOf, SHARDS_NEED } from "./spl-core.js";
+import { shardsOf, SHARDS_NEED, PULL_RARITIES } from "./spl-core.js";
 import { SQUARES, MILESTONES, cardNoOf, cardOf, cardLabel, rewardFor } from "./spl-stamps.js";
 import { MACHINE_IMG, DIAL_IMG } from "./spl-art.js";
-import { XMAS_BANNER } from "./spl-art-xmas.js";
+import { XMAS_BANNER, SPL_BANNER } from "./spl-art-banners.js";
 import { GRANT_PRESETS, CHIPS_PER_SP, MAX_SP_PER_EVENT, TIERS, EVENT_KINDS, EARLY_SP } from "./spl-config.js";
 
 const $ = id => document.getElementById(id);
@@ -660,6 +670,7 @@ function renderProfile(p) {
   $("m-code").textContent = p.code;
   $("m-earned").textContent = `累計獲得 ${fmt(p.earned)} SP`;
   if (!formDirty) { $("e-name").value = p.name; $("e-grade").value = p.grade || ""; }
+  if (!$("e-pulls").disabled) $("e-pulls").checked = !p.hidePulls;
   drawQR(p.uid);
   renderRank(p);
   renderMine();
@@ -942,6 +953,7 @@ const todayDraw = () => myGacha.find(x => x.day === dayNumber());
 function ownedSet() { return new Set([...myGacha.map(x => x.item), ...myStamps.flatMap(x => x.items || [])]); }
 function renderGacha() {
   if (!me) return;
+  watchPulls();
   const done = !!todayDraw();
   const frz = isFrozen(cur);
   $("g-go").disabled = done || spinning || frz;
@@ -1045,6 +1057,7 @@ async function runDraw(key, save, drawn) {
   const secret = !!it.secret;
   try {
     await save(res);
+    if (PULL_RARITIES.includes(res.rarity.id) && !cur.hidePulls) api.postPull(me.uid, cur.name, key, res).catch(() => {});
     if (!reduce) await machineShow(res, secret);
     const sub = kind === "sp" ? `+${res.sp} SP 当たり！`
       : kind === "ticket" ? `${res.ticket} SP 引換券！大会の受付で運営に見せてね`
@@ -1065,9 +1078,44 @@ function unusedTickets(kind) {
   const fromLevel = cur ? levelTicketIds(cur, kind).filter(id => !used.has(id)) : [];
   return [...fromLevel, ...fromGifts, ...fromStamps];
 }
+/* ---- みんなの当たり（SR・SSR） ---- */
+let pulls = [], stopPL = null;
+function whenLabel(ms) {
+  const d = new Date(ms), now = new Date(), hm = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  if (d.toDateString() === now.toDateString()) return "今日 " + hm;
+  const y = new Date(now); y.setDate(now.getDate() - 1);
+  return d.toDateString() === y.toDateString() ? "きのう " + hm : `${d.getMonth() + 1}/${d.getDate()}`;
+}
+function renderPulls() {
+  const ul = $("pl-list"); ul.textContent = "";
+  const xs = pulls.slice(0, 10);
+  if (!xs.length) { const li = document.createElement("li"); li.className = "empty"; li.textContent = "まだだれも当てていません。最初の1人になろう"; ul.append(li); return; }
+  for (const x of xs) {
+    const it = itemOf(x.item) || { name: x.item };
+    const li = document.createElement("li");
+    const a = document.createElement("span"); const t = document.createElement("span");
+    const nm = document.createElement("b"); nm.textContent = x.name; t.append(nm, `が「${it.name}」`);
+    const m2 = document.createElement("span"); m2.className = "meta"; m2.textContent = whenLabel(x.at) + (it.ev ? " ・ " + EVENT_GACHA.name : "");
+    a.append(t, m2);
+    const b = document.createElement("b"); b.className = "rtag r-" + x.r; b.textContent = x.r;
+    li.append(a, b); ul.append(li);
+  }
+}
+function watchPulls() { if (stopPL) return; stopPL = api.watchPulls(xs => { pulls = xs; renderPulls(); }); }
+$("e-pulls").onchange = async () => {
+  const show = $("e-pulls").checked;
+  $("e-pulls").disabled = true;
+  try {
+    await saveProfile({ hidePulls: !show });
+    if (!show) await api.hideMyPulls(me.uid);
+    $("e-pmsg").textContent = show ? "これからの当たりは、みんなに見えます。" : "オフにしました。自分の当たりは、みんなから見えなくなりました。";
+  } catch (err) { $("e-pulls").checked = !show; $("e-pmsg").textContent = errText(err); }
+  $("e-pulls").disabled = false;
+};
+
 /* ---- 期間限定ガチャ（SPを使う。チケットは使えない） ---- */
 const EG = EVENT_GACHA;
-$("ev-ban").src = XMAS_BANNER; $("ev-ban").alt = `期間限定 ${EG.name} ${EG.catch}`;
+$("ev-ban").src = XMAS_BANNER; $("dl-ban").src = SPL_BANNER; $("ev-ban").alt = `期間限定 ${EG.name} ${EG.catch}`;
 (function evRates() {
   const box = $("ev-rates");
   for (const r of RARITY.filter(t => EG.rates[t.id]).reverse()) {
@@ -1086,7 +1134,7 @@ $("ev-ban").src = XMAS_BANNER; $("ev-ban").alt = `期間限定 ${EG.name} ${EG.c
 const evDone = () => myGacha.filter(x => x.ev === EG.id);
 function renderEv() {
   const open = !!me && evOpen();
-  $("ev").hidden = !open; $("ev-sub").hidden = !open;
+  $("ev").hidden = !open;
   if (!open) return;
   const done = evDone(), n = done.length, owned = ownedSet(), frz = isFrozen(cur), sp = (cur && cur.sp) || 0;
   const left = evDaysLeft(), end = new Date(EG.to * 864e5);
@@ -1544,7 +1592,8 @@ const HELP = {
       "期間中だけ「期間限定ガチャ」も出ます。1回 50 SPで、チケットは使えません。3回目までに目玉が出なければ、3回目は目玉が確定（1人1回だけ）。",
       "景品はSP・SP引換券・二つ名・特別賞。",
       `もう持っている二つ名が出たら「かけら」に。${SHARDS_NEED}個でコモン景品と交換できます（「持ち物」）。`,
-      "どれがどのくらい出るかは「出る確率」で見られます。"]),
+      "どれがどのくらい出るかは「出る確率」で見られます。",
+      "SR・SSRが出ると「みんなの当たり」にニックネームといっしょに出ます。出したくないときは、プロフィール →「設定」でオフにできます。"]),
   ]],
   stamp: () => ["スタンプカード", [
     hPoints(["1日1回、アプリを開くと自動で押されます。毎日0時にリセット。",
