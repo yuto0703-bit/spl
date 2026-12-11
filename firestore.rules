@@ -6,6 +6,7 @@ rules_version = '2';
 // ・イベントへの申込とキャンセルは本人ができます（受付・結果は運営だけ）。
 // ・スタンプカードは1日1回（最大11SP）。ガチャチケットはスタンプでもらった分だけ使える。
 // ・デイリーガチャは1日1回。本人が増やせるSPはガチャで当たった分（最大30）だけ。100SP以上は引換券を運営が確認して付与します。
+// ・期間限定ガチャは1回 50 SP。本人が減らせるSPはこの分だけで、期間中しか回せません。
 // ・運営が凍結（flag: ban）した会員は、ガチャ・スタンプ・チップ交換ができません。
 // ・運営かどうかは admins/{uid} のドキュメントがあるかで決まります（SETUP.md 参照）。
 service cloud.firestore {
@@ -34,6 +35,9 @@ service cloud.firestore {
         && (!('dup' in request.resource.data) || request.resource.data.dup == true)
         && request.resource.data.at == request.time;
     }
+    // 期間限定ガチャ（spl-gacha.js の EVENT_GACHA と同じ値）：xm-回数、1回 50 SP、12/25（日の番号 20812）まで
+    function evLast() { return 20812; }
+    function evCost() { return 50; }
     function giftDoc(gid) { return /databases/$(database)/documents/gifts/$(gid); }
     // レベルn に必要な累計SP（spl-core.js の lvNeed と同じ式）
     function lvNeed(n) { return n <= 10 ? 100 * (n - 1) : 900 + 15 * (n * (n - 1) - 90); }
@@ -98,6 +102,13 @@ service cloud.firestore {
           && get(giftDoc(request.resource.data.lastGift)).data.get('sp', 0) > 0
           && request.resource.data.sp == resource.data.sp + get(giftDoc(request.resource.data.lastGift)).data.sp
           && request.resource.data.earned == resource.data.earned + get(giftDoc(request.resource.data.lastGift)).data.sp)
+        // 期間限定ガチャ：その回の記録を作るときだけ、50 SP を払う
+        || (isMe(uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sp','lastEv'])
+          && request.resource.data.lastEv is string && request.resource.data.lastEv.matches('^xm-([1-9]|[1-9][0-9])$')
+          && !exists(ticketPath(uid, request.resource.data.lastEv)) && existsAfter(ticketPath(uid, request.resource.data.lastEv))
+          && resource.data.sp >= evCost()
+          && request.resource.data.sp == resource.data.sp - evCost())
         || (isAdmin()
           && request.resource.data.sp is int && request.resource.data.sp >= 0
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sp','earned','exchanged','stats','results','attended','awards','name','grade','tPre','tSuf','tAward','flag','flagNote','rp','rpBest','rpHold','rps','rpLog'])
@@ -154,6 +165,14 @@ service cloud.firestore {
               && request.resource.data.amount == getAfter(ticketPath(uid, hid.replace('^g', ''))).data.sp
               && request.resource.data.balance == getAfter(/databases/$(database)/documents/users/$(uid)).data.sp
               && request.resource.data.at == request.time)
+          // 期間限定ガチャで払ったSPの履歴（1回に1件）
+          || (isMe(uid) && hid.matches('^gxm-([1-9]|[1-9][0-9])$')
+              && request.resource.data.keys().hasOnly(['type','amount','reason','balance','at'])
+              && request.resource.data.type == 'gacha'
+              && request.resource.data.amount == -evCost()
+              && existsAfter(ticketPath(uid, hid.replace('^g', '')))
+              && request.resource.data.balance == getAfter(/databases/$(database)/documents/users/$(uid)).data.sp
+              && request.resource.data.at == request.time)
           // プレゼントのチケットで当たったSPの履歴
           || (isMe(uid) && hid.matches('^gp[tr](10|[1-9])-[a-z0-9]{1,20}$')
               && request.resource.data.keys().hasOnly(['type','amount','reason','balance','at'])
@@ -196,6 +215,16 @@ service cloud.firestore {
             && exists(giftDoc(day.split('-')[1]))
             && int(day.split('-')[0].split('[tr]')[1]) <= get(giftDoc(day.split('-')[1])).data.get(day.matches('^pt.*') ? 't' : 'r', 0)
             && okDraw())
+          // 期間限定ガチャ：期間中だけ、1回目から順番に。SPを払う（ユーザーのSPが50減っていること）
+          || (day.matches('^xm-([1-9]|[1-9][0-9])$')
+            && int(today()) <= evLast()
+            && (day == 'xm-1' || exists(ticketPath(uid, 'xm-' + string(int(day.split('-')[1]) - 1))))
+            && request.resource.data.keys().hasOnly(['item','sp','at','dup'])
+            && request.resource.data.item is string && request.resource.data.item.matches('^xm-[a-z]{1,20}$')
+            && request.resource.data.sp == 0
+            && (!('dup' in request.resource.data) || request.resource.data.dup == true)
+            && getAfter(/databases/$(database)/documents/users/$(uid)).data.sp == get(/databases/$(database)/documents/users/$(uid)).data.sp - evCost()
+            && request.resource.data.at == request.time)
           || (day.matches('^x[0-9]+$')
             && request.resource.data.keys().hasOnly(['item','ex','at'])
             && request.resource.data.item is string && request.resource.data.item.size() <= 24
