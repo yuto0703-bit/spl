@@ -140,6 +140,8 @@ export function cleanProfile(p, d) {
 
 /* イベント */
 // ランクマッチの日はSPのチップ交換なし（全員同じチップで始めるため）
+// 受付で渡すチップ：ランクマッチはスタートのチップ、それ以外は基本のチップ（なければ 0）
+export const baseChipsOf = ev => (!ev ? 0 : ev.ranked ? ev.chips || RANKED.startChips : Number.isInteger(ev.baseChips) ? ev.baseChips : 0);
 export function capOf(ev) { return ev && ev.ranked ? 0 : ev && Number.isInteger(ev.maxSp) ? ev.maxSp : MAX_SP_PER_EVENT; }
 export function cleanEvent(d) {
   return {
@@ -154,6 +156,8 @@ export function cleanEvent(d) {
     chips: Math.max(10, Math.min(1000000, parseInt(d.chips, 10) || RANKED.startChips)),
     rounds: [1, 2, 3].includes(+d.rounds) ? +d.rounds : 1,      // 何戦に分けるか
     levels: Math.max(1, Math.min(12, parseInt(d.levels, 10) || 5)), // 1戦あたりのブラインドのレベル数（表示用）
+    // 基本のチップ：全員に無料で配る点数（0 = なし。ランクマッチの日はスタートのチップを使う）
+    baseChips: d.ranked ? 0 : Math.max(0, Math.min(1000000, parseInt(d.baseChips, 10) || 0)),
     // チップ交換の上限SP（空なら標準の MAX_SP_PER_EVENT、0なら交換なし）
     maxSp: d.maxSp === "" || d.maxSp == null || isNaN(parseInt(d.maxSp, 10)) ? null : Math.max(0, Math.min(100000, parseInt(d.maxSp, 10))),
   };
