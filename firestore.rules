@@ -1,6 +1,6 @@
 rules_version = '2';
 // SPL 会員システムのセキュリティルール
-// ・会員が自分で変えられるのは名前・学年・二つ名（前半・後半）だけ。
+// ・会員が自分で変えられるのは名前・学年・二つ名（前半・後半）・当たりを見せるかどうかだけ。
 //   SP・ランク・戦績は運営しか動かせません。
 // ・新規登録のときだけ、ボーナス 50 SP（WELCOME）で口座を作れます。
 // ・イベントへの申込とキャンセルは本人ができます（受付・結果は運営だけ）。
@@ -65,8 +65,9 @@ service cloud.firestore {
 
       // 本人はプロフィールだけ変更できる
       allow update: if (isMe(uid)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','grade','tPre','tSuf','tAward'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','grade','tPre','tSuf','tAward','hidePulls'])
           && okName(request.resource.data) && okGrade(request.resource.data)
+          && request.resource.data.get('hidePulls', false) is bool
           && okId(request.resource.data, 'tPre') && okId(request.resource.data, 'tSuf') && okId(request.resource.data, 'tAward'))
         // 同じ端末でログインしたことのある他のアカウント（運営ページの警告用）
         || (isMe(uid)
@@ -260,6 +261,23 @@ service cloud.firestore {
           && request.resource.data.at == request.time;
         allow update, delete: if false;
       }
+    }
+
+    // みんなの当たり：SR・SSRが出たとき、本人がその回のガチャの記録と同じ景品だけ出せる。消すのは本人か運営
+    match /pulls/{pid} {
+      allow read: if signedIn();
+      allow create: if signedIn() && notBanned(request.auth.uid)
+        && request.resource.data.keys().hasOnly(['uid','name','item','r','g','at'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.g is string && request.resource.data.g.size() <= 30
+        && pid == request.auth.uid + '_' + request.resource.data.g
+        && request.resource.data.r in ['SR', 'SSR']
+        && request.resource.data.name is string && request.resource.data.name.size() <= 20
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid)/gacha/$(request.resource.data.g))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)/gacha/$(request.resource.data.g)).data.item == request.resource.data.item
+        && request.resource.data.at == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
     }
 
     // お知らせ（運営が運営ページから出す。会員はだれでも読める）
