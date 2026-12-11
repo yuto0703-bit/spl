@@ -4,7 +4,7 @@
    f の中身は factsOf() を見てください。
    ===================================================================== */
 import { statsOf, tierOf, STEPS, levelOf, rpBestOf, RANKED } from "./spl-core.js";
-import { POOL, RARITY } from "./spl-gacha.js";
+import { POOL, RARITY, EV_POOL, EVENT_GACHA } from "./spl-gacha.js";
 import { LIMITED, cardOf } from "./spl-stamps.js";
 
 const n = (cur, max) => ({ cur: Math.min(cur, max), max });
@@ -13,6 +13,11 @@ const rpN = (f, x) => n(f.rpBest, x); // 「1,125 / 1,300」のように最高RP
 /* ガチャで出る二つ名 */
 function gachaNames(kind) {
   return POOL.filter(x => x.kind === kind).map(x => ({ id: x.id, name: x.name, cond: `デイリーガチャで出る（${rname(x.r)}）`, p: f => n(f.items.has(x.id) ? 1 : 0, 1), gacha: x.r, show: x.show }));
+}
+/* 期間限定ガチャの二つ名（期間が終わると、もう手に入らない） */
+function evNames(kind) {
+  const d = new Date(EVENT_GACHA.to * 864e5), end = `${d.getUTCMonth() + 1}/${d.getUTCDate()}`;
+  return EV_POOL.filter(x => x.kind === kind).map(x => ({ id: x.id, name: x.name, cond: `${EVENT_GACHA.name}（${end}まで）で出る（${x.r}）`, p: f => n(f.items.has(x.id) ? 1 : 0, 1), gacha: x.r, show: true, limited: true }));
 }
 /* スタンプカードの期間限定の二つ名 */
 function limitedNames(part) {
@@ -111,6 +116,7 @@ export const PRE = [
   { id: "shinwa", name: "神話の", cond: "累計 100,000 SP（レジェンド枠）", p: f => n(f.earned, 100000), mosa: true },
   ...gachaNames("pre"),
   ...limitedNames("pre"),
+  ...evNames("pre"),
 ];
 
 /* 二つ名・後半（名詞） */
@@ -168,6 +174,7 @@ export const SUF = [
   { id: "poker-god", name: "ポーカーの神", cond: "優勝20回", p: f => n(f.win1, 20), mosa: true },
   ...gachaNames("suf"),
   ...limitedNames("suf"),
+  ...evNames("suf"),
   { id: "collector", name: "コレクター", cond: "称号を10個集める", p: f => n(f.count, 10), meta: true },
   { id: "completer", name: "コンプリーター", cond: "称号を全部集める", p: f => n(f.count, f.total), meta: true },
 ];
