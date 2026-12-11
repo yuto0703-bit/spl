@@ -203,55 +203,74 @@
     </div>
 
     <div class="segp" data-segp="gacha/draw">
-      <section class="evg" id="ev" hidden>
-        <img class="ev-ban" id="ev-ban" width="760" height="221" alt="">
-        <div class="ev-body">
-          <div class="ev-row"><span><b class="ev-left" id="ev-left"></b><span id="ev-end"></span></span><span class="ev-cost" id="ev-cost"></span></div>
-          <div class="ev-feat" id="ev-feat"></div>
-          <div class="ev-pity"><span class="ev-bar"><i id="ev-pbar"></i></span><span id="ev-ptx"></span></div>
-          <button class="btn block ev-go" id="ev-go" type="button"></button>
-          <p class="note center" id="ev-note"></p>
-          <details class="fold ev-fold">
-            <summary>出る確率と中身</summary>
-            <div class="rates" id="ev-rates"></div>
-          </details>
+      <!-- 入口：引きたいガチャを選ぶ -->
+      <div id="g-lobby">
+        <div class="lead"><p>引きたいガチャを選んでね。</p><button class="hbtn" type="button" data-help="gacha" aria-label="ガチャの説明">？</button></div>
+        <a class="gcard xm" id="ev" href="#gacha/draw/xm" hidden>
+          <img class="gc-ban" id="ev-ban" width="760" height="221" alt="">
+          <span class="gc-body">
+            <span class="gc-row"><span><b class="ev-left" id="ev-left"></b><span id="ev-end"></span></span><span class="ev-cost" id="ev-cost"></span></span>
+            <span class="ev-feat" id="ev-feat"></span>
+            <span class="ev-pity"><span class="ev-bar"><i id="ev-pbar"></i></span><span id="ev-ptx"></span></span>
+          </span>
+        </a>
+        <a class="gcard dl" id="dl-card" href="#gacha/draw/daily">
+          <img class="gc-ban" id="dl-ban" width="760" height="220" alt="いつもの SPLガチャ 二つ名を集めよう！">
+          <span class="gc-body">
+            <span class="gc-row"><span><b class="dl-free" id="dl-free"></b><span id="dl-tix"></span></span><span class="dl-sp">SPは使いません</span></span>
+          </span>
+        </a>
+
+        <div class="panel gbox pulls">
+          <p class="gh">🎉 みんなの当たり <small>SR・SSR</small></p>
+          <ul class="list" id="pl-list"></ul>
+          <p class="note">名前を出したくないときは、プロフィール →「設定」で切り替えられます。</p>
         </div>
-      </section>
-      <img class="dl-ban" id="dl-ban" width="760" height="220" alt="いつもの SPLガチャ 二つ名を集めよう！">
-      <div class="lead"><p>1日1回無料（0時にリセット）。</p><button class="hbtn" type="button" data-help="gacha" aria-label="ガチャの説明">？</button></div>
-      <div class="machine2" id="g-machine" aria-hidden="true">
-        <img class="m-body" id="m-body" alt="">
-        <span class="m-glow"></span>
-        <img class="m-dial" id="m-dial" alt="">
-        <span class="m-chute" id="m-chute"><span class="m-ball" id="g-ball"></span></span>
-        <span class="m-flash" id="m-flash"></span>
-      </div>
-      <button class="btn block" id="g-go" type="button">ガチャを回す</button>
-      <p class="note center" id="g-next"></p>
 
-      <div class="panel gbox" id="g-tix" hidden>
-        <p class="gh">🎟 チケットでもう1回</p>
-        <div class="grid2" style="margin-top:10px">
-          <button class="btn sm" id="g-t" type="button"></button>
-          <button class="btn alt sm" id="g-r" type="button"></button>
+        <details class="fold">
+          <summary>最近の結果</summary>
+          <ul class="list" id="g-log" style="margin-top:10px"></ul>
+        </details>
+      </div>
+
+      <!-- ガチャの部屋：マシンの前で引く -->
+      <div id="g-room" hidden>
+        <img class="room-bg" id="room-bg" alt="" hidden>
+        <div class="room-top">
+          <a class="room-back" href="#gacha/draw">‹ ガチャを選ぶ</a>
+          <b class="room-ttl" id="room-ttl"></b>
         </div>
-        <button class="btn sm block" id="g-s" type="button" hidden style="margin-top:8px"></button>
-      </div>
+        <p class="room-sub" id="room-sub"></p>
+        <div class="machine2" id="g-machine" aria-hidden="true">
+          <img class="m-body" id="m-body" alt="">
+          <span class="m-glow"></span>
+          <img class="m-dial" id="m-dial" alt="">
+          <span class="m-chute" id="m-chute"><span class="m-ball" id="g-ball"></span></span>
+          <span class="m-flash" id="m-flash"></span>
+        </div>
+        <div class="room-pity" id="room-pity" hidden><span class="ev-bar"><i id="room-pbar"></i></span><span id="room-ptx"></span></div>
+        <button class="btn block" id="g-go" type="button">ガチャを回す</button>
+        <button class="btn block ev-go" id="ev-go" type="button" hidden></button>
+        <p class="note center" id="g-next"></p>
 
-      <div class="panel gbox pulls">
-        <p class="gh">🎉 みんなの当たり <small>SR・SSR</small></p>
-        <ul class="list" id="pl-list"></ul>
-        <p class="note">名前を出したくないときは、プロフィール →「設定」で切り替えられます。</p>
-      </div>
+        <div class="panel gbox" id="g-tix" hidden>
+          <p class="gh">🎟 チケットでもう1回</p>
+          <div class="grid2" style="margin-top:10px">
+            <button class="btn sm" id="g-t" type="button"></button>
+            <button class="btn alt sm" id="g-r" type="button"></button>
+          </div>
+          <button class="btn sm block" id="g-s" type="button" hidden style="margin-top:8px"></button>
+        </div>
 
-      <details class="fold">
-        <summary>最近の結果</summary>
-        <ul class="list" id="g-log" style="margin-top:10px"></ul>
-      </details>
-      <details class="fold">
-        <summary>出る確率</summary>
-        <div class="rates" id="g-rates"></div>
-      </details>
+        <details class="fold" id="g-ratebox">
+          <summary>出る確率</summary>
+          <div class="rates" id="g-rates"></div>
+        </details>
+        <details class="fold" id="ev-ratebox" hidden>
+          <summary>出る確率と中身</summary>
+          <div class="rates" id="ev-rates"></div>
+        </details>
+      </div>
     </div>
 
     <div class="segp" data-segp="gacha/stamp" hidden>
@@ -399,6 +418,41 @@
   </div>
 </div>
 
+<div class="gres" id="gres" hidden role="dialog" aria-modal="true" aria-labelledby="gr-h">
+  <div class="gr-in">
+    <div class="gr-stage">
+      <svg class="gr-rays" viewBox="0 0 390 400" aria-hidden="true">
+        <g class="gr-ray" stroke-width="10" stroke-linecap="round">
+          <line x1="195" y1="62" x2="195" y2="12"></line><line x1="272" y1="92" x2="304" y2="52"></line><line x1="118" y1="92" x2="86" y2="52"></line>
+          <line x1="310" y1="170" x2="356" y2="156"></line><line x1="80" y1="170" x2="34" y2="156"></line>
+        </g>
+        <g fill="#fff"><path d="M 330 250 l 6 14 l 14 6 l -14 6 l -6 14 l -6 -14 l -14 -6 l 14 -6 z"></path><path d="M 58 260 l 5 11 l 11 5 l -11 5 l -5 11 l -5 -11 l -11 -5 l 11 -5 z"></path><path d="M 300 330 l 4 8 l 8 4 l -8 4 l -4 8 l -4 -8 l -8 -4 l 8 -4 z" opacity=".7"></path></g>
+      </svg>
+      <span class="gr-halo"></span>
+      <img class="gr-cap" id="gr-cap" alt="">
+      <div class="gr-plate" id="gr-plate"></div>
+    </div>
+    <span class="gr-badge" id="gr-badge"></span>
+    <h2 class="gr-h" id="gr-h"></h2>
+    <p class="gr-p" id="gr-p"></p>
+    <div class="gr-btns">
+      <button class="btn block gr-main" id="gr-main" type="button"></button>
+      <button class="btn line block gr-back" id="gr-back" type="button">ガチャを選ぶにもどる</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="cfm" hidden role="dialog" aria-modal="true" aria-labelledby="cf-t">
+  <div class="mbox panel cfbox">
+    <h3 id="cf-t"></h3>
+    <p class="sub" id="cf-s"></p>
+    <div class="grid2" style="margin-top:14px">
+      <button class="btn line" id="cf-no" type="button">やめる</button>
+      <button class="btn alt" id="cf-yes" type="button"></button>
+    </div>
+  </div>
+</div>
+
 <div class="modal" id="pmodal" hidden>
   <div class="mbox">
     <button class="x" id="pmodal-x" type="button" aria-label="閉じる">×</button>
@@ -420,6 +474,7 @@
 <div class="fx" id="fx" hidden>
   <canvas id="fx-canvas" aria-hidden="true"></canvas>
   <div class="fxbox" id="fx-box">
+    <img class="fxcap" id="fx-cap" alt="" hidden>
     <p class="fxkind" id="fx-kind"></p>
     <p class="fxname" id="fx-name"></p>
     <p class="fxsub" id="fx-sub"></p>
@@ -435,7 +490,9 @@ import { POOL, RARITY, itemOf, rarityOf, dayNumber, msUntilNext, drawFor, EVENT_
 import { shardsOf, SHARDS_NEED, PULL_RARITIES } from "./spl-core.js";
 import { SQUARES, MILESTONES, cardNoOf, cardOf, cardLabel, rewardFor } from "./spl-stamps.js";
 import { MACHINE_IMG, DIAL_IMG } from "./spl-art.js";
-import { XMAS_BANNER, SPL_BANNER } from "./spl-art-banners.js";
+import { XMAS_BANNER, SPL_BANNER, DAILY_BG } from "./spl-art-banners.js";
+import { XMAS_MACHINE, XMAS_DIAL, XMAS_BG, XMAS_RESULT_BG } from "./spl-art-xmas.js";
+import { CAPS } from "./spl-art-caps.js";
 import { GRANT_PRESETS, CHIPS_PER_SP, MAX_SP_PER_EVENT, TIERS, EVENT_KINDS, EARLY_SP } from "./spl-config.js";
 
 const $ = id => document.getElementById(id);
@@ -899,10 +956,14 @@ function celebrate() {
   nextFx();
 }
 function nextFx() {
-  if (fxOn || !queue.length || spinning) return; // ガチャが回っている間は、称号GETなどを出さない（結果のあとに出す）
+  if (fxOn || !queue.length || spinning || !$("gres").hidden) return; // ガチャが回っている間は、称号GETなどを出さない（結果のあとに出す）
   const q = queue.shift(); fxOn = true;
   $("fx-kind").textContent = q.kind; $("fx-name").textContent = q.name; $("fx-sub").textContent = q.sub;
   $("fx-box").className = "fxbox " + q.cls;
+  $("fx-cap").hidden = !q.cap; if (q.cap) $("fx-cap").src = q.cap;
+  const isG = q.cls.startsWith("gacha");
+  $("fx").classList.toggle("xm", isG); // ガチャの結果は背景つき（クリスマス＝雪、いつもの＝赤いステージ）
+  $("fx").style.backgroundImage = !isG ? "" : q.xm ? `linear-gradient(rgba(8,18,40,.35), rgba(8,18,40,.55)), url(${XMAS_RESULT_BG})` : `linear-gradient(rgba(13,9,10,.3), rgba(13,9,10,.55)), url(${DAILY_BG})`;
   const old = $("fx-box").querySelector(".stars"); if (old) old.remove();
   if (q.stars) { const se = starsEl(q.stars, { big: true, pop: true }); if (se) $("fx-name").after(se); }
   $("fx").hidden = false; $("fx-ok").focus();
@@ -983,7 +1044,11 @@ function renderGacha() {
   if (cands.some(x => x.id === keep)) sel.value = keep;
   // チケット
   const nt = unusedTickets("t").length, nr = unusedTickets("r").length, ns = unusedTickets("s").length;
-  $("g-tix").hidden = !nt && !nr && !ns;
+  $("g-tix").hidden = (!nt && !nr && !ns) || room === "xm";
+  $("dl-free").textContent = frz ? "凍結中" : done ? "今日の無料 回した ✓" : "今日の無料 のこり1回";
+  $("dl-free").className = "dl-free" + (done ? " done" : "");
+  $("dl-tix").textContent = nt + nr + ns ? `チケット ${nt + nr + ns}枚` : "";
+  if (room === "daily") $("room-sub").textContent = "1日1回無料（0時にリセット）。チケットでもう1回。";
   $("g-s").hidden = !ns; $("g-s").textContent = `🌟 SR以上確定 ×${ns}`; $("g-s").disabled = !ns || spinning || frz;
   $("g-t").textContent = `🎟 チケットで回す ×${nt}`; $("g-t").disabled = !nt || spinning || frz;
   $("g-r").textContent = `✨ RR以上確定 ×${nr}`; $("g-r").disabled = !nr || spinning || frz;
@@ -1011,10 +1076,44 @@ function markKnown(key) {
 }
 const wait = ms => new Promise(r => setTimeout(r, ms));
 /* ---- ガチャマシンの演出：ダイヤルが回る → マシンが揺れる → 玉が出てくる → 色が次々に変わって、最後にレア度の色で止まる ---- */
-$("m-body").src = MACHINE_IMG; $("m-dial").src = DIAL_IMG;
-function paintBall(c) { $("g-ball").style.setProperty("--bc", c); }
+/* 確認の小窓（ブラウザの confirm は、アプリの中やホーム画面から開いたときに出ないことがあるので自前で出す） */
+function ask(title, sub, yes) {
+  return new Promise(res => {
+    $("cf-t").textContent = title; $("cf-s").textContent = sub || ""; $("cf-s").hidden = !sub; $("cf-yes").textContent = yes || "OK";
+    const done = v => { $("cfm").hidden = true; $("cf-yes").onclick = $("cf-no").onclick = $("cfm").onclick = null; res(v); };
+    $("cf-yes").onclick = () => done(true); $("cf-no").onclick = () => done(false);
+    $("cfm").onclick = e => { if (e.target === $("cfm")) done(false); };
+    $("cfm").hidden = false; $("cf-yes").focus();
+  });
+}
+/* ガチャの部屋（null＝入口、"daily"＝いつものガチャ、"xm"＝期間限定ガチャ） */
+let room = null;
+const mcls = c => "machine2" + (room === "xm" ? " xm" : "") + (c ? " " + c : "");
+function setRoom(r) {
+  if (r === "xm" && !evOpen()) r = null;
+  if (spinning) return;
+  const changed = r !== room; room = r;
+  $("g-lobby").hidden = !!r; $("g-room").hidden = !r;
+  if (!r) return;
+  const xm = r === "xm";
+  $("m-body").src = xm ? XMAS_MACHINE : MACHINE_IMG; $("m-dial").src = xm ? XMAS_DIAL : DIAL_IMG;
+  $("g-machine").className = mcls("");
+  $("g-go").hidden = xm; $("ev-go").hidden = !xm;
+  $("g-ratebox").hidden = xm; $("ev-ratebox").hidden = !xm; $("room-pity").hidden = !xm;
+  $("g-room").className = xm ? "room-xm" : "room-dl";
+  $("room-bg").hidden = false; $("room-bg").src = xm ? XMAS_BG : DAILY_BG;
+  $("room-ttl").textContent = xm ? EG.name : "いつものSPLガチャ";
+  if (changed) scrollTo(0, 0);
+  renderGacha();
+}
+// 玉＝カプセルの絵（レア度の色）。--bc は光り方に使う
+function paintBall(c, rid, open) {
+  const b = $("g-ball"), cap = CAPS[rid] || CAPS.C;
+  b.style.setProperty("--bc", c); b.style.setProperty("--cap", `url(${cap[open ? 1 : 0]})`);
+}
+Object.values(CAPS).flat().forEach(src => { const i = new Image(); i.src = src; }); // 先に読みこんでおく
 function resetMachine() {
-  $("g-machine").className = "machine2"; const b = $("g-ball"); b.className = "m-ball"; b.style.removeProperty("--bc"); $("m-chute").className = "m-chute";
+  $("g-machine").className = mcls(""); const b = $("g-ball"); b.className = "m-ball"; b.style.removeProperty("--bc"); $("m-chute").className = "m-chute";
   $("m-flash").className = "m-flash";
 }
 const R_COL = { C: "#fff8f2", R: "#3d9bff", RR: "#35d07f", SR: "#b15cff", SSR: "#ffd21f" };
@@ -1025,24 +1124,24 @@ async function machineShow(res, secret) {
   const finalCol = secret ? "#ff2d55" : R_COL[id] || res.rarity.color;
   const kaku = secret || Math.random() < (KAKUHEN[id] || 0);
   // SSR・シークレットの確変は、ときどき 白→紫→本当の色 の2段階
-  const steps = kaku ? ((secret || id === "SSR") && Math.random() < 0.5 ? [R_COL.SR, finalCol] : [finalCol]) : [];
+  const steps = kaku ? ((secret || id === "SSR") && Math.random() < 0.5 ? [["SR", R_COL.SR], [id, finalCol]] : [[id, finalCol]]) : [];
   m.scrollIntoView({ behavior: "smooth", block: "center" });
-  m.className = "machine2 turning"; await wait(1000);            // ダイヤルを回す
-  m.className = "machine2 shaking"; await wait(650);              // ガタガタ
-  m.className = "machine2";
-  paintBall(kaku ? R_COL.C : finalCol);
-  ball.className = "m-ball out"; await wait(520);                 // 取り出し口の奥から玉がコロン
+  m.className = mcls("turning"); await wait(1000);            // ダイヤルを回す
+  m.className = mcls("shaking"); await wait(650);              // ガタガタ
+  m.className = mcls("");
+  paintBall(kaku ? R_COL.C : finalCol, kaku ? "C" : id);
+  ball.className = "m-ball out"; await wait(520);                 // 取り出し口の奥からカプセルがコロン
   $("m-chute").className = "m-chute landed"; await wait(kaku ? 600 : 0); // 確変のときは白でしばらく静かに
-  for (const c of steps) {
+  for (const [rid, c] of steps) {
     ball.className = "m-ball out quake"; await wait(700);         // ブルブル…
     $("m-flash").className = "m-flash on"; await wait(120);       // ピカッ
-    paintBall(c); ball.className = "m-ball out up"; $("m-flash").className = "m-flash";
+    paintBall(c, rid); ball.className = "m-ball out up"; $("m-flash").className = "m-flash";
     await wait(900);
   }
   ball.className = "m-ball out final r-" + id + (secret ? " secret" : "");
-  m.className = "machine2 glow-" + id + (secret ? " glow-secret" : "");
+  m.className = mcls("glow-" + id + (secret ? " glow-secret" : ""));
   await wait(id === "C" ? 500 : id === "R" ? 700 : 1000);
-  ball.classList.add("open"); await wait(380);                    // パカッ
+  paintBall(finalCol, id, true); ball.classList.add("open"); await wait(520); // パカッ
 }
 
 /* ガチャを回す（デイリーでもチケットでも同じ演出） */
@@ -1064,12 +1163,52 @@ async function runDraw(key, save, drawn) {
       : res.dup ? (res.pity ? "目玉確定！…でも、もう持っていたので、かけら +1" : "もう持っていたので、かけら +1")
       : res.pity ? "目玉確定！" + { pre: "二つ名（前半）", suf: "二つ名（後半）" }[kind] + "をゲット！"
       : { pre: "二つ名（前半）をゲット！", suf: "二つ名（後半）をゲット！" }[kind];
-    queue.unshift({ kind: secret ? "シークレット！！" : `${res.rarity.id} ${res.rarity.name}！`, name: it.name, sub, cls: "gacha r-" + res.rarity.id + (secret ? " secret" : ""), burst: ["SR", "SSR"].includes(res.rarity.id) });
-    fxOn = false; spinning = false; nextFx();
+    spinning = false; showResult(res, secret);
   } catch (err) { alert(errText(err) + (String(err && err.code).includes("permission") ? "（端末の時計がずれていると回せないことがあります）" : "")); }
   resetMachine();
   spinning = false; renderGacha(); renderStamps();
 }
+/* ---- ガチャの結果（全画面：開いたカプセル・名前の札・会員証につける） ---- */
+function showResult(res, secret) {
+  const it = res.item, kind = it.kind, rid = res.rarity.id, g = $("gres");
+  const featured = !!it.ev && rid === "SSR";
+  g.className = "gres r-" + rid + (secret ? " secret" : "") + (it.ev ? " xm" : "");
+  g.style.backgroundImage = it.ev ? `linear-gradient(180deg, rgba(8,18,40,.25), rgba(8,18,40,.5) 55%, rgba(8,18,40,.92)), url(${XMAS_RESULT_BG})`
+    : `linear-gradient(180deg, rgba(13,9,10,.2), rgba(13,9,10,.45) 55%, rgba(13,9,10,.92)), url(${DAILY_BG})`;
+  $("gr-cap").src = (CAPS[rid] || CAPS.C)[1];
+  const plate = $("gr-plate"); plate.textContent = it.name;
+  plate.style.fontSize = (it.name.length > 10 ? 17 : it.name.length > 7 ? 21 : 26) + "px";
+  $("gr-badge").textContent = secret ? "シークレット！！" : rid + (featured ? " ・ 目玉" : " ・ " + res.rarity.name) + (res.pity ? "（確定）" : "");
+  const title = ["pre", "suf"].includes(kind);
+  $("gr-h").textContent = kind === "sp" ? `${res.sp} SP ゲット！` : kind === "ticket" ? `${res.ticket} SP 引換券！` : res.dup ? "もう持っていた！" : `「${it.name}」をゲット！`;
+  let p = "";
+  if (kind === "sp") p = `SPが ${res.sp} 増えました。`;
+  else if (kind === "ticket") p = "大会の受付で運営に見せると、SPに換えてもらえます（「持ち物」にあります）。";
+  else if (res.dup) p = `「${it.name}」はもう持っていたので、かけら +1。かけら ${SHARDS_NEED}個でコモン景品と交換できます。`;
+  else if (title) {
+    const other = kind === "pre" ? cur.tSuf : cur.tPre;
+    const on = col && col.names.find(t => t.id === other && t.got);
+    const partner = featured ? EV_POOL.find(x => x.r === "SSR" && x.id !== it.id) : null;
+    p = (kind === "pre" ? "二つ名の前半。" : "二つ名の後半。")
+      + (partner ? `${kind === "pre" ? "後半" : "前半"}の「${partner.name}」とそろえると「${kind === "pre" ? it.name + " " + partner.name : partner.name + " " + it.name}」に。`
+        : on ? `いまの${kind === "pre" ? "後半" : "前半"}とあわせると「${kind === "pre" ? it.name + " " + on.name : on.name + " " + it.name}」。` : "プロフィールで組み合わせて名乗れます。");
+  }
+  $("gr-p").textContent = p;
+  const canWear = title && !res.dup && !isFrozen(cur), worn = canWear && (kind === "pre" ? cur.tPre : cur.tSuf) === it.id;
+  const main = $("gr-main"); main.disabled = false;
+  main.textContent = canWear && !worn ? "会員証につける" : "OK";
+  main.onclick = async () => {
+    if (canWear && !worn) {
+      main.disabled = true;
+      try { await saveProfile(kind === "pre" ? { tPre: it.id } : { tSuf: it.id }); main.textContent = "会員証につけました ✓"; await wait(700); }
+      catch (err) { alert(errText(err)); }
+    }
+    closeResult();
+  };
+  $("gr-back").onclick = () => { closeResult(); location.hash = "#gacha/draw"; };
+  g.hidden = false; document.body.style.overflow = "hidden"; main.focus();
+}
+function closeResult() { $("gres").hidden = true; document.body.style.overflow = ""; fxOn = false; renderZukan(); nextFx(); }
 $("g-go").onclick = () => { if (todayDraw()) return; const day = dayNumber(); runDraw(day, res => api.drawGacha(me.uid, day, res)); };
 function unusedTickets(kind) {
   const used = new Set(myGacha.filter(x => x.tk).map(x => x.id));
@@ -1143,12 +1282,12 @@ function renderEv() {
   $("ev-cost").textContent = `1回 ${EG.cost} SP`;
   const f = $("ev-feat"); f.textContent = "";
   EV_POOL.filter(x => x.r === "SSR").forEach(x => {
-    const c = document.createElement("div"); c.className = "ev-card" + (owned.has(x.id) ? " got" : "");
+    const c = document.createElement("span"); c.className = "ev-card" + (owned.has(x.id) ? " got" : "");
     const sm = document.createElement("small"); sm.textContent = owned.has(x.id) ? "持ってる ✓" : "目玉 SSR";
     const b = document.createElement("b"); b.textContent = x.name; c.append(sm, b); f.append(c);
   });
   const got = EV_POOL.filter(x => owned.has(x.id)).length;
-  const c = document.createElement("div"); c.className = "ev-card all";
+  const c = document.createElement("span"); c.className = "ev-card all";
   const sm = document.createElement("small"); sm.textContent = "あつめた"; const b = document.createElement("b"); b.textContent = `${got} / ${EV_POOL.length}`;
   c.append(sm, b); f.append(c);
   const hadSSR = done.some(x => (itemOf(x.item) || {}).r === "SSR");
@@ -1157,12 +1296,17 @@ function renderEv() {
   const go = $("ev-go");
   go.disabled = spinning || frz || sp < EG.cost;
   go.textContent = frz ? "凍結中は回せません" : sp < EG.cost ? `SPが足りません（あと ${EG.cost - sp} SP）` : `🎁 ${EG.cost} SPで回す`;
-  $("ev-note").textContent = `いまのSP ${fmt(sp)} ・ チケットは使えません`;
+  $("room-pbar").style.width = $("ev-pbar").style.width; $("room-ptx").textContent = $("ev-ptx").textContent;
+  if (room === "xm") {
+    $("room-sub").textContent = `期間限定 ・ ${$("ev-left").textContent}（${$("ev-end").textContent}）`;
+    $("g-next").textContent = `1回 ${EG.cost} SP ・ いまのSP ${fmt(sp)} ・ チケットは使えません`;
+  }
 }
-$("ev-go").onclick = () => {
+$("ev-go").onclick = async () => {
   if (spinning || !cur || !evOpen() || isFrozen(cur)) return;
   const sp = cur.sp || 0; if (sp < EG.cost) return;
-  if (!confirm(`${EG.cost} SPを使って、${EG.name}を回しますか？\nSP ${fmt(sp)} → ${fmt(sp - EG.cost)}`)) return;
+  if (!(await ask(`${EG.cost} SPで回しますか？`, `${EG.name} ・ SP ${fmt(sp)} → ${fmt(sp - EG.cost)}`, `🎁 ${EG.cost} SPで回す`))) return;
+  if (spinning || (cur.sp || 0) < EG.cost) return;
   const done = evDone(), n = done.length + 1, id = `${EG.id}-${n}`;
   runDraw(id, res => api.drawEvent(me.uid, id, EG.cost, res, EG.name), () => drawEvent(me.uid, n, ownedSet(), done.map(x => x.item)));
 };
@@ -1292,7 +1436,7 @@ setInterval(() => { if (!$("tab-gacha").hidden) renderStamps(); }, 60000);
 $("g-ex").onclick = async () => {
   if (isFrozen(cur)) return;
   const id = $("g-exsel").value, x = itemOf(id); if (!x) return;
-  if (!confirm(`かけら${SHARDS_NEED}個で「${x.name}」と交換しますか？`)) return;
+  if (!(await ask(`「${x.name}」と交換しますか？`, `かけらを ${SHARDS_NEED}個 使います。`, "交換する"))) return;
   markKnown((x.kind === "award" ? "a:" : "n:") + x.id);
   try { await api.exchangeShards(me.uid, id); queue.unshift({ kind: "かけら交換！", name: x.name, sub: KIND[x.kind] + "をゲット！", cls: "title" }); fxOn = false; nextFx(); }
   catch (err) { alert(errText(err)); }
@@ -1518,12 +1662,12 @@ function renderTodo() {
   if (no >= 1 && !frz) { const left = SQUARES - cardStamps(no).length; item("🔖", "スタンプ", left <= 0 ? "コンプ！" : todayStamp() ? "押した ✓" : "まだ", left <= 0 || !!todayStamp(), "#gacha/stamp"); }
   else if (no < 1) item("🔖", "スタンプ", cardLabel(cardOf(1)).split("〜")[0] + "〜", true, "#gacha/stamp");
   // ガチャ
-  if (!frz) item("🎰", "ガチャ", todayDraw() ? "回した ✓" : "まだ", !!todayDraw(), "#gacha/draw");
+  if (!frz) item("🎰", "ガチャ", todayDraw() ? "回した ✓" : "まだ", !!todayDraw(), "#gacha/draw/daily");
   // プレゼント
   if (giftNow()) item("🎁", "プレゼント", "受け取れる！", false, "#gacha/draw", "gift");
   // チケット
   const nt = unusedTickets("t").length + unusedTickets("r").length + unusedTickets("s").length;
-  if (nt && !frz) item("🎟", "チケット", `${nt}枚あり`, false, "#gacha/draw", "g-tix");
+  if (nt && !frz) item("🎟", "チケット", `${nt}枚あり`, false, "#gacha/draw/daily", "g-tix");
   // イベント
   const up = events.filter(isUpcoming).sort((a, b) => (a.date || "").localeCompare(b.date || ""));
   const mine = up.find(e => ["ok", "wait", "in"].includes(myState(e).k));
@@ -1587,7 +1731,8 @@ const HELP = {
       "行けなくなったら「キャンセル」を押してね。"]),
   ]],
   gacha: () => ["ガチャって？", [
-    hPoints(["1日1回無料。毎日0時にリセットされます。",
+    hPoints(["ガチャタブでバナーを押すと、そのガチャのマシンの前に移動します。そこで回します。",
+      "いつものガチャは1日1回無料。毎日0時にリセットされます。",
       "チケット（スタンプ・レベルアップ・プレゼントでもらえる）があれば、もう1回回せます。",
       "期間中だけ「期間限定ガチャ」も出ます。1回 50 SPで、チケットは使えません。3回目までに目玉が出なければ、3回目は目玉が確定（1人1回だけ）。",
       "景品はSP・SP引換券・二つ名・特別賞。",
@@ -1742,7 +1887,7 @@ document.addEventListener("keydown", e => { if ($("coach").hidden) return; if (e
 const SEGS = { events: ["list", "rank"], gacha: ["draw", "stamp", "items"], profile: ["me", "zukan", "log", "set"] };
 const lastSeg = {};
 function route() {
-  const [t, sg] = (location.hash || "#card").slice(1).split("/");
+  const [t, sg, sub] = (location.hash || "#card").slice(1).split("/");
   const name = ["card", "events", "gacha", "profile"].includes(t) ? t : "card";
   for (const x of ["card", "events", "gacha", "profile"]) $("tab-" + x).hidden = x !== name;
   if (SEGS[name]) {
@@ -1751,7 +1896,7 @@ function route() {
     document.querySelectorAll(`.seg[data-tab="${name}"] [data-seg]`).forEach(b => { const on = b.dataset.seg === seg; b.setAttribute("aria-selected", on ? "true" : "false"); b.tabIndex = on ? 0 : -1; });
     document.querySelectorAll(`#tab-${name} [data-segp]`).forEach(x => { x.hidden = x.dataset.segp !== name + "/" + seg; });
   }
-  if (name === "gacha") { renderGacha(); renderStamps(); }
+  if (name === "gacha") { if (lastSeg.gacha === "draw") setRoom(["daily", "xm"].includes(sub) ? sub : null); renderGacha(); renderStamps(); }
   if (name === "card") renderTodo();
   document.querySelectorAll(".tabbar a").forEach(a => {
     a.setAttribute("aria-current", a.dataset.t === name ? "page" : "false");
