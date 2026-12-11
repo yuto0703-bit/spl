@@ -171,8 +171,13 @@
       <input id="ef-place" maxlength="40" placeholder="例：周南公立大学 3号館">
       <label for="ef-cap">定員 <small>（0 = 制限なし）</small></label>
       <input id="ef-cap" type="number" inputmode="numeric" min="0" max="500" value="0">
-      <label for="ef-max">チップ交換の上限 <small>（SP・空欄なら標準の上限、0なら交換なし）</small></label>
-      <input id="ef-max" type="number" inputmode="numeric" min="0" placeholder="例：50">
+      <div id="ef-basebox">
+        <label for="ef-base">基本のチップ <small>（全員に無料で配る点数・0ならなし）</small></label>
+        <input id="ef-base" type="number" inputmode="numeric" min="0" step="100" value="10000">
+        <label for="ef-max">SPで足せるチップの上限 <small>（リバイ・アドオン用。SP・空欄なら標準の上限、0ならなし）</small></label>
+        <input id="ef-max" type="number" inputmode="numeric" min="0" placeholder="例：100">
+        <p class="note" style="margin-top:4px">全員が基本のチップで始めて、飛んだときの復活（リバイ）や途中の追加（アドオン）にSPを使います（1 SP＝100点）。SPが少ない人も最初から遊べます。</p>
+      </div>
       <label for="ef-status">状態</label>
       <select id="ef-status"><option value="open">受付中（会員が申し込める）</option><option value="closed">締切（申込・キャンセル不可）</option><option value="done">終了</option></select>
       <label for="ef-note">説明 <small>（持ち物・ルールなど）</small></label>
@@ -271,7 +276,7 @@
 </div>
 
 <script type="module">
-import { api, isDemo, errText, eventKey, tierOf, capOf, isFrozen, deviceGroups, kindOf, NEWS_KINDS, NEWS_LINKS, levelOf, RANKED, rpDelta, rpOf, roundNames, dayRp, rankedText } from "./spl-core.js";
+import { api, isDemo, errText, eventKey, tierOf, capOf, isFrozen, deviceGroups, kindOf, NEWS_KINDS, NEWS_LINKS, levelOf, RANKED, rpDelta, rpOf, roundNames, dayRp, rankedText, baseChipsOf } from "./spl-core.js";
 import { fmtWhen } from "./spl-ui.js";
 import { drawFor, itemOf, dayNumber, OLD_RATES } from "./spl-gacha.js";
 import { AWARDS } from "./spl-titles.js";
@@ -393,7 +398,8 @@ function renderSel() {
   const ev = $("ev").value.trim(), used = usedHere(), cap = capNow(), left = Math.min(sel.sp, cap - used);
   $("s-used").textContent = !ev ? "上で大会名を入れると交換できます"
     : cap === 0 ? ((curEvByName() || {}).ranked ? `「${ev}」はランクマッチなので、SPのチップ交換はありません` : `「${ev}」はチップ交換なしの大会です`)
-    : `「${ev}」での交換：${fmt(used)} / 上限 ${fmt(cap)} SP（あと ${fmt(Math.max(left, 0))} SP 交換できます）` + (curEvByName() ? "" : "　※イベント設定がないので標準の上限");
+    : `「${ev}」での交換：${fmt(used)} / 上限 ${fmt(cap)} SP（あと ${fmt(Math.max(left, 0))} SP 交換できます）` + (curEvByName() ? "" : "　※イベント設定がないので標準の上限")
+      + (baseChipsOf(curEvByName()) ? `　※基本のチップ ${fmt(baseChipsOf(curEvByName()))}点は無料。ここはリバイ・アドオンの分` : "");
   const frz = isFrozen(sel);
   if (frz) $("s-used").textContent = "⛔ 凍結中の会員です。チップ交換はできません";
   document.querySelectorAll("#ex-steps .preset").forEach(b => (b.disabled = frz || !ev || +b.dataset.sp > left));
@@ -408,7 +414,7 @@ $("s-checkin").onclick = async () => {
   const evo = events.find(x => x.name === $("ev").value.trim()); if (!evo || !sel || busy) return;
   if (!(await ask(`${sel.name} さんを受付`, `「${evo.name}」の参加SPを付けます。`))) return;
   busy = true;
-  try { const r = await api.checkIn(evo.id, sel.uid, staff.uid); showResult("受付OK", `${grantedText(r.granted)}（残り ${fmt(r.balance)} SP）`); }
+  try { const r = await api.checkIn(evo.id, sel.uid, staff.uid); showResult("受付OK", `${grantedText(r.granted)}（残り ${fmt(r.balance)} SP）` + (baseChipsOf(evo) ? ` ／ チップ ${fmt(baseChipsOf(evo))}点を渡してください` : "")); }
   catch (e) { showErr(e); }
   busy = false;
 };
@@ -608,8 +614,9 @@ function openForm(e) {
   $("ef-place").value = e ? e.place || "" : ""; $("ef-cap").value = e ? e.capacity || 0 : 0;
   $("ef-status").value = e ? e.status : "open"; $("ef-note").value = e ? e.note || "" : "";
   $("ef-max").value = e && Number.isInteger(e.maxSp) ? e.maxSp : "";
+  $("ef-base").value = e ? (Number.isInteger(e.baseChips) ? e.baseChips : 0) : 10000;
   $("ef-kind").value = kindOf(e).id; kindInfo();
-  $("ef-ranked").checked = !!(e && e.ranked); $("ef-chips").value = (e && e.chips) || RANKED.startChips; $("ef-rounds").value = String((e && e.rounds) || 1); $("ef-levels").value = (e && e.levels) || 5; $("ef-rankbox").hidden = !$("ef-ranked").checked;
+  $("ef-ranked").checked = !!(e && e.ranked); $("ef-chips").value = (e && e.chips) || RANKED.startChips; $("ef-rounds").value = String((e && e.rounds) || 1); $("ef-levels").value = (e && e.levels) || 5; $("ef-rankbox").hidden = !$("ef-ranked").checked; $("ef-basebox").hidden = $("ef-ranked").checked;
   $("ef-del").hidden = !e; $("ef-msg").hidden = true; evShow("form");
 }
 $("ev-new").onclick = () => openForm(null);
@@ -619,12 +626,12 @@ const kindText = k => `参加 +${k.join} SP` + (k.places.some(x => x) ? ` ・ 1�
 EVENT_KINDS.forEach(k => { const o = document.createElement("option"); o.value = k.id; o.textContent = k.label; $("ef-kind").append(o); });
 function kindInfo() { $("ef-kindinfo").textContent = kindText(EVENT_KINDS.find(k => k.id === $("ef-kind").value) || kindOf(null)) + ($("ef-kind").value === "major" ? " ・ 8位以内は LEGEND の条件にもなります" : ""); }
 $("ef-kind").onchange = kindInfo;
-$("ef-ranked").onchange = () => { $("ef-rankbox").hidden = !$("ef-ranked").checked; };
+$("ef-ranked").onchange = () => { $("ef-rankbox").hidden = !$("ef-ranked").checked; $("ef-basebox").hidden = $("ef-ranked").checked; };
 $("ev-form").onsubmit = async e => {
   e.preventDefault();
   if (!$("ef-name").value.trim() || !$("ef-date").value) { $("ef-msg").textContent = "イベント名と日時を入れてください。"; $("ef-msg").hidden = false; return; }
   try {
-    const id = await api.saveEvent(editing, { name: $("ef-name").value, date: $("ef-date").value, place: $("ef-place").value, capacity: $("ef-cap").value, status: $("ef-status").value, kind: $("ef-kind").value, ranked: $("ef-ranked").checked, chips: $("ef-chips").value, rounds: $("ef-rounds").value, levels: $("ef-levels").value, note: $("ef-note").value, maxSp: $("ef-max").value });
+    const id = await api.saveEvent(editing, { name: $("ef-name").value, date: $("ef-date").value, place: $("ef-place").value, capacity: $("ef-cap").value, status: $("ef-status").value, kind: $("ef-kind").value, ranked: $("ef-ranked").checked, chips: $("ef-chips").value, rounds: $("ef-rounds").value, levels: $("ef-levels").value, note: $("ef-note").value, maxSp: $("ef-max").value, baseChips: $("ef-base").value });
     openEv(id);
   } catch (err) { $("ef-msg").textContent = errText(err); $("ef-msg").hidden = false; }
 };
@@ -653,7 +660,7 @@ function edErr(e) { $("ed-err").textContent = typeof e === "string" && /[^\x00-\
 async function doCheckIn(uid, name) {
   if (!curEv || busy) return;
   busy = true;
-  try { const r = await api.checkIn(curEv.id, uid, staff.uid); edMsg("受付OK", `${name || ""} さん ${grantedText(r.granted)}`); }
+  try { const r = await api.checkIn(curEv.id, uid, staff.uid); edMsg("受付OK", `${name || ""} さん ${grantedText(r.granted)}` + (baseChipsOf(curEv) ? ` ／ チップ ${fmt(baseChipsOf(curEv))}点を渡す` : "")); }
   catch (e) { edErr(e); }
   busy = false;
 }
