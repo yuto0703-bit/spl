@@ -59,7 +59,44 @@ export const POOL = [
 // 高レアの「名前だけ見せる」景品（目標になるように。シークレット枠は隠したまま）
 const SHOW_HIGH = ["sr-ichiman", "sr-densetsukyu", "sr-hero", "sr-daigakusei", "ssr-ikkaku", "ssr-chogekirea", "ssr-luckyman", "ssr-shujinko"];
 for (const x of POOL) if (SHOW_HIGH.includes(x.id)) x.show = true;
-export const itemOf = id => POOL.find(x => x.id === id);
+/* =====================================================================
+   期間限定ガチャ（SPを使って回す。チケットは使えません）
+   ・from〜to は日本時間の日の番号（dayNumber）。to の日の 23:59 まで
+   ・記録のIDは「id-回数」（例：xm-1, xm-2 …）。1回目から順番に
+   ・pity 回目までに目玉（SSR）が出ていなければ、その回は目玉が確定（1人1回だけ）
+   ・Cは入れない。もう持っている二つ名が出たら、かけら +1
+   ===================================================================== */
+export const EVENT_GACHA = {
+  id: "xm", name: "クリスマスガチャ", catch: "サンタがプレゼントをオールイン！",
+  cost: 50, from: 20799, to: 20812, // 2026/12/12〜12/25
+  pity: 3,
+  rates: { R: 60, RR: 28, SR: 9, SSR: 3 },
+};
+export const EV_POOL = [
+  ["xm-seiya", "聖夜の", "pre", "SSR"], ["xm-santa", "オールインサンタ", "suf", "SSR"],
+  ["xm-yukifuru", "雪降る", "pre", "SR"], ["xm-tonakai", "トナカイ", "suf", "SR"],
+  ["xm-suzu", "鈴を鳴らす", "pre", "RR"], ["xm-present", "プレゼント係", "suf", "RR"],
+  ["xm-fuyuyasumi", "冬休みの", "pre", "R"], ["xm-cake", "ケーキ番", "suf", "R"],
+].map(([id, name, kind, r]) => ({ id, name, kind, r, show: true, ev: EVENT_GACHA.id }));
+export const evOpen = (day = dayNumber()) => day >= EVENT_GACHA.from && day <= EVENT_GACHA.to;
+export const evDaysLeft = (day = dayNumber()) => EVENT_GACHA.to - day + 1;
+/* 何回目を回すか（n）と、もう持っている景品で結果を決める。前の回までの記録 past（item の配列）で目玉の確定を判断 */
+export function drawEvent(uid, n, owned = new Set(), past = []) {
+  const E = EVENT_GACHA, rnd = seeded(uid + ":" + E.id + "-" + n);
+  const tiers = RARITY.filter(t => E.rates[t.id]).map(t => ({ ...t, rate: E.rates[t.id] }));
+  const sum = tiers.reduce((a, t) => a + t.rate, 0);
+  let x = rnd() * sum, r = tiers[0];
+  for (const t of tiers) { if (x < t.rate) { r = t; break; } x -= t.rate; }
+  const hadSSR = past.some(id => (EV_POOL.find(p => p.id === id) || {}).r === "SSR");
+  const pity = n === E.pity && !hadSSR;
+  if (pity) r = tiers.find(t => t.id === "SSR");
+  let pool = EV_POOL.filter(p => p.r === r.id);
+  if (pity && pool.some(p => !owned.has(p.id))) pool = pool.filter(p => !owned.has(p.id));
+  const item = pool[Math.floor(rnd() * pool.length) % pool.length];
+  return { item, rarity: r, dup: owned.has(item.id), sp: 0, ticket: 0, pity };
+}
+
+export const itemOf = id => POOL.find(x => x.id === id) || EV_POOL.find(x => x.id === id);
 export const rarityOf = id => RARITY.find(x => x.id === id);
 
 /* 日本時間の「日」の番号（0時で切り替わる） */
