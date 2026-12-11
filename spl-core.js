@@ -3,7 +3,7 @@
    Firebase（本番）とデモモード（この端末だけに保存）の2通りで動きます。
    画面側はどちらでも同じ関数を呼ぶだけです。
    ===================================================================== */
-import { FIREBASE_CONFIG, WELCOME_SP, CHIPS_PER_SP, MAX_SP_PER_EVENT, TIERS, GRANT_PRESETS, EVENT_KINDS, RANKED } from "./spl-config.js";
+import { FIREBASE_CONFIG, WELCOME_SP, CHIPS_PER_SP, MAX_SP_PER_EVENT, TIERS, GRANT_PRESETS, EVENT_KINDS, RANKED, EARLY_SP } from "./spl-config.js";
 
 /* ランク（★つき） */
 const STAT_KEYS = ["join", "first", "win1", "win2", "win3", "top8", "bigwin", "invite", "help", "exchange", "lucky7"];
@@ -165,9 +165,13 @@ export function cleanEvent(d) {
 const preset = key => GRANT_PRESETS.find(g => g.key === key);
 export const kindOf = ev => EVENT_KINDS.find(k => k.id === (ev && ev.kind)) || EVENT_KINDS.find(k => k.id === "campus") || EVENT_KINDS[0];
 /* 受付で付けるSP：イベントの種類の参加SP、はじめての人には「はじめての参加」も */
-function checkInGrants(user, ev) {
+// イベントの日の0時（日本時間）。これより前の申込が「事前申込」
+export const eventDayStart = ev => { const d = String((ev && ev.date) || "").slice(0, 10); const t = Date.parse(d + "T00:00:00+09:00"); return isNaN(t) ? 0 : t; };
+export const isEarly = (entry, ev) => !!(EARLY_SP > 0 && entry && !entry.walkin && entry.at != null && eventDayStart(ev) && (entry.at.toMillis ? entry.at.toMillis() : +entry.at) < eventDayStart(ev));
+function checkInGrants(user, ev, entry) {
   const s = statsOf(user), out = [], k = kindOf(ev), f = preset("first");
   if (k.join > 0) out.push({ key: "join", sp: k.join, reason: `${k.label}に参加（${ev.name}）` });
+  if (isEarly(entry, ev)) out.push({ key: "early", sp: EARLY_SP, reason: `事前申込ボーナス（${ev.name}）` });
   if (f && s.join + s.first === 0) out.push({ key: "first", sp: f.sp, reason: `${f.label}（${ev.name}）` });
   return out;
 }
@@ -197,10 +201,12 @@ const msOf = t => (t && t.toMillis ? t.toMillis() : typeof t === "number" ? t : 
 function gachaList(pairs) {
   return pairs.map(([id, x]) => {
     id = String(id);
-    if (id.startsWith("x")) return { id, day: null, ...x, at: msOf(x.at) };
+    if (/^x\d/.test(id)) return { id, day: null, ...x, at: msOf(x.at) };
     if (/^[tr]-\d+$/.test(id)) return { id, day: null, tk: id[0], stampDay: +id.slice(2), ...x, at: msOf(x.at) };
     const pm = /^p([tr])\d+-(.+)$/.exec(id); // プレゼントのチケット（p t|r 番号 - プレゼントID）
     const lm = /^lv([rs]?)-(\d+)$/.exec(id); // レベルアップのチケット
+    const em = /^(xm)-(\d{1,2})$/.exec(id); // 期間限定ガチャ（xm-回数。lv- と区別するため名前を決め打ち）
+    if (em) return { id, day: null, ev: em[1], evN: +em[2], stampDay: Math.floor((msOf(x.at) + 9 * 3600e3) / 864e5), ...x, at: msOf(x.at) };
     if (lm) return { id, day: null, tk: lm[1] || "t", lvTicket: +lm[2], stampDay: Math.floor((msOf(x.at) + 9 * 3600e3) / 864e5), ...x, at: msOf(x.at) };
     if (pm) return { id, day: null, tk: pm[1], gift: pm[2], stampDay: Math.floor((msOf(x.at) + 9 * 3600e3) / 864e5), ...x, at: msOf(x.at) };
     return { id, day: +id, ...x, at: msOf(x.at) };
@@ -410,6 +416,15 @@ function demoApi() {
       if (r.sp > 0) { const u = db.users[uid]; u.sp += r.sp; u.earned += r.sp; addHist(uid, { type: "gacha", amount: r.sp, reason: "デイリーガチャ", balance: u.sp }); }
       save();
     },
+    async drawEvent(uid, id, cost, r, label) {
+      if (isFrozen(db.users[uid])) throw fail("frozen");
+      const u = db.users[uid], g = (db.gacha[uid] ||= {});
+      if (g[id]) throw fail("ticket-used");
+      if ((u.sp || 0) < cost) throw fail("not-enough");
+      g[id] = gachaDoc(r, Date.now());
+      u.sp -= cost; addHist(uid, { type: "gacha", amount: -cost, reason: label, balance: u.sp });
+      save();
+    },
     watchStamps(uid, cb) { const f = () => cb(stampList(Object.entries(db.stamps[uid] || {}))); subs.add(f); later(f); return () => subs.delete(f); },
     async getStamps(uid) { return stampList(Object.entries(db.stamps[uid] || {})); },
     async pressStamp(uid, day, cardNo, r) {
@@ -494,7 +509,7 @@ function demoApi() {
       const u = db.users[uid]; if (!u) throw fail("no-member");
       const ents = (db.entries[eid] ||= {}); const x = ents[uid];
       if (x && x.checkedIn) throw fail("already-in");
-      const gs = checkInGrants(u, ev), r = applyGrants(u, gs);
+      const gs = checkInGrants(u, ev, x), r = applyGrants(u, gs);
       ents[uid] = { ...(x || { name: u.name, at: Date.now(), walkin: true }), checkedIn: true, checkedAt: Date.now() };
       Object.assign(u, { sp: r.sp, earned: r.earned, stats: r.stats, attended: [...new Set([...(u.attended || []), eid])] });
       r.hist.forEach(h => addHist(uid, { ...h, by }));
@@ -627,6 +642,18 @@ async function firebaseApi() {
         }
       });
     },
+    async drawEvent(uid, id, cost, r, label) {
+      const uRef = F.doc(fs, "users", uid), gRef = F.doc(fs, "users", uid, "gacha", id);
+      return F.runTransaction(fs, async t => {
+        const [us, gs] = [await t.get(uRef), await t.get(gRef)];
+        if (gs.exists()) throw fail("ticket-used");
+        const u = us.data(); if ((u.sp || 0) < cost) throw fail("not-enough");
+        const balance = u.sp - cost;
+        t.set(gRef, { ...gachaDoc(r), at: F.serverTimestamp() });
+        t.update(uRef, { sp: balance, lastEv: id });
+        t.set(F.doc(fs, "users", uid, "history", "g" + id), { type: "gacha", amount: -cost, reason: label, balance, at: F.serverTimestamp() });
+      });
+    },
     watchStamps(uid, cb) {
       return F.onSnapshot(F.collection(fs, "users", uid, "stamps"), s => cb(stampList(s.docs.map(d => [d.id, d.data()]))), () => cb([]));
     },
@@ -746,7 +773,7 @@ async function firebaseApi() {
         const [es, us, xs] = [await t.get(evRef), await t.get(uRef), await t.get(xRef)];
         if (!es.exists()) throw fail("no-ev"); if (!us.exists()) throw fail("no-member");
         if (xs.exists() && xs.data().checkedIn) throw fail("already-in");
-        const u = us.data(), gs = checkInGrants(u, es.data()), r = applyGrants(u, gs);
+        const u = us.data(), gs = checkInGrants(u, es.data(), xs.exists() ? xs.data() : null), r = applyGrants(u, gs);
         if (xs.exists()) t.update(xRef, { checkedIn: true, checkedAt: F.serverTimestamp() });
         else t.set(xRef, { name: u.name, at: F.serverTimestamp(), checkedIn: true, checkedAt: F.serverTimestamp(), walkin: true });
         t.update(uRef, { sp: r.sp, earned: r.earned, stats: r.stats, attended: F.arrayUnion(eid) });
