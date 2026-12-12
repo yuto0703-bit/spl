@@ -136,6 +136,7 @@ export function cleanProfile(p, d) {
     tAward: /^[a-z0-9-]{0,24}$/.test(d.tAward || "") ? d.tAward || "" : "",
   };
   if (typeof d.hidePulls === "boolean") out.hidePulls = d.hidePulls; // ガチャの当たりをみんなに見せない
+  if (typeof d.tPlate === "string" && /^[a-z0-9-]{0,24}$/.test(d.tPlate)) out.tPlate = d.tPlate; // ネームプレート
   return out;
 }
 
