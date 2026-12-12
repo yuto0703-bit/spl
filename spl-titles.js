@@ -76,10 +76,10 @@ export const PRE = [
   { id: "fuyu", name: "冬の", cond: "1〜3月に大会か練習会に参加", p: f => n(f.season.has("winter") ? 1 : 0, 1) },
   // ランクの二つ名（ランクマッチのRP。いちど届けば、そのあと下がっても消えません）
   { id: "hakugin", name: "白銀の", cond: "ランクマッチでSILVERに到達（1,300 RP）", p: f => rpN(f, 1300), ranked: true },
-  { id: "ougon", name: "黄金の", cond: "ランクマッチでGOLDに到達（1,800 RP）", p: f => rpN(f, 1800), ranked: true },
-  { id: "hakkin", name: "白金の", cond: "ランクマッチでPLATINUMに到達（2,450 RP）", p: f => rpN(f, 2450), ranked: true },
-  { id: "shikkoku", name: "漆黒の", cond: "ランクマッチでBLACKに到達（3,250 RP）", p: f => rpN(f, 3250), ranked: true },
-  { id: "shinku", name: "真紅の", cond: "？？？", p: f => rpN(f, 4500), hidden: true, ranked: true },
+  { id: "ougon", name: "黄金の", cond: "ランクマッチでGOLDに到達（2,300 RP）", p: f => rpN(f, 2300), ranked: true },
+  { id: "hakkin", name: "白金の", cond: "ランクマッチでPLATINUMに到達（3,300 RP）", p: f => rpN(f, 3300), ranked: true },
+  { id: "shikkoku", name: "漆黒の", cond: "ランクマッチでBLACKに到達（4,600 RP）", p: f => rpN(f, 4600), ranked: true },
+  { id: "shinku", name: "真紅の", cond: "？？？", p: f => rpN(f, 7000), hidden: true, ranked: true },
   // ランクマッチの二つ名
   { id: "shokaku", name: "昇格の", cond: "ランクマッチで初めて★かランクが上がる", p: f => n(f.bestIdx, 1), ranked: true },
   { id: "kenjitsu", name: "堅実な", cond: "ランクマッチで5試合続けてRPが減らない", p: f => n(f.rp.bestStreak, 5), ranked: true },
@@ -144,7 +144,7 @@ export const SUF = [
   // ランクマッチの二つ名
   { id: "chip-leader", name: "チップリーダー", cond: "ランクマッチでチップ1位を5回", p: f => n(f.rp.top, 5), ranked: true },
   { id: "darkhorse", name: "ダークホース", cond: "BRONZEかSILVERのときに、ランクマッチでチップ1位", p: f => n(f.rp.dark, 1), ranked: true },
-  { id: "high-roller", name: "ハイローラー", cond: "ランクマッチでBLACKに到達", p: f => rpN(f, 3250), ranked: true },
+  { id: "high-roller", name: "ハイローラー", cond: "ランクマッチでBLACKに到達", p: f => rpN(f, 4600), ranked: true },
   { id: "founder", name: "創設メンバー", cond: "第0回大会に参加（もう取れない限定）", p: f => n(f.founder ? 1 : 0, 1), limited: true },
   // レベルの二つ名
   { id: "lv-minarai", name: "見習い", cond: "Lv.5になる", p: f => n(f.level, 5), lvT: true },
@@ -190,7 +190,7 @@ export const BADGES = [
   { id: "rankup", name: "ランクアップ", unit: "段階あげた（最高ランク）", steps: [5, 10, 15], v: f => f.stepIdx },
   { id: "ranked-warrior", name: "ランクマッチ戦士", unit: "試合", steps: [10, 50, 200], v: f => f.rp.games },
   { id: "rp-hunter", name: "RPハンター", unit: "RP（増えた分の合計）", steps: [1000, 5000, 20000], v: f => f.rp.plus },
-  { id: "itadaki", name: "頂への道", unit: "RP（最高）", steps: [1800, 2450, 3250], v: f => f.rpBest, note: "銅＝GOLD・銀＝PLATINUM・金＝BLACK に届く" },
+  { id: "itadaki", name: "頂への道", unit: "RP（最高）", steps: [2300, 3300, 4600], v: f => f.rpBest, note: "銅＝GOLD・銀＝PLATINUM・金＝BLACK に届く" },
   { id: "lv-craft", name: "レベル職人", unit: "レベル", steps: [10, 30, 99], v: f => f.level, note: "金になると「👑 Lv.99」の勲章" },
   { id: "star-collector", name: "星の収集家", unit: "★", steps: [1, 5, 10], v: f => f.star, note: "Lv.99のあと、★が増えるたびに" },
   { id: "award-collector", name: "特別賞コレクター", unit: "種類", steps: [1, 5, 12], v: f => f.awards, note: "運営特別賞を集める" },
@@ -201,7 +201,7 @@ export const MEDAL = ["", "銅", "銀", "金"];
 /* 隠し称号（手に入れるまで条件は秘密） */
 export const HIDDEN = [
   { id: "h-founder", name: "創設メンバー", cond: "第0回大会に参加した", ok: f => f.founder },
-  { id: "h-ruby", name: "RUBY", cond: "ランクマッチで 4,500 RP に到達した", ok: f => f.rpBest >= 4500 },
+  { id: "h-ruby", name: "RUBY", cond: "ランクマッチで 7,000 RP に到達した", ok: f => f.rpBest >= 7000 },
   { id: "h-renpa", name: "連覇", cond: "2大会連続で優勝した（練習会はのぞく）", ok: f => f.repeat },
   { id: "h-beginner", name: "ビギナーズラック", cond: "初めて出た大会（練習会はのぞく）で優勝した", ok: f => f.beginnerWin },
   { id: "h-lucky7", name: "ラッキー7", cond: "残高がぴったり 777 SP になった", ok: f => f.lucky7 },
