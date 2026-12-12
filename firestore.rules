@@ -1,6 +1,6 @@
 rules_version = '2';
 // SPL 会員システムのセキュリティルール
-// ・会員が自分で変えられるのは名前・学年・二つ名（前半・後半）・当たりを見せるかどうかだけ。
+// ・会員が自分で変えられるのは名前・学年・二つ名（前半・後半）・ネームプレート・当たりを見せるかどうかだけ。
 //   SP・ランク・戦績は運営しか動かせません。
 // ・新規登録のときだけ、ボーナス 50 SP（WELCOME）で口座を作れます。
 // ・イベントへの申込とキャンセルは本人ができます（受付・結果は運営だけ）。
@@ -65,7 +65,8 @@ service cloud.firestore {
 
       // 本人はプロフィールだけ変更できる
       allow update: if (isMe(uid)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','grade','tPre','tSuf','tAward','hidePulls'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','grade','tPre','tSuf','tAward','hidePulls','tPlate'])
+          && request.resource.data.get('tPlate', '') is string && request.resource.data.get('tPlate', '').matches('^[a-z0-9-]{0,24}$')
           && okName(request.resource.data) && okGrade(request.resource.data)
           && request.resource.data.get('hidePulls', false) is bool
           && okId(request.resource.data, 'tPre') && okId(request.resource.data, 'tSuf') && okId(request.resource.data, 'tAward'))
