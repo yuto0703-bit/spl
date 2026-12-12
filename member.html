@@ -123,8 +123,6 @@
         <button class="qr" id="m-qr" type="button" aria-label="QRコードを大きく表示"></button>
       </div>
     </div>
-    <p class="cardhint">受付でこの画面（QRか会員番号）を見せてね <button class="hlink" type="button" data-help="sp">SPって？</button></p>
-
     <!-- レベルとランク：1行ずつ。押すと説明／ランクマッチの画面へ -->
     <div class="status">
       <button class="st" id="st-lv" type="button" data-help="level" aria-describedby="st-lv-sub">
@@ -148,6 +146,8 @@
         <span class="st-go" aria-hidden="true">›</span>
       </a>
     </div>
+    <p class="cardhint">受付でこの画面（QRか会員番号）を見せてね <button class="hlink" type="button" data-help="sp">SPって？</button></p>
+
   </div>
 
   <!-- イベント -->
@@ -362,6 +362,13 @@
         <p class="msg" id="e-msg" hidden></p>
       </form>
       <div class="panel" style="margin-top:12px">
+        <p class="gh">ネームプレート</p>
+        <p class="note" style="margin-top:4px">ランキングとイベントの参加者一覧で、名前の行の見た目が変わります。</p>
+        <ul class="list nplist" id="np-list" style="margin-top:10px"></ul>
+        <p class="note" id="np-rest" style="margin-top:8px"></p>
+        <p class="note" id="np-msg"></p>
+      </div>
+      <div class="panel" style="margin-top:12px">
         <label class="chk"><input type="checkbox" id="e-pulls"> <span>ガチャでSR・SSRが出たら「みんなの当たり」に名前を出す</span></label>
         <p class="note" id="e-pmsg">オフにすると、これまでに出た自分の当たりも消えます。</p>
       </div>
@@ -490,7 +497,9 @@ import { POOL, RARITY, itemOf, rarityOf, dayNumber, msUntilNext, drawFor, EVENT_
 import { shardsOf, SHARDS_NEED, PULL_RARITIES } from "./spl-core.js";
 import { SQUARES, MILESTONES, cardNoOf, cardOf, cardLabel, rewardFor } from "./spl-stamps.js";
 import { MACHINE_IMG, DIAL_IMG } from "./spl-art.js";
-import { XMAS_BANNER, SPL_BANNER, DAILY_BG } from "./spl-art-banners.js";
+import { XMAS_BANNER, SPL_BANNER, DAILY_BG, CYBER_GIRL } from "./spl-art-banners.js";
+import { PLATES, plateOf, ownedPlates, applyPlate, plateLook, stepInfo, ROUTE_NAME } from "./spl-plates.js";
+import { PLATE_ART } from "./spl-art-plates.js";
 import { XMAS_MACHINE, XMAS_DIAL, XMAS_BG, XMAS_RESULT_BG } from "./spl-art-xmas.js";
 import { CAPS } from "./spl-art-caps.js";
 import { GRANT_PRESETS, CHIPS_PER_SP, MAX_SP_PER_EVENT, TIERS, EVENT_KINDS, EARLY_SP } from "./spl-config.js";
@@ -645,14 +654,28 @@ function renderRpLog(p) {
 let ranking = [], rkSig = -1;
 /* ランキングに出す称号（二つ名／勲章）。ガチャ・スタンプの称号もあるので、その人の記録を読んで計算 */
 const titleCache = {};
+const fetchCache = {};
+const fetchOf = uid => (fetchCache[uid] ||= Promise.all([api.getGacha(uid).catch(() => []), api.getStamps(uid).catch(() => [])]));
 function titleOf(p) {
   if (cur && p.uid === cur.uid && col) return Promise.resolve(fullTitle(cur, col));
   if (!p.tPre && !p.tSuf && !p.tAward) return Promise.resolve("");
   const key = p.uid + "|" + p.tPre + "|" + p.tSuf + "|" + p.tAward;
-  return (titleCache[key] ||= Promise.all([api.getGacha(p.uid).catch(() => []), api.getStamps(p.uid).catch(() => [])])
+  return (titleCache[key] ||= fetchOf(p.uid)
     .then(([g, st]) => { const q = withGacha({ ...p, gacha: g, stamps: st }); return fullTitle(q, collectionOf(q, events)); })
     .catch(() => ""));
 }
+/* 付けているネームプレートの見た目（持っているときだけ）。持っていなければ ""。絵のものは "art:gold2" など */
+const plateCache = {};
+function plateFor(p) {
+  if (!p || !p.tPlate || !plateOf(p.tPlate)) return Promise.resolve("");
+  if (cur && p.uid === cur.uid && col) return Promise.resolve(myPlates().has(p.tPlate) ? plateLook(p.tPlate, col.facts, cur) : "");
+  const key = p.uid + "|" + p.tPlate + "|" + (p.rp || 0);
+  return (plateCache[key] ||= fetchOf(p.uid)
+    .then(([g, st]) => { const q = withGacha({ ...p, gacha: g, stamps: st }), c = collectionOf(q, events); return ownedPlates(q.gacha, c, q).has(p.tPlate) ? plateLook(p.tPlate, c.facts, q) : ""; })
+    .catch(() => ""));
+}
+const myPlates = () => ownedPlates(myGacha.map(x => x.item), col, cur);
+const putPlate = (el, look) => applyPlate(el, look, PLATE_ART, CYBER_GIRL);
 // 同じRPの人は同じ順位（1位, 1位, 3位…）
 const placeOf = i => (i < 0 ? 0 : ranking.findIndex(x => x.rp === ranking[i].rp) + 1);
 const tieOf = i => i >= 0 && ranking.filter(x => x.rp === ranking[i].rp).length > 1;
@@ -680,6 +703,7 @@ async function loadRanking() {
     btn.append(no, mid, b); btn.onclick = () => openPerson(x.uid);
     li.append(btn); ol.append(li);
     titleOf(x).then(tx => { ttl.textContent = tx; ttl.hidden = !tx; });
+    plateFor(x).then(look => putPlate(li, look));
   });
   if (ranking.length > 10) {
     const li = document.createElement("li"); li.className = "rkmore"; li.style.cssText = "background:none;border:0;box-shadow:none;padding:8px 0 0";
@@ -693,7 +717,7 @@ async function loadRanking() {
 }
 
 /* ---- プロフィールと二つ名 ---- */
-const saveProfile = patch => api.updateProfile(me.uid, { name: cur.name, grade: cur.grade, tPre: cur.tPre, tSuf: cur.tSuf, tAward: cur.tAward, ...patch });
+const saveProfile = patch => api.updateProfile(me.uid, { name: cur.name, grade: cur.grade, tPre: cur.tPre, tSuf: cur.tSuf, tAward: cur.tAward, ...(cur.tPlate ? { tPlate: cur.tPlate } : {}), ...patch });
 let formDirty = false;
 $("f-edit").addEventListener("input", () => (formDirty = true));
 
@@ -747,6 +771,7 @@ function renderMine() {
   const twin = fullTitle(cur, col);
   $("m-title").hidden = !twin; $("m-title").textContent = twin;
   const pv = $("p-preview"); pv.textContent = ""; pv.append(profileCard(pg, events));
+  renderPlates();
   // 二つ名のえらぶ欄
   for (const [id, part, key] of [["tw-pre", "pre", "tPre"], ["tw-suf", "suf", "tSuf"]]) {
     const sel = $(id); sel.textContent = "";
@@ -988,7 +1013,7 @@ function stopConfetti() { cancelAnimationFrame(confRaf); const c = $("fx-canvas"
 
 /* ---- デイリーガチャ ---- */
 let myGacha = [], stopG = null, spinning = false;
-const KIND = { sp: "SP", ticket: "SP引換券", pre: "二つ名（前半）", suf: "二つ名（後半）", award: "特別賞" };
+const KIND = { sp: "SP", ticket: "SP引換券", pre: "二つ名（前半）", suf: "二つ名（後半）", award: "特別賞", plate: "ネームプレート" };
 (function rates() {
   const box = $("g-rates");
   for (const r of RARITY) {
@@ -998,7 +1023,7 @@ const KIND = { sp: "SP", ticket: "SP引換券", pre: "二つ名（前半）", su
     sm.append(a, n, pc); d.append(sm);
     const ul = document.createElement("ul");
     const items = POOL.filter(x => x.r === r.id && !x.secret);
-    items.filter(x => x.show).forEach(x => { const li = document.createElement("li"); li.textContent = KIND[x.kind] + "：" + x.name; ul.append(li); });
+    items.filter(x => x.show).forEach(x => { const li = document.createElement("li"); li.textContent = x.kind === "plate" ? "ネームプレート：" + x.name.replace(/^プレート「(.*)」$/, "$1") : KIND[x.kind] + "：" + x.name; ul.append(li); });
     const hid = items.filter(x => !x.show).length;
     if (hid) { const li = document.createElement("li"); li.className = "secretli"; li.textContent = `ほか ？？？ × ${hid}（シークレット）`; ul.append(li); }
     if (r.id === "SSR") { const li = document.createElement("li"); li.className = "secretli"; li.textContent = "さらにまれに、もっとすごいシークレット枠が…"; ul.append(li); }
@@ -1180,27 +1205,30 @@ function showResult(res, secret) {
   plate.style.fontSize = (it.name.length > 10 ? 17 : it.name.length > 7 ? 21 : 26) + "px";
   $("gr-badge").textContent = secret ? "シークレット！！" : rid + (featured ? " ・ 目玉" : " ・ " + res.rarity.name) + (res.pity ? "（確定）" : "");
   const title = ["pre", "suf"].includes(kind);
-  $("gr-h").textContent = kind === "sp" ? `${res.sp} SP ゲット！` : kind === "ticket" ? `${res.ticket} SP 引換券！` : res.dup ? "もう持っていた！" : `「${it.name}」をゲット！`;
+  const isPlate = kind === "plate", plName = isPlate ? (plateOf(it.plate) || { name: it.name }).name : "";
+  $("gr-h").textContent = kind === "sp" ? `${res.sp} SP ゲット！` : kind === "ticket" ? `${res.ticket} SP 引換券！` : res.dup ? "もう持っていた！" : isPlate ? `ネームプレート「${plName}」をゲット！` : `「${it.name}」をゲット！`;
+  if (isPlate) { plate.textContent = plName; plate.style.fontSize = (plName.length > 8 ? 18 : 24) + "px"; }
   let p = "";
   if (kind === "sp") p = `SPが ${res.sp} 増えました。`;
   else if (kind === "ticket") p = "大会の受付で運営に見せると、SPに換えてもらえます（「持ち物」にあります）。";
   else if (res.dup) p = `「${it.name}」はもう持っていたので、かけら +1。かけら ${SHARDS_NEED}個でコモン景品と交換できます。`;
+  else if (isPlate) p = "ランキングやイベントの参加者一覧で、あなたの名前の行がこの見た目になります。プロフィールの「設定」でいつでも付け替えられます。";
   else if (title) {
     const other = kind === "pre" ? cur.tSuf : cur.tPre;
     const on = col && col.names.find(t => t.id === other && t.got);
-    const partner = featured ? EV_POOL.find(x => x.r === "SSR" && x.id !== it.id) : null;
+    const partner = featured ? EV_POOL.find(x => x.r === "SSR" && x.kind === (kind === "pre" ? "suf" : "pre")) : null;
     p = (kind === "pre" ? "二つ名の前半。" : "二つ名の後半。")
       + (partner ? `${kind === "pre" ? "後半" : "前半"}の「${partner.name}」とそろえると「${kind === "pre" ? it.name + " " + partner.name : partner.name + " " + it.name}」に。`
         : on ? `いまの${kind === "pre" ? "後半" : "前半"}とあわせると「${kind === "pre" ? it.name + " " + on.name : on.name + " " + it.name}」。` : "プロフィールで組み合わせて名乗れます。");
   }
   $("gr-p").textContent = p;
-  const canWear = title && !res.dup && !isFrozen(cur), worn = canWear && (kind === "pre" ? cur.tPre : cur.tSuf) === it.id;
+  const canWear = (title || isPlate) && !res.dup && !isFrozen(cur), worn = canWear && (isPlate ? cur.tPlate === it.plate : (kind === "pre" ? cur.tPre : cur.tSuf) === it.id);
   const main = $("gr-main"); main.disabled = false;
-  main.textContent = canWear && !worn ? "会員証につける" : "OK";
+  main.textContent = canWear && !worn ? (isPlate ? "ネームプレートにつける" : "会員証につける") : "OK";
   main.onclick = async () => {
     if (canWear && !worn) {
       main.disabled = true;
-      try { await saveProfile(kind === "pre" ? { tPre: it.id } : { tSuf: it.id }); main.textContent = "会員証につけました ✓"; await wait(700); }
+      try { await saveProfile(isPlate ? { tPlate: it.plate } : kind === "pre" ? { tPre: it.id } : { tSuf: it.id }); main.textContent = "つけました ✓"; await wait(700); }
       catch (err) { alert(errText(err)); }
     }
     closeResult();
@@ -1217,6 +1245,38 @@ function unusedTickets(kind) {
   const fromLevel = cur ? levelTicketIds(cur, kind).filter(id => !used.has(id)) : [];
   return [...fromLevel, ...fromGifts, ...fromStamps];
 }
+/* ---- ネームプレートを選ぶ（プロフィール → 設定） ---- */
+function renderPlates() {
+  const ul = $("np-list"); if (!ul || !cur || !col) return;
+  const owned = myPlates(), curId = owned.has(cur.tPlate) ? cur.tPlate : "";
+  ul.textContent = "";
+  const row = (id, label, sub) => {
+    const li = document.createElement("li"); li.className = "nprow" + (id === curId ? " on" : "");
+    const b = document.createElement("button"); b.type = "button"; b.disabled = isFrozen(cur);
+    const m = document.createElement("span"); m.className = "rkm";
+    const t = document.createElement("span"); t.className = "rkt"; const nm = document.createElement("span"); nm.className = "rknm"; nm.textContent = label; t.append(nm);
+    const s2 = document.createElement("small"); s2.className = "rkttl"; s2.textContent = sub; m.append(t, s2);
+    const st = document.createElement("b"); st.className = "npst"; st.textContent = id === curId ? "つけている ✓" : "つける";
+    b.append(m, st); li.append(b); ul.append(li);
+    if (id) requestAnimationFrame(() => putPlate(li, plateLook(id, col.facts, cur)));
+    b.onclick = async () => {
+      if (id === curId) return;
+      $("np-msg").textContent = "";
+      try { await saveProfile({ tPlate: id }); $("np-msg").textContent = id ? `「${label}」を付けました。` : "ネームプレートを外しました。"; loadRanking(); }
+      catch (err) { $("np-msg").textContent = errText(err); }
+    };
+  };
+  row("", "なし", "いつもの見た目");
+  for (const p of PLATES.filter(p => owned.has(p.id))) {
+    const inf = stepInfo(p, col.facts, cur);
+    const label = p.route === "auto" ? `${p.name}（${inf.name}）` : p.name;
+    const sub = p.route === "auto" ? (p.id === "rank" ? "ランクに合わせて変わる" : inf.next) : ROUTE_NAME[p.route] + (p.cond ? "：" + p.cond : "");
+    row(p.id, label, sub);
+  }
+  const rest = PLATES.filter(p => !owned.has(p.id) && (p.route !== "xmas" || evOpen())).length;
+  $("np-rest").textContent = rest ? `まだ持っていないプレート：あと ${rest}種` : "全部のプレートを持っています！";
+}
+
 /* ---- みんなの当たり（SR・SSR） ---- */
 let pulls = [], stopPL = null;
 function whenLabel(ms) {
@@ -1263,7 +1323,7 @@ $("ev-ban").src = XMAS_BANNER; $("dl-ban").src = SPL_BANNER; $("ev-ban").alt = `
     const a = document.createElement("b"); a.textContent = r.id; const n = document.createElement("span"); n.textContent = r.name; const pc = document.createElement("em"); pc.textContent = EG.rates[r.id] + "%";
     sm.append(a, n, pc); d.append(sm);
     const ul = document.createElement("ul");
-    EV_POOL.filter(x => x.r === r.id).forEach(x => { const li = document.createElement("li"); li.textContent = KIND[x.kind] + "：" + x.name + (r.id === "SSR" ? "（目玉）" : ""); ul.append(li); });
+    EV_POOL.filter(x => x.r === r.id).forEach(x => { const li = document.createElement("li"); li.textContent = (x.kind === "plate" ? "ネームプレート：" + x.name.replace(/^プレート「(.*)」$/, "$1") : KIND[x.kind] + "：" + x.name) + (r.id === "SSR" ? "（目玉）" : ""); ul.append(li); });
     d.append(ul); box.append(d);
   }
   const p = document.createElement("p"); p.className = "rate-hi";
@@ -1281,11 +1341,15 @@ function renderEv() {
   $("ev-end").textContent = `${end.getUTCMonth() + 1}/${end.getUTCDate()}まで`;
   $("ev-cost").textContent = `1回 ${EG.cost} SP`;
   const f = $("ev-feat"); f.textContent = "";
-  EV_POOL.filter(x => x.r === "SSR").forEach(x => {
+  EV_POOL.filter(x => x.r === "SSR" && x.kind !== "plate").forEach(x => {
     const c = document.createElement("span"); c.className = "ev-card" + (owned.has(x.id) ? " got" : "");
     const sm = document.createElement("small"); sm.textContent = owned.has(x.id) ? "持ってる ✓" : "目玉 SSR";
     const b = document.createElement("b"); b.textContent = x.name; c.append(sm, b); f.append(c);
   });
+  { const pls = EV_POOL.filter(x => x.kind === "plate"), n = pls.filter(x => owned.has(x.id)).length;
+    const c = document.createElement("span"); c.className = "ev-card pl" + (n === pls.length ? " got" : "");
+    const sm = document.createElement("small"); sm.textContent = n === pls.length ? "持ってる ✓" : "目玉 SSR"; const b = document.createElement("b"); b.textContent = `プレート ${pls.length}種`;
+    c.append(sm, b); f.append(c); }
   const got = EV_POOL.filter(x => owned.has(x.id)).length;
   const c = document.createElement("span"); c.className = "ev-card all";
   const sm = document.createElement("small"); sm.textContent = "あつめた"; const b = document.createElement("b"); b.textContent = `${got} / ${EV_POOL.length}`;
@@ -1533,6 +1597,7 @@ function evCard(e) {
         const t = tierOf(p);
         tg.className = "tg " + t.id; tg.textContent = stepLabel(t); tg.hidden = false;
         titleOf(p).then(tx => { ttl.textContent = tx; ttl.hidden = !tx; });
+        plateFor(p).then(look => putPlate(li, look));
       });
       const tag = document.createElement("small"); tag.className = "pst";
       tag.textContent = x.place ? (tiedAt(pl, x.uid) ? "同率" : "") + pl[x.uid] + "位" : x.checkedIn ? "受付済" : e.capacity && i >= e.capacity ? "待ち" : "";
@@ -1657,23 +1722,14 @@ function renderTodo() {
     a.append(i, b, s2); box.append(a);
   };
   const frz = isFrozen(cur);
-  // スタンプ
-  const no = cardNoOf();
-  if (no >= 1 && !frz) { const left = SQUARES - cardStamps(no).length; item("🔖", "スタンプ", left <= 0 ? "コンプ！" : todayStamp() ? "押した ✓" : "まだ", left <= 0 || !!todayStamp(), "#gacha/stamp"); }
-  else if (no < 1) item("🔖", "スタンプ", cardLabel(cardOf(1)).split("〜")[0] + "〜", true, "#gacha/stamp");
-  // ガチャ
-  if (!frz) item("🎰", "ガチャ", todayDraw() ? "回した ✓" : "まだ", !!todayDraw(), "#gacha/draw/daily");
+  // スタンプ・ガチャ・チケットはここに出さない（スタンプは自動で押され、ガチャはタブの「！」で分かる）
   // プレゼント
   if (giftNow()) item("🎁", "プレゼント", "受け取れる！", false, "#gacha/draw", "gift");
-  // チケット
-  const nt = unusedTickets("t").length + unusedTickets("r").length + unusedTickets("s").length;
-  if (nt && !frz) item("🎟", "チケット", `${nt}枚あり`, false, "#gacha/draw/daily", "g-tix");
   // イベント
   const up = events.filter(isUpcoming).sort((a, b) => (a.date || "").localeCompare(b.date || ""));
   const mine = up.find(e => ["ok", "wait", "in"].includes(myState(e).k));
   const open = up.filter(e => e.status === "open" && myState(e).k === "none").length;
-  if (mine) { const d = new Date(mine.date); item("📅", "イベント", `${d.getMonth() + 1}/${d.getDate()} ${myState(mine).t}`, true, "#events/list"); }
-  else if (open) item("📅", "イベント", `受付中 ${open}件`, false, "#events/list");
+  if (!mine && open) item("📅", "イベント", `受付中 ${open}件`, false, "#events/list");
   renderSegBadges();
 }
 // 切り替えボタンの「！」（まだやっていないこと）
@@ -1830,7 +1886,6 @@ const COACH = [
   { hash: "#card", sel: null, h: "SPLへようこそ！", b: "1分でアプリの使い方を案内します。画面の光っているところを見てね。" },
   { hash: "#card", sel: "#card", h: "これがあなたの会員証", b: "大会や練習会の受付では、この会員証（右下のQRか会員番号）を見せるだけ。" },
   { hash: "#card", sel: "#card .bal", h: "SP（ポイント）", b: "来るとたまるポイント。負けても減りません。「SPの日」に、飛んだときの復活やチップの追加に使えます（1 SP＝100点）。お金や景品には換えられません。" },
-  { hash: "#card", sel: "#todo", h: "今日やること", b: "まだやっていないことが並びます。押すと、その場所にすぐ行けます。" },
   { hash: "#card", sel: "#st-lv", h: "レベル", b: "もらったSPの合計で上がります。使っても下がりません。上がるたびにガチャチケット！" },
   { hash: "#card", sel: "#st-rk", h: "ランク（RP）", b: "「ランクマッチ」の日だけ動く成績。チップを増やせば上がり、減らせば下がります。SPとは別もの。BRONZE から BLACK まで、その先は……？" },
   { hash: "#card", sel: '.tabbar a[data-t="events"]', h: "イベントに申し込む", b: "大会や練習会はここから申し込めます。" },
