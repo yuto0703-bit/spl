@@ -47,11 +47,11 @@ export const TIERS = [
   // v3.1から、ランクは「ランクマッチのRP」で決まります（全員 1,000 RP＝BRONZE★1 からスタート）
   { id: "bronze", name: "BRONZE", stars: [1000, 1100, 1200] },
   { id: "silver", name: "SILVER", stars: [1300, 1450, 1600] },
-  { id: "gold", name: "GOLD", stars: [1800, 2000, 2200] },
-  { id: "platinum", name: "PLATINUM", stars: [2450, 2700, 2950] },
-  { id: "black", name: "BLACK", stars: [3250, 3600, 4000] },
+  { id: "gold", name: "GOLD", stars: [2300, 2600, 2900] },
+  { id: "platinum", name: "PLATINUM", stars: [3300, 3700, 4100] },
+  { id: "black", name: "BLACK", stars: [4600, 5200, 5800] },
   // 隠しランク：到達するまで一覧にも「次のランク」にも出ません（★なし）
-  { id: "ruby", name: "RUBY", stars: [4500], hidden: true },
+  { id: "ruby", name: "RUBY", stars: [7000], hidden: true },
 ];
 // RUBY のさらに上の特別枠「LEGEND」（SPでは上がりません）
 //   ・RUBY に到達して、県・全国レベルの大会で8位以内に入った人
