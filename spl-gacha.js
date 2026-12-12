@@ -30,6 +30,10 @@ export const POOL = [
   { id: "tk300", kind: "ticket", sp: 300, name: "300 SP 引換券", r: "SSR" },
   { id: "tk1000", kind: "ticket", sp: 1000, name: "1000 SP 引換券", r: "SSR", secret: true },
 
+  // ネームプレート（SSR）。名前の行の見た目が変わる → spl-plates.js
+  ...[["neonr", "ネオン（赤）"], ["neonb", "ネオン（青）"], ["aurora", "オーロラ"], ["glitch", "グリッチ"], ["stained", "ステンドグラス"], ["heart", "ハート"], ["wa", "和柄（青海波）"], ["check", "チェッカーフラッグ"]]
+    .map(([k, name]) => ({ id: "pl-" + k, kind: "plate", plate: k, name: "プレート「" + name + "」", r: "SSR", show: true })),
+
   // 二つ名・前半
   ...P("C", "pre", [["c-nemu", "ねむたげな"], ["c-nori", "ノリノリの"], ["c-hiyoko", "ひよこの"], ["c-oshaberi", "おしゃべりな"], ["c-kao", "すぐ顔に出る"], ["c-fold", "フォールドしがちな"],
     ["c-call", "コールしがちな"], ["c-yofukashi", "夜ふかしの"], ["c-girigiri", "ギリギリの"], ["c-tsuyogari", "強がりの"], ["c-kazoeru", "チップを数える"], ["c-mattari", "まったりの"],
@@ -64,7 +68,7 @@ for (const x of POOL) if (SHOW_HIGH.includes(x.id)) x.show = true;
    ・from〜to は日本時間の日の番号（dayNumber）。to の日の 23:59 まで
    ・記録のIDは「id-回数」（例：xm-1, xm-2 …）。1回目から順番に
    ・pity 回目までに目玉（SSR）が出ていなければ、その回は目玉が確定（1人1回だけ）
-   ・36種（SSR 2・SR 8・RR 12・R 14）。Cは入れない。もう持っている二つ名が出たら、かけら +1
+   ・38種（SSR 4＝二つ名2・ネームプレート2、SR 8・RR 12・R 14）。Cは入れない。もう持っている二つ名が出たら、かけら +1
    ===================================================================== */
 export const EVENT_GACHA = {
   id: "xm", name: "クリスマスガチャ", catch: "サンタがプレゼントをオールイン！",
@@ -77,7 +81,9 @@ export const EV_POOL = [
   ["xm-merry", "メリーな", "pre", "SR"], ["xm-jingle", "ジングルベルな", "pre", "SR"], ["xm-awatenbo", "あわてんぼうの", "pre", "SR"], ["xm-yoteinashi", "イブも予定がない", "pre", "SR"], ["xm-christmas", "クリスマス", "suf", "SR"], ["xm-blizzard", "ブリザード", "suf", "SR"], ["xm-bocchisanta", "ぼっちサンタ", "suf", "SR"], ["xm-kuribocchi", "クリぼっち", "suf", "SR"],
   ["xm-eve", "イブの", "pre", "RR"], ["xm-yukifuru", "雪降る", "pre", "RR"], ["xm-whitexmas", "ホワイトクリスマスの", "pre", "RR"], ["xm-kiseki", "奇跡を配る", "pre", "RR"], ["xm-atsuatsu", "熱々な", "pre", "RR"], ["xm-hitorijime", "ケーキを独り占めする", "pre", "RR"], ["xm-hoshi", "ツリーの星", "suf", "RR"], ["xm-present", "プレゼント", "suf", "RR"], ["xm-jinglebet", "ジングルベット", "suf", "RR"], ["xm-bakappuru", "バカップル", "suf", "RR"], ["xm-minarai", "サンタ見習い", "suf", "RR"], ["xm-dorobo", "プレゼント泥棒", "suf", "RR"],
   ["xm-fuyuyasumi", "冬休みの", "pre", "R"], ["xm-chickenkakae", "チキンを抱えた", "pre", "R"], ["xm-nenmatsu", "年末の", "pre", "R"], ["xm-nukunuku", "ぬくぬくの", "pre", "R"], ["xm-nebo", "寝坊した", "pre", "R"], ["xm-shinjiru", "サンタを信じる", "pre", "R"], ["xm-hashagu", "雪にはしゃぐ", "pre", "R"], ["xm-akahana", "赤鼻のディーラー", "suf", "R"], ["xm-presentgakari", "プレゼント係", "suf", "R"], ["xm-cake", "ケーキ番", "suf", "R"], ["xm-chicken", "チキン好き", "suf", "R"], ["xm-kutsushita", "靴下", "suf", "R"], ["xm-kotatsumuri", "こたつむり", "suf", "R"], ["xm-futtcho", "太っちょ", "suf", "R"],
-].map(([id, name, kind, r]) => ({ id, name, kind, r, show: true, ev: EVENT_GACHA.id }));
+  // ネームプレート（SSR）
+  ["xm-plsnow", "プレート「スノー」", "plate", "SSR"], ["xm-plillum", "プレート「イルミネーション」", "plate", "SSR"],
+].map(([id, name, kind, r]) => ({ id, name, kind, r, show: true, ev: EVENT_GACHA.id, ...(kind === "plate" ? { plate: id.slice(5) } : {}) }));
 export const evOpen = (day = dayNumber()) => day >= EVENT_GACHA.from && day <= EVENT_GACHA.to;
 export const evDaysLeft = (day = dayNumber()) => EVENT_GACHA.to - day + 1;
 /* 何回目を回すか（n）と、もう持っている景品で結果を決める。前の回までの記録 past（item の配列）で目玉の確定を判断 */
