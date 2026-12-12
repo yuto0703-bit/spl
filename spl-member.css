@@ -996,3 +996,115 @@ details.fold .hd:first-of-type{margin-top:4px}
 @keyframes plate{from{scale:.6;opacity:0}}
 @keyframes fadeup{from{opacity:0;translate:0 10px}}
 @media (prefers-reduced-motion:reduce){.gres *{animation:none!important}}
+/* 長い称号があっても行が画面からはみ出さないように（はみ出す分は … で切る） */
+.list{grid-template-columns:minmax(0,1fr)}
+.list li{min-width:0}
+.rkl .rkb{min-width:0}
+
+/* =====================================================================
+   ネームプレート（ランキング・参加者一覧の行）。.np-<id>  → spl-plates.js
+   ===================================================================== */
+.np{position:relative;isolation:isolate;overflow:hidden;border-radius:12px}
+.np>*{position:relative;z-index:2}
+.np::before,.np::after{content:"";position:absolute;pointer-events:none;z-index:1}
+.np .rknm,.np .pn{text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.np .rkb>b,.np .pst{text-shadow:0 1px 3px rgba(0,0,0,.8)}
+.np-girl{position:absolute!important;right:-4px;bottom:0;width:92px;height:100%;object-fit:cover;object-position:center 18%;z-index:1!important;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 30%);mask-image:linear-gradient(90deg,transparent 0,#000 30%);filter:drop-shadow(0 0 6px rgba(0,229,255,.5))}
+@property --npa{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes np-sweep{from{background-position:140% 0}to{background-position:-140% 0}}
+@keyframes np-spin{to{--npa:360deg}}
+@keyframes np-pulse{50%{box-shadow:0 0 18px var(--c),inset 0 0 18px var(--c)}}
+@keyframes np-drift{to{background-position:0 60px,20px 50px}}
+@keyframes np-twinkle{50%{opacity:.25}}
+@keyframes np-flame{to{background-position:0 35%}}
+@keyframes np-scan{from{background-position:0 100%}to{background-position:0 0}}
+@keyframes np-aur{50%{background-position:100% 50%}}
+@keyframes np-glitch{0%,90%,100%{transform:none}91%{transform:translate(2px,-1px)}93%{transform:translate(-2px,1px)}95%{transform:none}}
+@keyframes np-flag{to{background-position:0 22px}}
+@media (prefers-reduced-motion:reduce){.np,.np *,.np::before,.np::after{animation:none!important}}
+
+/* いつものガチャ */
+.np-neonr{--c:#ff3b4e;background:#140708!important;box-shadow:inset 0 0 0 2px var(--c)!important}
+.np-neonr::after,.np-neonb::after{inset:0;border-radius:inherit;box-shadow:0 0 8px var(--c),inset 0 0 10px var(--c);animation:np-pulse 2.4s ease-in-out infinite}
+.np-neonr .rknm,.np-neonr .pn{color:#fff;text-shadow:0 0 6px #ff3b4e}
+.np-neonb{--c:#00c8ff;background:#050d18!important;box-shadow:inset 0 0 0 2px var(--c)!important}
+.np-neonb .rknm,.np-neonb .pn{color:#fff;text-shadow:0 0 6px #00c8ff}
+.np-aurora{background:#062a2a!important;box-shadow:inset 0 0 0 2px #9fffe0!important}
+.np-aurora::before{inset:0;border-radius:inherit;background:linear-gradient(120deg,#062a2a,#1b6a52,#5a2a8a,#0b2a4a,#1b6a52,#062a2a);background-size:300% 300%;animation:np-aur 6s ease-in-out infinite}
+.np-glitch{background:#0b0b10!important;box-shadow:inset 0 0 0 2px #fff!important}
+.np-glitch .rknm,.np-glitch .pn{text-shadow:2px 0 #ff2d55,-2px 0 #00e5ff;animation:np-glitch 2.5s steps(1) infinite}
+.np-glitch::after{inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.04) 0 1px,transparent 1px 3px)}
+.np-stained{background:conic-gradient(from 30deg at 80% 50%,#c0392b,#e67e22,#f1c40f,#27ae60,#2980b9,#8e44ad,#c0392b)!important;box-shadow:inset 0 0 0 3px #111!important}
+.np-stained::after{inset:0;background:linear-gradient(90deg,rgba(13,9,10,.92) 0,rgba(13,9,10,.8) 55%,rgba(13,9,10,.1) 75%)}
+.np-heart{background:linear-gradient(120deg,#3a0f28,#6a1a48)!important;box-shadow:inset 0 0 0 2px #ff8fc7!important}
+.np-heart::after{content:"♥ ♥";right:96px;top:50%;translate:0 -50%;font-size:24px;color:rgba(255,143,199,.3)}
+.np-wa{background:radial-gradient(circle at 0 100%,transparent 9px,rgba(201,162,74,.35) 10px,transparent 11px,transparent 14px,rgba(201,162,74,.25) 15px,transparent 16px) 0 0/24px 12px,linear-gradient(120deg,#0b1d3a,#13284a)!important;box-shadow:inset 0 0 0 2px #c9a24a!important}
+.np-check{background:#141014!important;box-shadow:inset 0 0 0 2px #fff!important;padding-right:24px!important}
+.np-check::after{top:0;bottom:0;right:0;width:20px;background:repeating-conic-gradient(#fff 0 25%,#111 0 50%) 0 0/10px 10px;animation:np-flag 1.2s linear infinite}
+.np-check::before{top:0;bottom:0;left:0;width:5px;background:#e3121f}
+/* シークレット */
+.np-legend{background:#120a14!important;box-shadow:0 0 14px rgba(255,225,74,.4)!important}
+.np-legend::before{inset:0;padding:3px;border-radius:inherit;background:conic-gradient(from var(--npa),#ffe14a,#fff,#ff5a7a,#ffe14a,#fff,#c78bff,#ffe14a);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:np-spin 2.5s linear infinite}
+.np-legend .rknm,.np-legend .pn{background:linear-gradient(90deg,#ffe14a,#fff,#ffe14a);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+.np-mvp{background:radial-gradient(120% 140% at 80% 50%,#5c4a00,#140f00 70%)!important;box-shadow:inset 0 0 0 2px #ffe14a!important}
+.np-mvp::after{content:"MVP";right:96px;top:50%;translate:0 -50%;font-family:var(--f-d);font-size:22px;color:rgba(255,225,74,.25)}
+.np-black{background:#050505!important;box-shadow:inset 0 0 0 2px #e9b93a,inset 0 0 0 5px #050505,inset 0 0 0 6px rgba(233,185,58,.5)!important}
+.np-black .rknm,.np-black .pn{color:#e9b93a;letter-spacing:.04em}
+/* クリスマス */
+.np-snow{background:linear-gradient(120deg,#0b1f4a,#13284a 60%,#1d3f78)!important;box-shadow:inset 0 0 0 2px #9fd0ff,inset 0 0 14px rgba(159,208,255,.35)!important}
+.np-snow::before{inset:-60px 0 0;background-image:radial-gradient(circle,#fff 0 1.2px,transparent 2px),radial-gradient(circle,rgba(255,255,255,.8) 0 1px,transparent 1.6px);background-size:46px 40px,30px 26px;animation:np-drift 6s linear infinite;opacity:.7}
+.np-snow::after{content:"❄";right:96px;top:50%;translate:0 -50%;font-size:34px;color:rgba(200,230,255,.2)}
+.np-illum{background:linear-gradient(120deg,#0c2a18,#14391f)!important;box-shadow:inset 0 0 0 2px #e3121f,inset 0 0 0 4px #1f8a4a!important}
+.np-illum::before{left:8px;right:8px;top:4px;height:8px;background:radial-gradient(circle,#ffe14a 0 2px,transparent 3px) 0 0/16px 8px,radial-gradient(circle,#ff3b4e 0 2px,transparent 3px) 8px 0/16px 8px;animation:np-twinkle 1.2s steps(2) infinite}
+/* 特別 */
+.np-bronze{background:linear-gradient(#22160f,#170e09)!important;box-shadow:inset 0 0 0 3px #b07a4f!important}
+.np-silver{background:linear-gradient(#1b1e24,#14161a)!important;box-shadow:inset 0 0 0 3px #c9d0d8!important}
+.np-silver::after{inset:0;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.2) 47%,transparent 60%);background-size:280% 100%;animation:np-sweep 3.8s linear infinite}
+.np-gold{background:linear-gradient(#211a10,#1a1309)!important;box-shadow:inset 0 0 0 3px #e9b93a!important}
+.np-gold::after{inset:0;background:linear-gradient(100deg,transparent 35%,rgba(255,236,150,.3) 47%,transparent 60%);background-size:280% 100%;animation:np-sweep 3.2s linear infinite}
+.np-gold .rknm,.np-gold .pn{color:#fff1b8}
+.np-prism{background:#17101a!important}
+.np-prism::before{inset:0;padding:3px;border-radius:inherit;background:conic-gradient(from var(--npa),#ff5a7a,#ffe14a,#57e39c,#7ab8ff,#c78bff,#ff5a7a);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:np-spin 4s linear infinite}
+.np-crown{background:radial-gradient(140% 120% at 20% 0,#5a2a8a,#2a0f45 60%,#1a0830)!important;box-shadow:inset 0 0 0 2px #e9b93a!important}
+.np-crown::after{content:"♛";right:96px;top:50%;translate:0 -52%;font-size:38px;color:rgba(255,225,74,.22)}
+.np-royal{background:linear-gradient(110deg,#3a0a10,#120608 55%,#3a0a10)!important;box-shadow:inset 0 0 0 2px #c9a24a,inset 0 0 0 5px rgba(201,162,74,.3)!important}
+.np-royal::after{content:"\2660\FE0E\2665\FE0E\2666\FE0E\2663\FE0E";font-family:serif;right:96px;top:50%;translate:0 -50%;font-size:26px;letter-spacing:8px;color:rgba(201,162,74,.18)}
+.np-fire{background:#1b0908!important;box-shadow:inset 0 0 0 2px #ffb347!important}
+.np-fire::before{inset:0;border-radius:inherit;background:linear-gradient(0deg,#ff6a00 0,#b3120f 45%,#1b0908 85%);background-size:100% 160%;animation:np-flame 1.6s ease-in-out infinite alternate}
+.np-fire .rkttl,.np-fire .pttl{color:#fff8f2;text-shadow:0 1px 3px #000}
+.np-marble{background:linear-gradient(115deg,transparent 40%,rgba(201,162,74,.5) 41%,transparent 43%),linear-gradient(60deg,transparent 60%,rgba(255,255,255,.12) 61%,transparent 64%),linear-gradient(135deg,#2b2b2f,#16161a)!important;box-shadow:inset 0 0 0 2px #c9a24a!important}
+.np-cyber{background:linear-gradient(rgba(0,240,255,.07) 1px,transparent 1px) 0 0/100% 6px,linear-gradient(90deg,rgba(0,240,255,.12) 1px,transparent 1px) 0 0/22px 100%,linear-gradient(115deg,#070b1a,#12103a 55%,#2a0d3d)!important;box-shadow:0 0 10px rgba(0,229,255,.5),inset 0 0 0 2px #00e5ff!important}
+.np-cyber>.rkb,.np-cyber>button{padding-right:84px!important}
+.np-cyber .rknm,.np-cyber .pn{color:#e9fdff;text-shadow:1px 0 #ff3bc8,-1px 0 #00e5ff}
+.np-cyber::after{inset:0;background:linear-gradient(180deg,transparent 0,rgba(0,229,255,.18) 50%,transparent 52%);background-size:100% 300%;animation:np-scan 2.8s linear infinite;z-index:3}
+/* プロフィール → 設定のネームプレート選び */
+.nplist li{padding:0!important}
+.nplist button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;min-height:58px;padding:10px 14px;cursor:pointer;border-radius:12px}
+.nplist button:focus-visible{outline:3px solid var(--yellow);outline-offset:-3px}
+.nplist .rkm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.nplist .rkt{display:flex;align-items:center;gap:6px;min-width:0}
+.nplist .rknm{font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nplist .rkttl{font-size:11px;font-weight:900;color:var(--yellow);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nplist .npst{flex:none;font-size:12px;font-weight:900;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.45);text-shadow:none}
+.nplist li.on .npst{background:var(--yellow);color:var(--black)}
+.nplist li.locked{opacity:.55}
+.nplist li.locked button{cursor:default}
+.nplist li.locked .rkttl{color:var(--mute)}
+.nplist li.on{outline:2px solid var(--yellow);outline-offset:-2px}
+.ev-card.pl b{font-size:11.5px}
+/* 絵のネームプレート（ランク・優勝・参加・入賞） */
+.np-art{background:none!important;box-shadow:none!important;border-radius:0!important;overflow:visible!important}
+.np-art>.rkb,.np-art>button{padding-right:var(--npr,16px)!important;padding-left:18px!important}
+.np-art .rknm,.np-art .pn{text-shadow:0 1px 3px rgba(0,0,0,.8)}
+.rkl li.me.np-art{outline:none}
+.rkl li.me.np-art::after{content:"";position:absolute;inset:-3px;border-radius:16px;box-shadow:0 0 0 2px var(--yellow);z-index:0;pointer-events:none}
+.nplist li.on.np-art{outline:none}
+.np>.rkb,.np>button{position:relative!important;z-index:2!important}
+
+/* 会員証の上：やることは「受け取れるプレゼント」「受付中のイベント」だけ、細い1行で */
+.todo{gap:8px;margin:0 0 12px}
+.todo .td{flex:0 1 auto;min-width:0;display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;border-width:2px}
+.todo .td i{font-size:15px}
+.todo .td b{font-size:12.5px}
+.todo .td small{font-size:12px}
+.status{margin-top:14px}
