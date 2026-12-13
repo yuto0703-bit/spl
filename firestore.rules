@@ -243,6 +243,9 @@ service cloud.firestore {
           && exists(giftDoc(gid))
           && int(today()) >= get(giftDoc(gid)).data.from
           && int(today()) <= get(giftDoc(gid)).data.to
+          // 会場限定：その大会で受付をした人だけ（attended にその大会のIDがある）
+          && (get(giftDoc(gid)).data.get('ev', '') == ''
+              || get(giftDoc(gid)).data.get('ev', '') in get(/databases/$(database)/documents/users/$(uid)).data.get('attended', []))
           && request.resource.data.keys().hasOnly(['at'])
           && request.resource.data.at == request.time;
         allow update, delete: if false;
@@ -299,7 +302,8 @@ service cloud.firestore {
     match /gifts/{gid} {
       allow read: if signedIn();
       allow create, update: if isAdmin()
-        && request.resource.data.keys().hasOnly(['label','from','to','t','r','sp'])
+        && request.resource.data.keys().hasOnly(['label','from','to','t','r','sp','ev'])
+        && (!('ev' in request.resource.data) || (request.resource.data.ev is string && request.resource.data.ev.size() <= 40))
         && request.resource.data.from is int && request.resource.data.to is int
         && request.resource.data.t is int && request.resource.data.t >= 0 && request.resource.data.t <= 10
         && request.resource.data.r is int && request.resource.data.r >= 0 && request.resource.data.r <= 10
