@@ -182,6 +182,12 @@
       <select id="ef-status"><option value="open">受付中（会員が申し込める）</option><option value="closed">締切（申込・キャンセル不可）</option><option value="done">終了</option></select>
       <label for="ef-note">説明 <small>（持ち物・ルールなど）</small></label>
       <textarea id="ef-note" maxlength="300" rows="4"></textarea>
+      <label>🎁 来た人へのプレゼント</label>
+      <div style="display:flex;gap:8px">
+        <div style="flex:1"><label for="ef-gt" class="sub" style="margin:0">🎟 ガチャチケット</label><select id="ef-gt"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></div>
+        <div style="flex:1"><label for="ef-gr" class="sub" style="margin:0">✨ RR以上確定</label><select id="ef-gr"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></div>
+      </div>
+      <p class="sub" style="margin-top:6px">受付をした人だけが、その日にガチャタブで受け取れます。0枚ならプレゼントなし。</p>
       <div class="form-actions grid2">
         <button class="btn line" id="ef-cancel" type="button">もどる</button>
         <button class="btn" type="submit">保存する</button>
@@ -242,11 +248,10 @@
   <!-- プレゼント -->
   <div id="a-gf" hidden>
       <div class="panel">
-        <p class="sub">期間中に会員が「受け取る」を押すともらえます（1人1回）。チケットは各10枚まで、SPは1000まで。</p>
+        <p class="sub">会員全員へのプレゼントです。期間中に「受け取る」を押すともらえます（1人1回）。<br>大会・練習会に来た人へのプレゼントは、イベントの編集画面で設定します。</p>
         <ul class="list" id="gf-list" style="margin-top:8px"></ul>
-        <button class="btn alt sm block" id="gf-xmas" type="button" style="margin-top:10px">🎄 クリスマスの内容を入れる</button>
         <label for="gf-label">名前</label>
-        <input id="gf-label" maxlength="30" placeholder="例：クリスマスプレゼント">
+        <input id="gf-label" maxlength="30" placeholder="例：冬休みプレゼント">
         <div style="display:flex;gap:8px">
           <div style="flex:1"><label for="gf-from">はじまり</label><input id="gf-from" type="date"></div>
           <div style="flex:1"><label for="gf-to">おわり</label><input id="gf-to" type="date"></div>
@@ -256,7 +261,7 @@
           <div style="flex:1"><label for="gf-sp">💰 SP</label><input id="gf-sp" type="number" inputmode="numeric" min="0" max="1000" step="10" value="0"></div>
           <div style="flex:1"><label for="gf-r">✨ RR以上確定</label><select id="gf-r"><option>0</option><option selected>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></div>
         </div>
-        <label class="check" style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="gf-news" checked style="width:auto"> お知らせも出す（🎅 サンタからのプレゼント）</label>
+        <label class="check" style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="gf-news" checked style="width:auto"> お知らせも出す</label>
         <button class="btn block" id="gf-save" type="button" style="margin-top:12px">プレゼントを用意する</button>
         <p class="msg err" id="gf-msg" hidden></p>
       </div>
@@ -617,6 +622,7 @@ function openForm(e) {
   $("ef-base").value = e ? (Number.isInteger(e.baseChips) ? e.baseChips : 0) : 10000;
   $("ef-kind").value = kindOf(e).id; kindInfo();
   $("ef-ranked").checked = !!(e && e.ranked); $("ef-chips").value = (e && e.chips) || RANKED.startChips; $("ef-rounds").value = String((e && e.rounds) || 1); $("ef-levels").value = (e && e.levels) || 5; $("ef-rankbox").hidden = !$("ef-ranked").checked; $("ef-basebox").hidden = $("ef-ranked").checked;
+  const vg = e && gifts.find(g => g.id === venueGiftId(e.id)); $("ef-gt").value = String(vg ? vg.t : 0); $("ef-gr").value = String(vg ? vg.r : 0);
   $("ef-del").hidden = !e; $("ef-msg").hidden = true; evShow("form");
 }
 $("ev-new").onclick = () => openForm(null);
@@ -632,6 +638,10 @@ $("ev-form").onsubmit = async e => {
   if (!$("ef-name").value.trim() || !$("ef-date").value) { $("ef-msg").textContent = "イベント名と日時を入れてください。"; $("ef-msg").hidden = false; return; }
   try {
     const id = await api.saveEvent(editing, { name: $("ef-name").value, date: $("ef-date").value, place: $("ef-place").value, capacity: $("ef-cap").value, status: $("ef-status").value, kind: $("ef-kind").value, ranked: $("ef-ranked").checked, chips: $("ef-chips").value, rounds: $("ef-rounds").value, levels: $("ef-levels").value, note: $("ef-note").value, maxSp: $("ef-max").value, baseChips: $("ef-base").value });
+    // 来た人へのプレゼント：イベントの日だけ、受付をした人が受け取れる
+    const gt = +$("ef-gt").value, gr = +$("ef-gr").value, day = dateToDay($("ef-date").value.slice(0, 10)), gid = venueGiftId(id);
+    if (gt + gr > 0) await api.saveGift(gid, { label: `${$("ef-name").value.trim()} 来場プレゼント`.slice(0, 30), from: day, to: day, t: gt, r: gr, sp: 0, ev: id });
+    else if (gifts.some(g => g.id === gid)) await api.deleteGift(gid);
     openEv(id);
   } catch (err) { $("ef-msg").textContent = errText(err); $("ef-msg").hidden = false; }
 };
@@ -851,24 +861,23 @@ $("nw-go").onclick = async () => {
 const dateToDay = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ""); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5 : null; };
 const dayToLabel = d => { const x = new Date(d * 864e5); return `${x.getUTCMonth() + 1}/${x.getUTCDate()}`; };
 let gifts = [];
+const venueGiftId = evId => "ev_" + evId;
 function renderGifts() {
   const ul = $("gf-list"); ul.textContent = ""; const today = dayNumber();
-  if (!gifts.length) { const li = document.createElement("li"); li.className = "empty"; li.textContent = "まだプレゼントはありません"; ul.append(li); return; }
-  gifts.forEach(g => {
+  // ここは会員全員へのプレゼントだけ。来た人へのプレゼントはイベント側、終わったものは出さない
+  const list = gifts.filter(g => !g.ev && today <= g.to);
+  if (!list.length) { const li = document.createElement("li"); li.className = "empty"; li.textContent = "配布中・これからのプレゼントはありません"; ul.append(li); return; }
+  list.forEach(g => {
     const li = document.createElement("li");
     const a = document.createElement("span"); a.textContent = "🎁 " + g.label;
     const m = document.createElement("span"); m.className = "meta";
-    m.textContent = `${dayToLabel(g.from)}〜${dayToLabel(g.to)} ・ ` + (g.sp ? `💰${g.sp}SP ` : "") + `🎟×${g.t} ✨×${g.r} ・ ` + (today < g.from ? "これから" : today > g.to ? "終了" : "配布中");
+    m.textContent = `${dayToLabel(g.from)}〜${dayToLabel(g.to)} ・ ` + (g.sp ? `💰${g.sp}SP ` : "") + `🎟×${g.t} ✨×${g.r} ・ ` + (g.ev ? `📍${(events.find(e => e.id === g.ev) || { name: "イベント" }).name}に来た人 ・ ` : "") + (today < g.from ? "これから" : today > g.to ? "終了" : "配布中");
     a.append(m); li.append(a);
     const b = document.createElement("button"); b.type = "button"; b.className = "btn line sm"; b.textContent = "削除";
     b.onclick = async () => { if (await ask(`「${g.label}」を削除`, "まだ受け取っていない人はもらえなくなります（受け取り済みのチケットはそのまま使えます）。")) api.deleteGift(g.id).catch(showErr); };
     li.append(b); ul.append(li);
   });
 }
-$("gf-xmas").onclick = () => {
-  const y = new Date(Date.now() + 9 * 3600e3).getUTCFullYear();
-  $("gf-label").value = "クリスマスプレゼント"; $("gf-from").value = `${y}-12-24`; $("gf-to").value = `${y}-12-25`; $("gf-t").value = "1"; $("gf-r").value = "1"; $("gf-sp").value = "0";
-};
 $("gf-save").onclick = async () => {
   const from = dateToDay($("gf-from").value), to = dateToDay($("gf-to").value), label = $("gf-label").value.trim();
   const msg = t => { $("gf-msg").textContent = t; $("gf-msg").hidden = !t; };
