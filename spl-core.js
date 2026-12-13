@@ -257,6 +257,7 @@ export function errText(e) {
     "frozen": "このアカウントは凍結中です。運営に連絡してください。",
     "gift-closed": "このプレゼントの受け取り期間ではありません。",
     "gift-done": "このプレゼントはもう受け取っています。",
+    "gift-venue": "このプレゼントは、大会の会場で受付をした人だけが受け取れます。",
     "over-limit": "この大会で交換できる上限を超えています。",
     "no-member": "会員が見つかりません。",
     "bad-amount": "SPの数が正しくありません。",
@@ -298,7 +299,8 @@ export function cleanGift(d) {
   const n = v => Math.max(0, Math.min(GIFT_MAX_TICKETS, parseInt(v, 10) || 0));
   const from = parseInt(d.from, 10) || 0, to = Math.max(from, parseInt(d.to, 10) || from);
   const sp = Math.max(0, Math.min(GIFT_MAX_SP, parseInt(d.sp, 10) || 0));
-  return { label: String(d.label || "プレゼント").trim().slice(0, 30), from, to, t: n(d.t), r: n(d.r), sp };
+  const ev = /^[A-Za-z0-9_-]{1,40}$/.test(d.ev || "") ? d.ev : ""; // ev：この大会で受付をした人だけが受け取れる
+  return { label: String(d.label || "プレゼント").trim().slice(0, 30), from, to, t: n(d.t), r: n(d.r), sp, ev };
 }
 const newGiftId = () => "g" + Date.now().toString(36);
 // プレゼントでもらえるチケットのID（ガチャの記録のID）
@@ -404,6 +406,7 @@ function demoApi() {
       if (isFrozen(db.users[uid])) throw fail("frozen");
       const g = db.giftDefs[id]; if (!g || today < g.from || today > g.to) throw fail("gift-closed");
       const mine = (db.gifts[uid] ||= {}); if (mine[id]) throw fail("gift-done");
+      if (g.ev && !(db.users[uid].attended || []).includes(g.ev)) throw fail("gift-venue");
       mine[id] = { at: Date.now() };
       if (g.sp > 0) { const u = db.users[uid]; u.sp += g.sp; u.earned += g.sp; addHist(uid, { type: "gift", amount: g.sp, reason: `🎁 ${g.label}`, balance: u.sp }); }
       save();
@@ -621,6 +624,7 @@ async function firebaseApi() {
         if (cs.exists()) throw fail("gift-done");
         if (!gs.exists()) throw fail("gift-closed");
         const g = gs.data(), sp = g.sp || 0;
+        if (g.ev && !((us.data() || {}).attended || []).includes(g.ev)) throw fail("gift-venue");
         t.set(ref, { at: F.serverTimestamp() });
         if (sp > 0) {
           const u = us.data(), balance = (u.sp || 0) + sp;
