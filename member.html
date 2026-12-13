@@ -1377,12 +1377,22 @@ $("ev-go").onclick = async () => {
 
 /* ---- プレゼント（運営が期間とチケットを決めて配る） ---- */
 let giftDefs = [], myGifts = [], stopGD = null, stopMG = null, gifting = false;
-const giftNow = () => !isFrozen(cur) && giftDefs.find(g => dayNumber() >= g.from && dayNumber() <= g.to && !myGifts.includes(g.id)) || null;
+const giftVenueOk = g => !g.ev || ((cur && cur.attended) || []).includes(g.ev);
+const giftNow = () => !isFrozen(cur) && giftDefs.find(g => dayNumber() >= g.from && dayNumber() <= g.to && !myGifts.includes(g.id) && giftVenueOk(g)) || null;
+// 会場限定のプレゼント：まだ受付していない人には「来たらもらえる」と見せる（前日から）
+const giftTease = () => !isFrozen(cur) && giftDefs.find(g => g.ev && !giftVenueOk(g) && !myGifts.includes(g.id) && dayNumber() >= g.from - 3 && dayNumber() <= g.to) || null;
 const giftText = g => [g.sp ? `${g.sp} SP` : "", g.t ? `ガチャチケット ×${g.t}` : "", g.r ? `RR以上確定チケット ×${g.r}` : ""].filter(Boolean).join(" ＋ ") || "ひみつ";
 function renderGift() {
-  const g = giftNow(); $("gift").hidden = !g; if (!g) return;
+  const g = giftNow() || giftTease(); $("gift").hidden = !g; if (!g) return;
   const a = new Date(g.from * 864e5), b = new Date(g.to * 864e5);
   $("gift-t").textContent = "🎁 " + g.label;
+  if (!giftVenueOk(g)) {
+    const ev = events.find(e => e.id === g.ev);
+    $("gift-s").textContent = `${giftText(g)} ・ ${ev ? ev.name : "大会"}の会場で受付をした人だけがもらえます`;
+    $("gift-go").disabled = true; $("gift-go").classList.add("venue"); $("gift-go").textContent = `📍 ${a.getUTCMonth() + 1}/${a.getUTCDate()} 会場で受付すると受け取れる`;
+    return;
+  }
+  $("gift-go").classList.remove("venue"); $("gift-go").textContent = "🎁 プレゼントを受け取る";
   $("gift-s").textContent = `${giftText(g)} ・ ${a.getUTCMonth() + 1}/${a.getUTCDate()}〜${b.getUTCMonth() + 1}/${b.getUTCDate()} の間に受け取ってね`;
   $("gift-go").disabled = gifting;
 }
@@ -1550,6 +1560,9 @@ function evCard(e) {
   const meta = document.createElement("div"); meta.className = "evmeta";
   const kd = document.createElement("span"); kd.className = "pill2 kind-" + kindOf(e).id; kd.textContent = kindOf(e).label; meta.append(kd);
   if (e.ranked) { const rk = document.createElement("span"); rk.className = "pill2 kind-ranked"; rk.textContent = "⚔️ ランクマッチ"; meta.append(rk); }
+  // 来た人へのプレゼント（受付をした人だけ）
+  const vg = up && giftDefs.find(g => g.ev === e.id);
+  if (vg) { const pg = document.createElement("span"); pg.className = "pill2 kind-gift"; pg.textContent = "🎁 来た人に" + [vg.t ? `ガチャチケット×${vg.t}` : "", vg.r ? `RR以上確定×${vg.r}` : ""].filter(Boolean).join("＋"); meta.append(pg); }
   // 細かい情報は1行の文字で
   const capE = capOf(e);
   const info = document.createElement("p"); info.className = "evinfo";
@@ -1987,18 +2000,18 @@ api.onUser(async u => {
   me = u;
   if (!u) { show("v-auth"); return; }
   $("m-email").textContent = "ログイン中：" + u.email;
-  stopP = api.watchProfile(u.uid, renderProfile);
+  stopP = api.watchProfile(u.uid, p => { renderProfile(p); renderGift(); });
   stopH = api.watchHistory(u.uid, renderHistory);
   stopG = api.watchGacha(u.uid, list => { myGacha = list; renderGacha(); renderMine(); });
   stampsReady = false;
   stopS = api.watchStamps(u.uid, list => { myStamps = list; renderStamps(); renderGacha(); renderMine(); if (!stampsReady) { stampsReady = true; setTimeout(autoStamp, 800); } });
-  stopGD = api.watchGiftDefs(list => { giftDefs = list; renderGift(); renderGacha(); });
+  stopGD = api.watchGiftDefs(list => { giftDefs = list; renderGift(); renderGacha(); renderEvents(); });
   stopNews = api.watchNews(list => { news = list; renderNews(); });
   stopMG = api.watchMyGifts(u.uid, list => { myGifts = list; renderGift(); renderGacha(); });
   stopE = api.watchEvents(list => {
     events = list; eventsReady = true;
     watchEventsFor(list.filter(e => isUpcoming(e) || openList.has(e.id)).concat(list.filter(e => !isUpcoming(e)).slice(0, 5)));
-    renderMine(); renderEvents();
+    renderMine(); renderEvents(); renderGift();
     const sig = list.filter(e => e.resultsAt).length; if (sig !== rkSig) { rkSig = sig; loadRanking(); }
   });
   $("to-admin").hidden = !(await api.isAdmin(u.uid));
