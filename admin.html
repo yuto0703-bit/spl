@@ -163,7 +163,7 @@
           <input id="ef-levels" type="number" inputmode="numeric" min="1" max="12" value="5"></div>
         </div>
         <p class="note" style="margin-top:4px">1戦ごとにレベル1から始めて、最後のレベルが終わったら精算。次の戦は全員スタートのチップに戻ります（飛んだ人も復活）。RPは1戦ごとに動き、その日の順位は各戦のRPの合計で決まります。</p>
-        <p class="note" style="margin-top:4px">スタートの1%＝1RP（10,000点なら100点、200コインなら2コイン）。練習会は×0.5・最後まで残れば +5RP・1回で動くのは ±300RP まで。<b>ランクマッチの日はSPのチップ交換はできません。</b></p>
+        <p class="note" style="margin-top:4px">スタートの1%＝1RP（10,000点なら100点、200コインなら2コイン）。練習会は×0.5・最後まで残れば +5RP・1回で上がるのは +300RP まで、下がるのは飛んだときの −100RP まで。<b>ランクマッチの日はSPのチップ交換はできません。</b></p>
       </div>
       <label for="ef-date">日時</label>
       <input id="ef-date" type="datetime-local" required>
@@ -281,7 +281,8 @@
 </div>
 
 <script type="module">
-import { api, isDemo, errText, eventKey, tierOf, capOf, isFrozen, deviceGroups, kindOf, NEWS_KINDS, NEWS_LINKS, levelOf, RANKED, rpDelta, rpOf, roundNames, dayRp, rankedText, baseChipsOf } from "./spl-core.js";
+import { FULL_SP } from "./spl-config.js";
+import { api, isDemo, errText, eventKey, tierOf, capOf, isFrozen, deviceGroups, kindOf, NEWS_KINDS, NEWS_LINKS, levelOf, RANKED, rpDelta, rpOf, roundNames, dayRp, rankedText, baseChipsOf, applyRankedDay, leftEarly, leftToFix } from "./spl-core.js";
 import { fmtWhen } from "./spl-ui.js";
 import { drawFor, itemOf, dayNumber, OLD_RATES } from "./spl-gacha.js";
 import { AWARDS } from "./spl-titles.js";
@@ -719,8 +720,9 @@ function renderEv() {
   if (e.resultsAt) {
     const p = document.createElement("p"); p.className = "sub"; p.textContent = "結果は登録済みです（入賞SPと称号は付与済み）。"; box.append(p);
     const ol = document.createElement("ol"); ol.className = "list"; ol.style.marginTop = "10px";
-    (e.results || []).slice().sort((a, b) => a.place - b.place).forEach(r => { const li = document.createElement("li"); const a = document.createElement("span"); const rt = rankedText(r, fmt); a.textContent = r.name + (rt ? `（${rt}）` : ""); const b = document.createElement("b"); b.textContent = r.place + "位"; li.append(a, b); ol.append(li); });
-    box.append(ol); return;
+    (e.results || []).slice().sort((a, b) => a.place - b.place).forEach(r => { const li = document.createElement("li"); const a = document.createElement("span"); const rt = rankedText(r, fmt); a.textContent = (leftEarly(r.rc) ? "🏃 " : "") + r.name + (rt ? `（${rt}）` : ""); const b = document.createElement("b"); b.textContent = r.place + "位"; li.append(a, b); ol.append(li); });
+    box.append(ol);
+    return;
   }
   const ins = curEntries.filter(x => x.checkedIn);
   if (!ins.length) { const p = document.createElement("p"); p.className = "sub"; p.textContent = "受付済みの人がいると、ここで順位を入力できます。"; box.append(p); return; }
@@ -754,7 +756,7 @@ function renderRanked(e, ins, box) {
   const p = document.createElement("p"); p.className = "sub";
   p.textContent = R === 1
     ? `受付済み ${ins.length}人 × ${fmt(start)}点。全員の最後のチップを入れてください（飛んだ人は 0）。順位はRPの多い順に自動で入ります。0点の人どうしは、先に飛んだ人が下になるように直してください。`
-    : `${names.join("・")}（各レベル1〜${e.levels || 5}）。1戦終わるごとに、その戦の最後のチップを入れてください（飛んだ人は 0、その戦に出なかった人は空のまま）。次の戦は全員 ${fmt(start)}点から。順位は各戦のRPの合計で自動で入ります。入力はこの端末に残るので、途中で閉じても大丈夫です。`;
+    : `${names.join("・")}（各レベル1〜${e.levels || 5}）。1戦終わるごとに、その戦の最後のチップを入れてください（飛んだ人は 0、その戦に出なかった人は空のまま）。次の戦は全員 ${fmt(start)}点から。順位は各戦のRPの合計で自動で入ります。入力はこの端末に残るので、途中で閉じても大丈夫です。「計」は実際に動くRPで、*は1,000より下がらない（または大きいランクを1回耐える）ため計算より小さく動く人。🏅は全戦に出た人（全戦参加ボーナス +${FULL_SP} SP）。🏃は途中で抜けた人：その日のプラスRPは半分、順位は最後までいた人の後ろ（遅れて来ただけなら対象外）。`;
   box.append(p);
   if (R > 1) {
     const seg = document.createElement("div"); seg.className = "seg sub"; seg.style.marginTop = "10px"; seg.setAttribute("role", "tablist");
@@ -770,14 +772,20 @@ function renderRanked(e, ins, box) {
     sum.textContent = (R > 1 ? `${names[rkRound]}：` : "") + `入力 ${xs.length}/${ins.length}人 ・ 合計 ${fmt(tot)}点` + (xs.length && (R > 1 || xs.length === ins.length) ? (tot === want ? " ✓ ぴったり" : ` ⚠ ${fmt(want)}点と ${fmt(Math.abs(tot - want))}点ずれています`) : "");
     sum.style.color = xs.length && tot !== want && (R > 1 || xs.length === ins.length) ? "#c0392b" : "";
     ins.forEach(x => {
-      const rc = rcOf(x.uid, R), any = rc.some(v => v !== null), d = dayRp(rc, e), dr = cell(x.uid, rkRound);
-      rps[x.uid].textContent = !any ? "" : R === 1 ? `${d >= 0 ? "+" : ""}${d}RP` : (dr === null ? "—" : `${rpDelta(dr, e) >= 0 ? "+" : ""}${rpDelta(dr, e)}`) + ` / 計${d >= 0 ? "+" : ""}${d}`;
+      const rc = rcOf(x.uid, R), any = rc.some(v => v !== null), raw = dayRp(rc, e), dr = cell(x.uid, rkRound);
+      // 実際に動くRP（1,000の下限と「大きいランクは1回耐える」をかけたあと）。会員の今のRPから計算
+      const mem = members.find(m => m.uid === x.uid), real = any && mem ? applyRankedDay(mem, rc, e, e.id, [], 0) : null;
+      const d = real ? real.d : raw, mark = real && real.d !== raw ? "*" : "";
+      const full = R > 1 && rc.every(v => v !== null) ? " 🏅" : leftEarly(rc) ? " 🏃" : "";
+      rps[x.uid].textContent = !any ? "" : R === 1 ? `${d >= 0 ? "+" : ""}${d}RP${mark}` : (dr === null ? "—" : `${rpDelta(dr, e) >= 0 ? "+" : ""}${rpDelta(dr, e)}`) + ` / 計${d >= 0 ? "+" : ""}${d}${mark}${full}`;
+      rps[x.uid].title = mark ? `計算上は ${raw >= 0 ? "+" : ""}${raw}。1,000より下がらない・大きいランクは1回耐える、のため実際は ${d >= 0 ? "+" : ""}${d}` : "";
     });
   };
   const autoPlace = () => {
     const last = uid => { const rc = rcOf(uid, R); for (let i = R - 1; i >= 0; i--) if (rc[i] !== null) return rc[i]; return -1; };
     ins.filter(x => rcOf(x.uid, R).some(v => v !== null))
-      .sort((a, b) => dayRp(rcOf(b.uid, R), e) - dayRp(rcOf(a.uid, R), e) || last(b.uid) - last(a.uid))
+      // 最後までいた人を先に。途中で抜けた人（🏃）はその後ろ
+      .sort((a, b) => leftEarly(rcOf(a.uid, R)) - leftEarly(rcOf(b.uid, R)) || dayRp(rcOf(b.uid, R), e) - dayRp(rcOf(a.uid, R), e) || last(b.uid) - last(a.uid))
       .forEach((x, i) => { picks[x.uid] = String(i + 1); sels[x.uid].value = picks[x.uid]; });
   };
   ins.forEach(x => {
