@@ -3,7 +3,7 @@
    Firebase（本番）とデモモード（この端末だけに保存）の2通りで動きます。
    画面側はどちらでも同じ関数を呼ぶだけです。
    ===================================================================== */
-import { FIREBASE_CONFIG, WELCOME_SP, CHIPS_PER_SP, MAX_SP_PER_EVENT, TIERS, GRANT_PRESETS, EVENT_KINDS, RANKED, EARLY_SP } from "./spl-config.js";
+import { FIREBASE_CONFIG, WELCOME_SP, CHIPS_PER_SP, MAX_SP_PER_EVENT, TIERS, GRANT_PRESETS, EVENT_KINDS, RANKED, EARLY_SP, FULL_SP } from "./spl-config.js";
 
 /* ランク（★つき） */
 const STAT_KEYS = ["join", "first", "win1", "win2", "win3", "top8", "bigwin", "invite", "help", "exchange", "lucky7"];
@@ -77,6 +77,16 @@ export function roundChips(pl, ev) {
   return Array.from({ length: R }, (_, i) => (typeof src[i] === "number" && src[i] >= 0 ? Math.floor(src[i]) : null));
 }
 // その日の順位の目安：各戦のRPの合計（上限・練習会の倍率こみ）
+// 途中で抜けた：1戦でも出たあと、残りの戦に出なかった（遅れて来ただけなら当てはまらない）
+export const leftEarly = rc => Array.isArray(rc) && rc.some((v, i) => v !== null && rc.slice(i + 1).some(w => w === null));
+// 終わった大会に、あとから途中抜けのルールを当てはめる（プラスを半分に。1,000より下げない）
+function fixLeftUser(u, r, ev, eid) {
+  const old = rpOf(u), rp = Math.max(RANKED.startRp, old - Math.ceil(r.rp / 2)), real = old - rp;
+  const rpLog = [...(u.rpLog || []), { eid, ev: ev.name || "", date: ev.date || "", chips: null, n: (r.n || 0), d: -real, rp, left: true }].slice(-60);
+  const results = (u.results || []).map(x => (x.eid === eid ? { ...x, rp: (x.rp || 0) - real } : x));
+  return { patch: { rp, rpBest: (u.rpBest || 0) === old ? rp : Math.max(rp, u.rpBest || rp), rpLog, results }, real };
+}
+export const leftToFix = ev => (ev && ev.ranked && !ev.leftFixed ? (ev.results || []).filter(r => leftEarly(r.rc) && (r.rp || 0) > 0) : []);
 export const dayRp = (rc, ev) => rc.reduce((a, c) => a + (c === null ? 0 : rpDelta(c, ev)), 0);
 // 1日分（全部の戦）をまとめて反映。tops[i]＝その戦のチップ1位の点数
 export function applyRankedDay(u, rc, ev, eid, tops, n) {
@@ -88,6 +98,12 @@ export function applyRankedDay(u, rc, ev, eid, tops, n) {
     const { d: x, ...patch } = rk; cur = { ...cur, ...patch }; d += x; played++; return x;
   });
   if (!played) return null;
+  // 勝ち逃げ：途中で抜けた日は、その日のプラスを半分に（マイナスはそのまま）
+  if (leftEarly(rc) && d > 0) {
+    const cut = Math.ceil(d / 2), rp = Math.max(RANKED.startRp, cur.rp - cut), real = cur.rp - rp;
+    const rpLog = [...(cur.rpLog || []), { eid, ev: ev.name || "", date: ev.date || "", chips: null, n: n || 0, d: -real, rp, left: true }].slice(-60);
+    cur = { ...cur, rp, rpBest: Math.max(rpBestOf(u), rp), rpLog }; d -= real;
+  }
   return { rp: cur.rp, rpBest: cur.rpBest, rpHold: cur.rpHold, rps: cur.rps, rpLog: cur.rpLog, d, ds };
 }
 // 結果に残す形：1戦なら chips、何戦かなら rc（各戦のチップ）と rs（各戦のRP）。rp は1日の合計
@@ -178,8 +194,10 @@ function checkInGrants(user, ev, entry) {
   return out;
 }
 /* 順位で付けるSP：1〜3位と4〜8位（イベントの種類で変わる） */
-function placeGrants(place, ev) {
+function placeGrants(place, ev, rc) {
   const k = kindOf(ev), out = [];
+  // 全戦参加ボーナス：2戦以上に分けたランクマッチで、全部の戦に出た人
+  if (rc && rc.length > 1 && rc.every(v => v !== null)) out.push({ key: "full", sp: FULL_SP, reason: `全戦参加ボーナス（${ev.name}）` });
   const sp = place >= 1 && place <= 3 ? k.places[place - 1] || 0 : place >= 4 && place <= 8 ? k.top8 || 0 : 0;
   const key = place >= 1 && place <= 3 ? "win" + place : "top8";
   if (place >= 1 && place <= 8 && (sp > 0 || k.id !== "practice")) out.push({ key, sp, reason: `${k.label} ${place}位（${ev.name}）` });
@@ -530,15 +548,25 @@ function demoApi() {
       r.hist.forEach(h => addHist(uid, { ...h, by }));
       save(); return { balance: r.sp, granted: gs };
     },
+    async fixLeft(eid) {
+      const ev = db.events[eid]; if (!ev || !ev.resultsAt) throw fail("no-ev");
+      for (const r of leftToFix(ev)) {
+        const u = db.users[r.uid]; if (!u) continue;
+        const { patch, real } = fixLeftUser(u, r, ev, eid); Object.assign(u, patch);
+        r.rp -= real; if (db.entries[eid] && db.entries[eid][r.uid]) db.entries[eid][r.uid].rp = r.rp;
+      }
+      ev.leftFixed = true; save();
+    },
     async saveResults(eid, placements, by) {
       const ev = db.events[eid]; if (!ev) throw fail("no-ev"); if (ev.resultsAt) throw fail("already-results");
       const n = Object.values(db.entries[eid] || {}).filter(x => x.checkedIn).length;
       const tops = ev.ranked ? roundTops(placements, ev) : null, rkMap = {};
       for (const pl of placements) {
         const { uid, place } = pl, u = db.users[uid]; if (!u) continue;
-        const r = applyGrants(u, placeGrants(place, ev));
+        const rc = ev.ranked ? roundChips(pl, ev) : null;
+        const r = applyGrants(u, placeGrants(place, ev, rc));
         const res = { eid, ev: ev.name, date: ev.date, place, n };
-        const rc = ev.ranked ? roundChips(pl, ev) : null, rk = rc ? applyRankedDay(u, rc, ev, eid, tops, n) : null;
+        const rk = rc ? applyRankedDay(u, rc, ev, eid, tops, n) : null;
         const rx = rk ? rankedFields(rc, rk) : {};
         Object.assign(res, rx);
         Object.assign(u, { sp: r.sp, earned: r.earned, stats: r.stats, results: [...(u.results || []), res] });
@@ -806,6 +834,24 @@ async function firebaseApi() {
         return { balance: r.sp, granted: gs };
       });
     },
+    async fixLeft(eid) {
+      const evRef = F.doc(fs, "events", eid);
+      await F.runTransaction(fs, async t => {
+        const es = await t.get(evRef); if (!es.exists()) throw fail("no-ev");
+        const ev = es.data(); if (!ev.resultsAt) throw fail("no-ev");
+        const todo = leftToFix(ev), users = [];
+        for (const r of todo) users.push([r, await t.get(F.doc(fs, "users", r.uid))]);
+        const results = (ev.results || []).map(x => ({ ...x }));
+        for (const [r, us] of users) {
+          if (!us.exists()) continue;
+          const { patch, real } = fixLeftUser(us.data(), r, ev, eid);
+          t.update(us.ref, patch);
+          const x = results.find(y => y.uid === r.uid); if (x) x.rp -= real;
+          t.set(F.doc(fs, "events", eid, "entries", r.uid), { rp: x ? x.rp : 0 }, { merge: true });
+        }
+        t.update(evRef, { results, leftFixed: true });
+      });
+    },
     async saveResults(eid, placements, by) {
       const evRef = F.doc(fs, "events", eid);
       const n = (await F.getDocs(F.query(F.collection(fs, "events", eid, "entries"), F.where("checkedIn", "==", true)))).size;
@@ -819,9 +865,10 @@ async function firebaseApi() {
         for (const [pl, us] of users) {
           const { uid, place } = pl;
           if (!us.exists()) continue;
-          const u = us.data(), r = applyGrants(u, placeGrants(place, ev));
+          const rc = ev.ranked ? roundChips(pl, ev) : null;
+          const u = us.data(), r = applyGrants(u, placeGrants(place, ev, rc));
           const res = { eid, ev: ev.name, date: ev.date, place, n };
-          const rc = ev.ranked ? roundChips(pl, ev) : null, rk = rc ? applyRankedDay(u, rc, ev, eid, tops, n) : null;
+          const rk = rc ? applyRankedDay(u, rc, ev, eid, tops, n) : null;
           const rx = rk ? rankedFields(rc, rk) : {};
           Object.assign(res, rx);
           const upd = { sp: r.sp, earned: r.earned, stats: r.stats, results: F.arrayUnion(res) };
