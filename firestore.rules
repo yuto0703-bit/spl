@@ -90,7 +90,7 @@ service cloud.firestore {
         // ガチャチケットで当たったSP（そのチケットを使ったときだけ、当たった分＝最大30）
         || (isMe(uid)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sp','earned','lastTicket'])
-          && request.resource.data.lastTicket is string && request.resource.data.lastTicket.matches('^([tr]-[0-9]+|p[tr](10|[1-9])-[a-z0-9]{1,20}|lv[rs]?-[0-9]{1,2})$')
+          && request.resource.data.lastTicket is string && request.resource.data.lastTicket.matches('^([tr]-[0-9]+|p[tr](10|[1-9])-[A-Za-z0-9_]{1,40}|lv[rs]?-[0-9]{1,2})$')
           && !exists(ticketPath(uid, request.resource.data.lastTicket)) && existsAfter(ticketPath(uid, request.resource.data.lastTicket))
           && getAfter(ticketPath(uid, request.resource.data.lastTicket)).data.sp > 0
           && request.resource.data.sp == resource.data.sp + getAfter(ticketPath(uid, request.resource.data.lastTicket)).data.sp
@@ -98,7 +98,7 @@ service cloud.firestore {
         // プレゼントのSP（そのプレゼントを受け取ったときだけ、運営が決めた分）
         || (isMe(uid)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sp','earned','lastGift'])
-          && request.resource.data.lastGift is string && request.resource.data.lastGift.matches('^[a-z0-9]{1,20}$')
+          && request.resource.data.lastGift is string && request.resource.data.lastGift.matches('^[A-Za-z0-9_]{1,40}$')
           && !exists(/databases/$(database)/documents/users/$(uid)/gifts/$(request.resource.data.lastGift))
           && existsAfter(/databases/$(database)/documents/users/$(uid)/gifts/$(request.resource.data.lastGift))
           && get(giftDoc(request.resource.data.lastGift)).data.get('sp', 0) > 0
@@ -153,7 +153,7 @@ service cloud.firestore {
               && request.resource.data.balance == getAfter(/databases/$(database)/documents/users/$(uid)).data.sp
               && request.resource.data.at == request.time)
           // プレゼントのSPの履歴（gf-プレゼントID）
-          || (isMe(uid) && hid.matches('^gf-[a-z0-9]{1,20}$')
+          || (isMe(uid) && hid.matches('^gf-[A-Za-z0-9_]{1,40}$')
               && request.resource.data.keys().hasOnly(['type','amount','reason','balance','at'])
               && request.resource.data.type == 'gift'
               && existsAfter(/databases/$(database)/documents/users/$(uid)/gifts/$(hid.replace('^gf-', '')))
@@ -176,7 +176,7 @@ service cloud.firestore {
               && request.resource.data.balance == getAfter(/databases/$(database)/documents/users/$(uid)).data.sp
               && request.resource.data.at == request.time)
           // プレゼントのチケットで当たったSPの履歴
-          || (isMe(uid) && hid.matches('^gp[tr](10|[1-9])-[a-z0-9]{1,20}$')
+          || (isMe(uid) && hid.matches('^gp[tr](10|[1-9])-[A-Za-z0-9_]{1,40}$')
               && request.resource.data.keys().hasOnly(['type','amount','reason','balance','at'])
               && request.resource.data.type == 'gacha'
               && request.resource.data.amount == getAfter(ticketPath(uid, hid.replace('^g', ''))).data.sp
@@ -212,7 +212,8 @@ service cloud.firestore {
           || (day.matches('^lvr-([1-9][05]|5)$') && earnedOf(uid) >= lvNeed(int(day.split('-')[1])) && okDraw())
           || (day == 'lvs-50' && earnedOf(uid) >= lvNeed(50) && okDraw())
           // プレゼントのチケット：受け取ったプレゼントの枚数まで（pt1-ID / pr1-ID … 最大10枚）
-          || (day.matches('^p[tr](10|[1-9])-[a-z0-9]{1,20}$')
+          // （来た人へのプレゼントのIDは ev_＋イベントID なので、大文字と _ も通す）
+          || (day.matches('^p[tr](10|[1-9])-[A-Za-z0-9_]{1,40}$')
             && exists(/databases/$(database)/documents/users/$(uid)/gifts/$(day.split('-')[1]))
             && exists(giftDoc(day.split('-')[1]))
             && int(day.split('-')[0].split('[tr]')[1]) <= get(giftDoc(day.split('-')[1])).data.get(day.matches('^pt.*') ? 't' : 'r', 0)
