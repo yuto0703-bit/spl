@@ -184,6 +184,10 @@
         </div>
         <ul class="list rplog" id="r-log"></ul>
       </div>
+      <details class="fold rkhow" id="r-how">
+        <summary>ランクマッチのしくみ</summary>
+        <div id="r-howbody"></div>
+      </details>
       <h2 class="hd"><small>RANKING</small>RPランキング</h2>
       <div class="panel"><ol class="list rkl" id="rk-list"><li class="empty">読み込み中…</li></ol><p class="note" id="rk-me"></p></div>
     </div>
@@ -361,7 +365,7 @@
         </div>
         <p class="msg" id="e-msg" hidden></p>
       </form>
-      <div class="panel" style="margin-top:12px">
+      <div class="panel" id="np-box" style="margin-top:12px">
         <p class="gh">ネームプレート</p>
         <p class="note" style="margin-top:4px">ランキングとイベントの参加者一覧で、名前の行の見た目が変わります。</p>
         <ul class="list nplist" id="np-list" style="margin-top:10px"></ul>
@@ -502,7 +506,7 @@ import { PLATES, plateOf, ownedPlates, applyPlate, plateLook, stepInfo, ROUTE_NA
 import { PLATE_ART } from "./spl-art-plates.js";
 import { XMAS_MACHINE, XMAS_DIAL, XMAS_BG, XMAS_RESULT_BG } from "./spl-art-xmas.js";
 import { CAPS } from "./spl-art-caps.js";
-import { GRANT_PRESETS, CHIPS_PER_SP, MAX_SP_PER_EVENT, TIERS, EVENT_KINDS, EARLY_SP } from "./spl-config.js";
+import { GRANT_PRESETS, CHIPS_PER_SP, MAX_SP_PER_EVENT, TIERS, EVENT_KINDS, EARLY_SP, FULL_SP } from "./spl-config.js";
 
 const $ = id => document.getElementById(id);
 const fmt = n => Number(n || 0).toLocaleString("ja-JP");
@@ -590,7 +594,47 @@ function renderHistory(list) {
 
 /* ---- ランク（★つき） ---- */
 const GEM = { bronze: "♣", silver: "♦", gold: "♥", platinum: "♠", black: "★", ruby: "◆", legend: "✦" };
+/* ランクマッチのしくみ（図で見る）。数字は設定（RANKED・FULL_SP）から */
+function renderRankHow() {
+  const box = $("r-howbody"); if (!box || box.childElementCount) return;
+  const el = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; };
+  const sec = (h, sub) => { const s = el("section", "hw"); s.append(el("h3", "hw-h", h)); if (sub) s.append(el("p", "hw-s", sub)); box.append(s); return s; };
+  const S = RANKED.startChips * 3, ex = { chips: S, kind: "campus" }; // 例は 30,000点スタート
+  // 1. 1日の流れ
+  const s1 = sec("① 1日の流れ", "前半・中盤・後半に分かれる日は、1戦ごとに全員同じチップから。RPも1戦ごとに動きます。");
+  const flow = el("div", "hw-flow");
+  ["前半戦", "中盤戦", "後半戦"].forEach((n, i) => {
+    if (i) flow.append(el("span", "hw-arrow", "→"));
+    const c = el("div", "hw-step"); c.append(el("b", "", n), el("small", "", `${fmt(S)}点から`)); flow.append(c);
+  });
+  s1.append(flow);
+  // 2. チップ → RP
+  const s2 = sec("② 終わったときのチップ → RP", `例：${fmt(S)}点スタートのとき。増えた分・減った分がRPに。最後まで残ったら +${RANKED.survive}。`);
+  const rows = el("div", "hw-rows");
+  [[0, "飛んだ"], [S / 2, "半分に減った"], [S, "スタートと同じ"], [S * 2, "2倍に増えた"], [S * 4, "4倍以上"]].forEach(([c, t]) => {
+    const d = rpDelta(c, ex), r = el("div", "hw-row");
+    const bar = el("span", "hw-bar " + (d > 0 ? "plus" : d < 0 ? "minus" : "")); bar.style.setProperty("--w", Math.min(100, Math.abs(d) / RANKED.cap * 100) + "%");
+    const v = el("b", d > 0 ? "plus" : d < 0 ? "minus" : "", (d > 0 ? "+" : "") + d);
+    r.append(el("span", "hw-c", `${fmt(c)}点`), el("small", "hw-t", t), bar, v); rows.append(r);
+  });
+  s2.append(rows, el("p", "hw-note", `1戦で上がるのは +${RANKED.cap} RP まで。下がるのは飛んだときの −100 RP まで。練習会のランクマッチは半分。`));
+  // 3. 守ってくれるルール
+  const s3 = sec("③ 負けても安心");
+  const g3 = el("div", "hw-grid");
+  [["🛡️", `${fmt(RANKED.startRp)} RPより下がらない`, "はじめての人が何回飛んでも、BRONZE★1のまま。"],
+   ["🧱", "大きいランクは1回耐える", "SILVER→BRONZEのような境目は、1回目はその★1で止まる。"],
+   ["💰", "SPは減らない", "参加SP・順位のSPはいつもどおり。負けても減りません。"]].forEach(([i, h, t]) => { const c = el("div", "hw-card"); c.append(el("span", "hw-i", i), el("b", "", h), el("small", "", t)); g3.append(c); });
+  s3.append(g3);
+  // 4. 最後までいると得
+  const s4 = sec("④ 最後までいると得");
+  const g4 = el("div", "hw-grid");
+  [["🏅", "全部の戦に出た", `全戦参加ボーナス +${FULL_SP} SP`, "good"],
+   ["🏃", "途中で抜けた", "その日のプラスRPは半分。順位は最後までいた人の後ろ", "bad"],
+   ["🕒", "遅れて来た", "途中から出ても大丈夫。そのまま計算します", ""]].forEach(([i, h, t, k]) => { const c = el("div", "hw-card " + k); c.append(el("span", "hw-i", i), el("b", "", h), el("small", "", t)); g4.append(c); });
+  s4.append(g4);
+}
 function renderRank(p) {
+  renderRankHow();
   const t = tierOf(p);
   $("card").className = "card " + t.id + " s" + (t.star || 3);
   { const se = starsEl(t); $("m-tier").textContent = t.name + (se ? "" : " " + starStr(t)); if (se) $("m-tier").append(se); }
@@ -644,7 +688,7 @@ function renderRpLog(p) {
     const a = document.createElement("span"); a.className = "erow";
     const nm = document.createElement("span"); nm.textContent = x.ev || "ランクマッチ";
     const m = document.createElement("span"); m.className = "meta"; const dt = x.date ? new Date(x.date) : null;
-    m.textContent = (dt ? `${dt.getMonth() + 1}/${dt.getDate()} ・ ` : "") + (x.r ? x.r + " " : "") + `${fmt(x.chips)}点` + (x.chips > 0 ? "（生存）" : "（飛び）") + ` → ${fmt(x.rp)} RP`;
+    m.textContent = (dt ? `${dt.getMonth() + 1}/${dt.getDate()} ・ ` : "") + (x.left ? "途中で抜けたので、この日のプラスは半分" : (x.r ? x.r + " " : "") + `${fmt(x.chips)}点` + (x.chips > 0 ? "（生存）" : "（飛び）")) + ` → ${fmt(x.rp)} RP`;
     a.append(nm, m);
     const b = document.createElement("b"); b.className = x.d > 0 ? "plus" : x.d < 0 ? "minus" : ""; b.textContent = (x.d > 0 ? "+" : "") + x.d;
     li.append(a, b); ul.append(li);
@@ -1782,9 +1826,11 @@ const HELP = {
     hPoints(["イベントに「⚔️ ランクマッチ」と付いている日だけ動く、ランク用のポイント（RP）です。SP・レベルとは別もの。",
       `スタートのチップから、終わったときに増えた分・減った分が RP に。スタートの1% ＝ 1 RP（${fmt(RANKED.startChips)}点スタートなら100点、200コインなら2コイン）。`,
       "ランクマッチの日は、全員同じチップで始めるので、SPのチップ交換はありません。",
-      `最後まで残ったら +${RANKED.survive} RP。1戦で動くのは ±${RANKED.cap} RP まで。練習会のランクマッチは半分。`,
+      `最後まで残ったら +${RANKED.survive} RP。1戦で上がるのは +${RANKED.cap} RP まで、下がるのは飛んだときの −100 RP まで。練習会のランクマッチは半分。`,
       "日によっては「前半戦・中盤戦・後半戦」に分かれます。1戦ごとにレベル1から始めて、最後のレベルで精算。次の戦は全員スタートのチップに戻るので、飛んでも次で取り返せます。",
       "RPは1戦ごとに動きます。その日の順位（順位のSP）は、各戦のRPの合計で決まります。",
+      "途中で抜けた人（1戦出たあと、残りの戦に出なかった人）は、その日のプラスが半分になり、順位も最後までいた人の後ろになります。遅れて来ただけなら大丈夫。",
+      `全部の戦に出ると、全戦参加ボーナス +${FULL_SP} SP。`,
       `全員 ${fmt(RANKED.startRp)} RP（BRONZE★1）からスタート。それより下にはなりません。`,
       "BRONZE→SILVER のような大きいランクの境目は、1回だけ耐えてから下がります。",
       "参加SP・順位のSPは、ふつうのイベントと同じようにもらえます。負けてもSPは減りません。"]),
@@ -1887,14 +1933,26 @@ $("tour-next").onclick = () => { if (tourI < tour.length - 1) { tourI++; showTou
 $("tour-skip").onclick = closeTour;
 $("tour-again").onclick = () => openCoach();
 function maybeTour(wasHere) {
-  let seen = false; try { seen = localStorage.getItem(COACH_KEY) === "1"; } catch {}
-  if (seen || !$("tour").hidden || !$("coach").hidden) return;
+  let seen = false, plate = false; try { seen = localStorage.getItem(COACH_KEY) === "1"; plate = localStorage.getItem(PLATE_COACH_KEY) === "1"; } catch {}
+  if (!$("tour").hidden || !$("coach").hidden) return;
+  if (seen && !plate) { // もうチュートリアルを見た人には、ネームプレートのところだけ「新しくなりました」
+    if (fxOn || queue.length) return setTimeout(() => maybeTour(wasHere), 900);
+    if (!location.hash || location.hash.startsWith("#card")) openCoach([{ hash: "#card", sel: null, h: "ネームプレートが登場！", b: "名前の行を飾れるようになりました。どこでつけるか案内します。" }, ...PLATE_COACH]);
+    else setTimeout(() => maybeTour(wasHere), 2000); // 会員証に戻ってきたときに出す
+    return;
+  }
+  if (seen) return;
   if (fxOn || queue.length) return setTimeout(() => maybeTour(wasHere), 900); // お祝いの演出が終わってから
   if (!location.hash || location.hash.startsWith("#card")) openCoach(); // 会員証を開いたときだけ（リンクで別の画面に来た人はじゃましない）
 }
 
 
 /* ---- ゲームのチュートリアル風の案内（画面の本物の場所を光らせて説明） ---- */
+// ネームプレートの案内（最初のチュートリアルにも、もう見た人への「新しくなりました」にも使う）
+const PLATE_COACH = [
+  { hash: "#profile/set", sel: "#np-box", h: "ネームプレートをつけよう", b: "ランキングやイベントの参加者一覧で、名前の行の見た目が変わります。ランク・優勝回数・参加回数で育つプレートや、ガチャで当たるプレートがあります。" },
+  { hash: "#events/rank", sel: "#rk-list", h: "ランキングで目立つ", b: "つけたプレートは、ここのランキングにそのまま出ます。この案内は「設定」の「使い方」からもう一度見られます。" },
+];
 const COACH = [
   { hash: "#card", sel: null, h: "SPLへようこそ！", b: "1分でアプリの使い方を案内します。画面の光っているところを見てね。" },
   { hash: "#card", sel: "#card", h: "これがあなたの会員証", b: "大会や練習会の受付では、この会員証（右下のQRか会員番号）を見せるだけ。" },
@@ -1905,13 +1963,14 @@ const COACH = [
   { hash: "#events/rank", sel: '.seg[data-tab="events"] [data-seg="rank"]', h: "ランクマッチ", b: "自分のランク・RPのグラフ・ランキングはここ。RPが下がっても、SPは減りません。" },
   { hash: "#gacha/draw", sel: '.seg[data-tab="gacha"]', h: "毎日のお楽しみ", b: "ガチャは1日1回。スタンプはアプリを開くと自動で押されます。赤い点は「まだやっていない」の合図。" },
   { hash: "#gacha/draw", sel: "#tab-gacha .segp:not([hidden]) .hbtn", h: "わからないときは「？」", b: "どの画面にも「？」があります。押すと、くわしい説明が出ます。" },
-  { hash: "#profile/me", sel: '.tabbar a[data-t="profile"]', h: "二つ名をつけよう", b: "プロフィールで、集めた二つ名を会員証につけられます。この案内は「設定」からもう一度見られます。" },
+  { hash: "#profile/me", sel: '.tabbar a[data-t="profile"]', h: "二つ名をつけよう", b: "プロフィールで、集めた二つ名を会員証につけられます。" },
+  ...PLATE_COACH,
   { hash: "#card", sel: null, h: "準備OK！", b: "まずは次の大会の受付で、会員証を見せてみてください。" },
 ];
 let coachI = 0, coachBack = null;
 const COACH_KEY = "spl-tour-32";
 function coachPlace() {
-  const st = COACH[coachI], hole = $("coach-hole"), bub = $("coach-bub");
+  const st = (COACH_NOW || COACH)[coachI], hole = $("coach-hole"), bub = $("coach-bub");
   const t = st.sel ? document.querySelector(st.sel) : null;
   const vw = innerWidth, vh = innerHeight;
   if (!t || !t.getClientRects().length) { hole.style.cssText = `left:${vw / 2}px;top:${vh / 2}px;width:0;height:0`; bub.style.top = Math.max(16, vh / 2 - bub.offsetHeight / 2) + "px"; bub.classList.remove("up", "down"); return; }
@@ -1923,31 +1982,34 @@ function coachPlace() {
   bub.style.setProperty("--ax", Math.max(24, Math.min(r.left + r.width / 2 - bub.getBoundingClientRect().left, bub.offsetWidth - 24)) + "px");
 }
 function coachShow() {
-  const st = COACH[coachI];
+  const st = (COACH_NOW || COACH)[coachI];
   if (location.hash !== st.hash) { history.replaceState(null, "", st.hash); route(); }
-  $("coach-k").textContent = `チュートリアル ${coachI + 1} / ${COACH.length}`;
+  $("coach-k").textContent = `チュートリアル ${coachI + 1} / ${(COACH_NOW || COACH).length}`;
   $("coach-h").textContent = st.h; $("coach-b").textContent = st.b;
-  $("coach-bar").style.width = ((coachI + 1) / COACH.length * 100) + "%";
+  $("coach-bar").style.width = ((coachI + 1) / (COACH_NOW || COACH).length * 100) + "%";
   $("coach-prev").hidden = coachI === 0;
-  $("coach-next").textContent = coachI === COACH.length - 1 ? "はじめる" : "つぎへ";
+  $("coach-next").textContent = coachI === (COACH_NOW || COACH).length - 1 ? "はじめる" : "つぎへ";
   const t = st.sel ? document.querySelector(st.sel) : null;
   if (t) { const r = t.getBoundingClientRect(); if (r.top < 80 || r.bottom > innerHeight - 220) scrollTo({ top: scrollY + r.top - innerHeight * 0.3, behavior: "instant" }); }
   requestAnimationFrame(() => requestAnimationFrame(coachPlace));
 }
-function openCoach() {
-  coachI = 0; coachBack = document.activeElement;
+let COACH_NOW = null; // いま見せている案内（null なら全部）
+function openCoach(steps) {
+  COACH_NOW = steps || null; coachI = 0; coachBack = document.activeElement;
   $("coach").hidden = false; document.body.style.overflow = "hidden"; coachShow(); $("coach-next").focus();
 }
 function closeCoach() {
   $("coach").hidden = true; document.body.style.overflow = "";
-  try { localStorage.setItem(COACH_KEY, "1"); } catch {}
+  try { localStorage.setItem(COACH_KEY, "1"); localStorage.setItem(PLATE_COACH_KEY, "1"); } catch {}
+  COACH_NOW = null;
   history.replaceState(null, "", "#card"); route(); scrollTo(0, 0);
   coachBack && coachBack.focus && coachBack.focus();
 }
-$("coach-next").onclick = () => { if (coachI < COACH.length - 1) { coachI++; coachShow(); } else closeCoach(); };
+$("coach-next").onclick = () => { if (coachI < (COACH_NOW || COACH).length - 1) { coachI++; coachShow(); } else closeCoach(); };
 $("coach-prev").onclick = () => { if (coachI > 0) { coachI--; coachShow(); } };
 $("coach-skip").onclick = closeCoach;
 $("guide-open").onclick = () => openCoach();
+const PLATE_COACH_KEY = "spl-coach-plate1";
 addEventListener("resize", () => { if (!$("coach").hidden) coachPlace(); });
 document.addEventListener("keydown", e => { if ($("coach").hidden) return; if (e.key === "Escape") closeCoach(); if (e.key === "ArrowRight") $("coach-next").click(); if (e.key === "ArrowLeft") $("coach-prev").click(); });
 /* ---- タブ ---- */
