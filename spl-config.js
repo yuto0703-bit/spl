@@ -21,8 +21,8 @@ export const WELCOME_SP = 50;
 // ③ 運営ページの「ワンタップ付与」ボタン
 //    key は称号の判定に使います（変えないでください）
 export const GRANT_PRESETS = [
-  { key: "join", label: "学内大会に参加", sp: 100 },
-  { key: "first", label: "はじめての参加", sp: 50 },
+  { key: "join", label: "学内大会に参加", sp: 150 },
+  { key: "first", label: "はじめての参加", sp: 100 },
   { key: "win1", label: "学内大会 1位", sp: 300 },
   { key: "win2", label: "学内大会 2位", sp: 200 },
   { key: "win3", label: "学内大会 3位", sp: 150 },
@@ -34,8 +34,8 @@ export const GRANT_PRESETS = [
 //    places は 1位・2位・3位、top8 は 4〜8位。
 //    major（県・全国レベル）で8位以内に入ると、隠しランク LEGEND の条件にもなります。
 export const EVENT_KINDS = [
-  { id: "practice", label: "練習会", join: 50, places: [0, 0, 0], top8: 0 },
-  { id: "campus", label: "学内大会", join: 100, places: [300, 200, 150], top8: 50 },
+  { id: "practice", label: "練習会", join: 100, places: [0, 0, 0], top8: 0 },
+  { id: "campus", label: "学内大会", join: 150, places: [300, 200, 150], top8: 50 },
   { id: "outside", label: "学外・他大学の大会", join: 200, places: [800, 500, 300], top8: 150 },
   { id: "major", label: "県・全国レベルの大会", join: 300, places: [1500, 1000, 600], top8: 300 },
 ];
@@ -67,9 +67,9 @@ export const CHIPS_PER_SP = 100;
 export const MAX_SP_PER_EVENT = 100;
 
 // ⑤ 事前申込ボーナス：イベントの前日までにアプリで申し込んだ人は、受付のときにこのSPが上乗せされる（0 で なし）
-export const EARLY_SP = 20;
+export const EARLY_SP = 0;   // v4.0 でなし（0 のあいだは画面にも出ません）
 // ランクマッチを何戦かに分けた日に、全部の戦に出た人へのSP（勝ち逃げより残ったほうが得になるように）
-export const FULL_SP = 30;
+export const FULL_SP = 50;
 // 運営ページの交換ボタン（SP）。この下の「数を指定」で1 SP単位にも調整できます
 export const EXCHANGE_STEPS = [5, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100];
 
