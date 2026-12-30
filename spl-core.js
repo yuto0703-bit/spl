@@ -3,6 +3,7 @@
    Firebase（本番）とデモモード（この端末だけに保存）の2通りで動きます。
    画面側はどちらでも同じ関数を呼ぶだけです。
    ===================================================================== */
+import { itemOf, POOL } from "./spl-gacha.js";
 import { FIREBASE_CONFIG, WELCOME_SP, CHIPS_PER_SP, MAX_SP_PER_EVENT, TIERS, GRANT_PRESETS, EVENT_KINDS, RANKED, EARLY_SP, FULL_SP } from "./spl-config.js";
 
 /* ランク（★つき） */
@@ -225,7 +226,9 @@ function gachaList(pairs) {
     if (/^[tr]-\d+$/.test(id)) return { id, day: null, tk: id[0], stampDay: +id.slice(2), ...x, at: msOf(x.at) };
     const pm = /^p([tr])\d+-(.+)$/.exec(id); // プレゼントのチケット（p t|r 番号 - プレゼントID）
     const lm = /^lv([rs]?)-(\d+)$/.exec(id); // レベルアップのチケット
-    const em = /^(xm)-(\d{1,2})$/.exec(id); // 期間限定ガチャ（xm-回数。lv- と区別するため名前を決め打ち）
+    const sm = /^sc([trsy])([1-3])-(\d+)$/.exec(id); // スクラッチのチケット（sc t|r|s|y 何マス目 - 週）
+    if (sm) return { id, day: null, sc: +sm[3], ...(sm[1] === "y" ? { ev: "ny" } : { tk: sm[1] }), stampDay: Math.floor((msOf(x.at) + 9 * 3600e3) / 864e5), ...x, at: msOf(x.at) };
+    const em = /^(xm|ny)-(\d{1,2})$/.exec(id); // 期間限定ガチャ（xm-回数・ny-回数。lv- と区別するため名前を決め打ち）
     if (em) return { id, day: null, ev: em[1], evN: +em[2], stampDay: Math.floor((msOf(x.at) + 9 * 3600e3) / 864e5), ...x, at: msOf(x.at) };
     if (lm) return { id, day: null, tk: lm[1] || "t", lvTicket: +lm[2], stampDay: Math.floor((msOf(x.at) + 9 * 3600e3) / 864e5), ...x, at: msOf(x.at) };
     if (pm) return { id, day: null, tk: pm[1], gift: pm[2], stampDay: Math.floor((msOf(x.at) + 9 * 3600e3) / 864e5), ...x, at: msOf(x.at) };
@@ -233,8 +236,25 @@ function gachaList(pairs) {
   }).sort((a, b) => (b.day || b.stampDay || 0) - (a.day || a.stampDay || 0));
 }
 /* かけら＝かぶりの数＋スタンプでもらった分−交換で使った分 */
+/* かぶったときのかけら：レアなものほど多い */
+export const SHARD_GAIN = { C: 1, R: 1, RR: 2, SR: 3, SSR: 5, ROYAL: 10 };
+export const shardGainOf = id => SHARD_GAIN[(itemOf(id) || {}).r] || 1;
+/* かけらで交換できるもの（いつものガチャの二つ名だけ）と、そのかけらの数 */
+export const EX_COST = { C: 10, R: 20, RR: 30, SR: 50, SSR: 100 };
+export const exchangeable = () => POOL.filter(x => EX_COST[x.r] && ["pre", "suf"].includes(x.kind));
+/* 上のレア度は、ひとつ下のレア度の二つ名（いつものガチャ）をいくつか持っていると交換できるようになる */
+export const EX_UNLOCK = { R: ["C", 10], RR: ["R", 5], SR: ["RR", 4], SSR: ["SR", 5] };
+export function exUnlocked(owned) {
+  const has = r => exchangeable().filter(x => x.r === r && owned.has(x.id)).length;
+  const out = { C: { ok: true } };
+  for (const [r, [need, n]] of Object.entries(EX_UNLOCK)) { const h = has(need); out[r] = { ok: h >= n, need, n, have: h }; }
+  return out;
+}
+const ownedFromList = list => new Set(list.map(x => x.item).filter(Boolean));
 export function shardsOf(list, stamps = []) {
-  return list.filter(x => x.dup).length + stamps.reduce((a, x) => a + (x.shards || 0), 0) - SHARDS_NEED * list.filter(x => x.ex).length;
+  // 交換の記録 ex：true は前のしくみ（コモン10個）、数字はそのとき使ったかけらの数
+  return list.filter(x => x.dup).reduce((a, x) => a + shardGainOf(x.item), 0) + stamps.reduce((a, x) => a + (x.shards || 0), 0)
+    - list.filter(x => x.ex).reduce((a, x) => a + (x.ex === true ? SHARDS_NEED : +x.ex || 0), 0);
 }
 function stampList(pairs) { return pairs.map(([id, x]) => ({ day: +id, ...x, at: msOf(x.at) })).sort((a, b) => b.day - a.day); }
 function stampDoc(cardNo, r) {
@@ -253,7 +273,7 @@ function gachaDoc(r, at) {
 }
 
 /* みんなの当たり：SR・SSRが出たら、ニックネームといっしょにみんなに見せる（設定で見せないこともできる） */
-export const PULL_RARITIES = ["SR", "SSR"];
+export const PULL_RARITIES = ["SR", "SSR", "ROYAL"];
 function pullDoc(uid, name, g, r) { return { uid, name: cleanName(name), item: r.item.id, r: r.rarity.id, g: String(g) }; }
 
 export const isDemo = !FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey === "YOUR_API_KEY";
@@ -283,9 +303,11 @@ export function errText(e) {
     "no-reason": "付与の理由を入れてください。",
     "already-in": "この人はもう受付済みです。",
     "gacha-done": "今日はもう回しました。また明日！",
+    "scratch-done": "今週のスクラッチはもう削りました。また来週！",
     "ticket-used": "この引換券はもう使われています。",
     "ticket-bad": "この引換券は確認できませんでした（無効）。",
     "no-shards": "かけらが足りません。",
+    "ex-locked": "そのレア度は、ひとつ下のレア度の二つ名をもう少し集めると交換できます。",
     "no-award": "特別賞を選んでください。",
     "stamp-done": "今日のスタンプはもう押しました。また明日！",
     "no-card": "いまはスタンプカードの期間ではありません。",
@@ -365,7 +387,7 @@ function demoApi() {
   const KEY = "spl-demo-v1";
   const subs = new Set();
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
-  const db = Object.assign({ users: {}, history: {}, session: null, admins: {}, events: {}, entries: {}, gacha: {}, stamps: {}, giftDefs: {}, gifts: {}, news: {}, pulls: {} }, load());
+  const db = Object.assign({ users: {}, history: {}, session: null, admins: {}, events: {}, entries: {}, gacha: {}, stamps: {}, scratch: {}, giftDefs: {}, gifts: {}, news: {}, pulls: {} }, load());
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} subs.forEach(f => f()); };
   const uidOf = () => "demo" + makeCode() + makeCode();
   const pub = u => u && ({ uid: u.uid, email: u.email });
@@ -455,10 +477,28 @@ function demoApi() {
       if (g[id]) throw fail("ticket-used");
       if ((u.sp || 0) < cost) throw fail("not-enough");
       g[id] = gachaDoc(r, Date.now());
-      u.sp -= cost; addHist(uid, { type: "gacha", amount: -cost, reason: label, balance: u.sp });
+      if (cost > 0) { u.sp -= cost; addHist(uid, { type: "gacha", amount: -cost, reason: label, balance: u.sp }); }
       save();
     },
     watchStamps(uid, cb) { const f = () => cb(stampList(Object.entries(db.stamps[uid] || {}))); subs.add(f); later(f); return () => subs.delete(f); },
+    /* スクラッチチャンス（週に1枚） */
+    // デモだけ：今週のスクラッチを消して、もう1枚削れるようにする
+    // デモだけ：新春ガチャを最初から（記録を消して、SPを600に戻す）
+    async demoResetEv(uid, evId) {
+      const g = db.gacha[uid] || {};
+      for (const k of Object.keys(g)) if (k.startsWith(evId + "-") || /^scy/.test(k)) delete g[k];
+      const u = db.users[uid]; if (u) u.sp = Math.max(u.sp || 0, 600);
+      save();
+    },
+    async demoResetScratch(uid, wk) { const m = (db.scratch || {})[uid]; if (m) delete m[wk]; save(); },
+    watchScratch(uid, cb) { const f = () => cb(Object.entries((db.scratch || {})[uid] || {}).map(([wk, x]) => ({ wk: +wk, ...x }))); subs.add(f); later(f); return () => subs.delete(f); },
+    async saveScratch(uid, wk, r) {
+      if (isFrozen(db.users[uid])) throw fail("frozen");
+      const m = ((db.scratch ||= {})[uid] ||= {}); if (m[wk]) throw fail("scratch-done");
+      m[wk] = { p: r.p, sp: r.sp, c: r.c, at: Date.now() };
+      if (r.sp > 0) { const u = db.users[uid]; u.sp += r.sp; u.earned += r.sp; addHist(uid, { type: "scratch", amount: r.sp, reason: "お年玉スクラッチ", balance: u.sp }); }
+      save();
+    },
     async getStamps(uid) { return stampList(Object.entries(db.stamps[uid] || {})); },
     async pressStamp(uid, day, cardNo, r) {
       if (isFrozen(db.users[uid])) throw fail("frozen");
@@ -477,8 +517,10 @@ function demoApi() {
     async exchangeShards(uid, item) {
       if (isFrozen(db.users[uid])) throw fail("frozen");
       const g = (db.gacha[uid] ||= {}); const st = shardsOf(gachaList(Object.entries(g)), stampList(Object.entries(db.stamps[uid] || {})));
-      if (st < SHARDS_NEED) throw fail("no-shards");
-      g["x" + Date.now()] = { item, ex: true, at: Date.now() }; save();
+      const x = exchangeable().find(p => p.id === item); if (!x) throw fail("no-shards");
+      if (!exUnlocked(ownedFromList(gachaList(Object.entries(g))))[x.r].ok) throw fail("ex-locked");
+      const cost = EX_COST[x.r]; if (st < cost) throw fail("no-shards");
+      g["x" + Date.now()] = { item, ex: cost, at: Date.now() }; save();
     },
     async giveAward(uid, awardId, label, by) {
       const u = db.users[uid]; if (!u) throw fail("no-member"); if (!awardId) throw fail("no-award");
@@ -703,8 +745,24 @@ async function firebaseApi() {
         const u = us.data(); if ((u.sp || 0) < cost) throw fail("not-enough");
         const balance = u.sp - cost;
         t.set(gRef, { ...gachaDoc(r), at: F.serverTimestamp() });
+        if (cost <= 0) return; // 無料の回（新春ガチャの1回目）は記録だけ
         t.update(uRef, { sp: balance, lastEv: id });
         t.set(F.doc(fs, "users", uid, "history", "g" + id), { type: "gacha", amount: -cost, reason: label, balance, at: F.serverTimestamp() });
+      });
+    },
+    watchScratch(uid, cb) {
+      return F.onSnapshot(F.collection(fs, "users", uid, "scratch"), s => cb(s.docs.map(d => ({ wk: +d.id, ...d.data() }))), () => cb([]));
+    },
+    async saveScratch(uid, wk, r) {
+      const uRef = F.doc(fs, "users", uid), cRef = F.doc(fs, "users", uid, "scratch", String(wk));
+      return F.runTransaction(fs, async t => {
+        const [us, cs] = [await t.get(uRef), await t.get(cRef)];
+        if (cs.exists()) throw fail("scratch-done");
+        t.set(cRef, { p: r.p, sp: r.sp, c: r.c, at: F.serverTimestamp() });
+        if (r.sp <= 0) return;
+        const u = us.data(), balance = (u.sp || 0) + r.sp;
+        t.update(uRef, { sp: balance, earned: (u.earned || 0) + r.sp, lastScratch: String(wk) });
+        t.set(F.doc(fs, "users", uid, "history", "sc" + wk), { type: "scratch", amount: r.sp, reason: "お年玉スクラッチ", balance, at: F.serverTimestamp() });
       });
     },
     watchStamps(uid, cb) {
@@ -738,8 +796,11 @@ async function firebaseApi() {
     },
     async exchangeShards(uid, item) {
       const list = await this.getGacha(uid);
-      if (shardsOf(list, await this.getStamps(uid)) < SHARDS_NEED) throw fail("no-shards");
-      await F.setDoc(F.doc(fs, "users", uid, "gacha", "x" + Date.now()), { item, ex: true, at: F.serverTimestamp() });
+      const x = exchangeable().find(p => p.id === item); if (!x) throw fail("no-shards");
+      if (!exUnlocked(ownedFromList(list))[x.r].ok) throw fail("ex-locked");
+      const cost = EX_COST[x.r];
+      if (shardsOf(list, await this.getStamps(uid)) < cost) throw fail("no-shards");
+      await F.setDoc(F.doc(fs, "users", uid, "gacha", "x" + Date.now()), { item, ex: cost, at: F.serverTimestamp() });
     },
     async giveAward(uid, awardId, label, by) {
       if (!awardId) throw fail("no-award");
