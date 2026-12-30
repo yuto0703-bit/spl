@@ -38,6 +38,20 @@ service cloud.firestore {
     // 期間限定ガチャ（spl-gacha.js の EVENT_GACHA と同じ値）：xm-回数、1回 50 SP、12/25（日の番号 20812）まで
     function evLast() { return 20812; }
     function evCost() { return 50; }
+    // 新春ガチャ：ny-回数、1回目は無料・2回目から 50 SP、2027/1/1〜1/31（日の番号 20819〜20849）
+    function nyFirst() { return 20819; }
+    function nyLast() { return 20849; }
+    function nyOpen() { return int(today()) >= nyFirst() && int(today()) <= nyLast(); }
+    // お年玉スクラッチ（spl-scratch.js と同じ値）：2027/1/1〜1/31、週に1枚（月曜はじまり）、9マスのうち3マス
+    function scOpen() { return int(today()) >= 20819 && int(today()) <= 20849; }
+    function thisWeek() { return string(int(math.floor((int(today()) + 3) / 7))); }
+    function scratchPath(uid, wk) { return /databases/$(database)/documents/users/$(uid)/scratch/$(wk); }
+    function scVal(x) { return {'sp30': 30, 'sp50': 50, 'sp80': 80, 'sp100': 100, 'sp200': 200, 't': 0, 'r': 0, 's': 0, 'y': 0}[x]; }
+    // そのチケット（sc◯n-週）の n マス目の中身が kind か
+    function scHas(uid, id, kind) {
+      let p = get(scratchPath(uid, id.split('-')[1])).data.p;
+      return (id.matches('^sc[trsy]1-.*') && p[0] == kind) || (id.matches('^sc[trsy]2-.*') && p[1] == kind) || (id.matches('^sc[trsy]3-.*') && p[2] == kind);
+    }
     function giftDoc(gid) { return /databases/$(database)/documents/gifts/$(gid); }
     // レベルn に必要な累計SP（spl-core.js の lvNeed と同じ式）
     function lvNeed(n) { return n <= 10 ? 100 * (n - 1) : 900 + 15 * (n * (n - 1) - 90); }
@@ -90,11 +104,19 @@ service cloud.firestore {
         // ガチャチケットで当たったSP（そのチケットを使ったときだけ、当たった分＝最大30）
         || (isMe(uid)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sp','earned','lastTicket'])
-          && request.resource.data.lastTicket is string && request.resource.data.lastTicket.matches('^([tr]-[0-9]+|p[tr](10|[1-9])-[A-Za-z0-9_]{1,40}|lv[rs]?-[0-9]{1,2})$')
+          && request.resource.data.lastTicket is string && request.resource.data.lastTicket.matches('^([tr]-[0-9]+|p[tr](10|[1-9])-[A-Za-z0-9_]{1,40}|lv[rs]?-[0-9]{1,2}|sc[trs][1-3]-[0-9]{1,6})$')
           && !exists(ticketPath(uid, request.resource.data.lastTicket)) && existsAfter(ticketPath(uid, request.resource.data.lastTicket))
           && getAfter(ticketPath(uid, request.resource.data.lastTicket)).data.sp > 0
           && request.resource.data.sp == resource.data.sp + getAfter(ticketPath(uid, request.resource.data.lastTicket)).data.sp
           && request.resource.data.earned == resource.data.earned + getAfter(ticketPath(uid, request.resource.data.lastTicket)).data.sp)
+        // スクラッチで当たったSP（その週のカードを作るときだけ、当たった分）
+        || (isMe(uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sp','earned','lastScratch'])
+          && request.resource.data.lastScratch == thisWeek()
+          && !exists(scratchPath(uid, thisWeek())) && existsAfter(scratchPath(uid, thisWeek()))
+          && getAfter(scratchPath(uid, thisWeek())).data.sp > 0
+          && request.resource.data.sp == resource.data.sp + getAfter(scratchPath(uid, thisWeek())).data.sp
+          && request.resource.data.earned == resource.data.earned + getAfter(scratchPath(uid, thisWeek())).data.sp)
         // プレゼントのSP（そのプレゼントを受け取ったときだけ、運営が決めた分）
         || (isMe(uid)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sp','earned','lastGift'])
@@ -107,7 +129,7 @@ service cloud.firestore {
         // 期間限定ガチャ：その回の記録を作るときだけ、50 SP を払う
         || (isMe(uid)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sp','lastEv'])
-          && request.resource.data.lastEv is string && request.resource.data.lastEv.matches('^xm-([1-9]|[1-9][0-9])$')
+          && request.resource.data.lastEv is string && request.resource.data.lastEv.matches('^(xm-([1-9]|[1-9][0-9])|ny-([2-9]|[1-9][0-9]))$')
           && !exists(ticketPath(uid, request.resource.data.lastEv)) && existsAfter(ticketPath(uid, request.resource.data.lastEv))
           && resource.data.sp >= evCost()
           && request.resource.data.sp == resource.data.sp - evCost())
@@ -152,6 +174,20 @@ service cloud.firestore {
               && request.resource.data.amount == getAfter(ticketPath(uid, hid.split('g')[1])).data.sp
               && request.resource.data.balance == getAfter(/databases/$(database)/documents/users/$(uid)).data.sp
               && request.resource.data.at == request.time)
+          // スクラッチのSPの履歴（sc週）
+          || (isMe(uid) && hid == 'sc' + thisWeek()
+              && request.resource.data.keys().hasOnly(['type','amount','reason','balance','at'])
+              && request.resource.data.type == 'scratch'
+              && request.resource.data.amount == getAfter(scratchPath(uid, thisWeek())).data.sp
+              && request.resource.data.balance == getAfter(/databases/$(database)/documents/users/$(uid)).data.sp
+              && request.resource.data.at == request.time)
+          // スクラッチのチケットで当たったSPの履歴
+          || (isMe(uid) && hid.matches('^gsc[trs][1-3]-[0-9]{1,6}$')
+              && request.resource.data.keys().hasOnly(['type','amount','reason','balance','at'])
+              && request.resource.data.type == 'gacha'
+              && request.resource.data.amount == getAfter(ticketPath(uid, hid.replace('^g', ''))).data.sp
+              && request.resource.data.balance == getAfter(/databases/$(database)/documents/users/$(uid)).data.sp
+              && request.resource.data.at == request.time)
           // プレゼントのSPの履歴（gf-プレゼントID）
           || (isMe(uid) && hid.matches('^gf-[A-Za-z0-9_]{1,40}$')
               && request.resource.data.keys().hasOnly(['type','amount','reason','balance','at'])
@@ -168,7 +204,7 @@ service cloud.firestore {
               && request.resource.data.balance == getAfter(/databases/$(database)/documents/users/$(uid)).data.sp
               && request.resource.data.at == request.time)
           // 期間限定ガチャで払ったSPの履歴（1回に1件）
-          || (isMe(uid) && hid.matches('^gxm-([1-9]|[1-9][0-9])$')
+          || (isMe(uid) && hid.matches('^g(xm-([1-9]|[1-9][0-9])|ny-([2-9]|[1-9][0-9]))$')
               && request.resource.data.keys().hasOnly(['type','amount','reason','balance','at'])
               && request.resource.data.type == 'gacha'
               && request.resource.data.amount == -evCost()
@@ -228,10 +264,36 @@ service cloud.firestore {
             && (!('dup' in request.resource.data) || request.resource.data.dup == true)
             && getAfter(/databases/$(database)/documents/users/$(uid)).data.sp == get(/databases/$(database)/documents/users/$(uid)).data.sp - evCost()
             && request.resource.data.at == request.time)
+          // 新春ガチャ：期間中だけ、1回目から順番に。1回目は無料（SPは変わらない）、2回目からは50 SP払う
+          || (day.matches('^ny-([1-9]|[1-9][0-9])$')
+            && nyOpen()
+            && (day == 'ny-1' || exists(ticketPath(uid, 'ny-' + string(int(day.split('-')[1]) - 1))))
+            && request.resource.data.keys().hasOnly(['item','sp','at','dup'])
+            && request.resource.data.item is string && request.resource.data.item.matches('^ny-[a-z]{1,20}$')
+            && request.resource.data.sp == 0
+            && (!('dup' in request.resource.data) || request.resource.data.dup == true)
+            && (day == 'ny-1'
+              || getAfter(/databases/$(database)/documents/users/$(uid)).data.sp == get(/databases/$(database)/documents/users/$(uid)).data.sp - evCost())
+            && request.resource.data.at == request.time)
+          // スクラッチで当たったチケット：sc t|r|s 何マス目 - 週（そのマスの中身と同じ種類のときだけ）
+          || (day.matches('^sc[trs][1-3]-[0-9]{1,6}$')
+            && exists(scratchPath(uid, day.split('-')[1]))
+            && ((day.matches('^sct.*') && scHas(uid, day, 't')) || (day.matches('^scr.*') && scHas(uid, day, 'r')) || (day.matches('^scs.*') && scHas(uid, day, 's')))
+            && okDraw())
+          // スクラッチの「新春ガチャ 無料1回」：新春ガチャの期間中だけ
+          || (day.matches('^scy[1-3]-[0-9]{1,6}$')
+            && nyOpen()
+            && exists(scratchPath(uid, day.split('-')[1]))
+            && scHas(uid, day, 'y')
+            && request.resource.data.keys().hasOnly(['item','sp','at','dup'])
+            && request.resource.data.item is string && request.resource.data.item.matches('^ny-[a-z]{1,20}$')
+            && request.resource.data.sp == 0
+            && (!('dup' in request.resource.data) || request.resource.data.dup == true)
+            && request.resource.data.at == request.time)
           || (day.matches('^x[0-9]+$')
             && request.resource.data.keys().hasOnly(['item','ex','at'])
             && request.resource.data.item is string && request.resource.data.item.size() <= 24
-            && request.resource.data.ex == true
+            && (request.resource.data.ex == true || request.resource.data.ex in [10, 20, 30, 50, 100])
             && request.resource.data.at == request.time));
         allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['redeemed']);
         allow delete: if false;
@@ -253,13 +315,28 @@ service cloud.firestore {
       }
 
       // スタンプカード：1日1回（ドキュメントIDが今日の番号）
+      // スクラッチチャンス：週に1枚。削った3マスの中身（p）と、その中のSPの合計（sp）
+      match /scratch/{wk} {
+        allow read: if signedIn();
+        allow create: if isMe(uid) && notBanned(uid) && scOpen() && wk == thisWeek()
+          && request.resource.data.keys().hasOnly(['p','sp','at','c'])
+          && request.resource.data.p is list && request.resource.data.p.size() == 3
+          && (!('c' in request.resource.data) || (request.resource.data.c is list && request.resource.data.c.size() == 3))
+          && request.resource.data.p[0] in ['sp30','sp50','sp80','sp100','sp200','t','r','s','y']
+          && request.resource.data.p[1] in ['sp30','sp50','sp80','sp100','sp200','t','r','s','y']
+          && request.resource.data.p[2] in ['sp30','sp50','sp80','sp100','sp200','t','r','s','y']
+          && request.resource.data.sp == scVal(request.resource.data.p[0]) + scVal(request.resource.data.p[1]) + scVal(request.resource.data.p[2])
+          && request.resource.data.at == request.time;
+        allow update, delete: if false;
+      }
+
       match /stamps/{day} {
         allow read: if signedIn();
         allow create: if isMe(uid) && notBanned(uid) && day == today()
           && request.resource.data.keys().hasOnly(['card','n','sp','shards','ticket','items','at'])
           && request.resource.data.card is int
           && request.resource.data.n is int && request.resource.data.n >= 1 && request.resource.data.n <= 20
-          && request.resource.data.sp is int && request.resource.data.sp >= 0 && request.resource.data.sp <= 11
+          && request.resource.data.sp is int && request.resource.data.sp >= 0 && request.resource.data.sp <= 30
           && (!('shards' in request.resource.data) || (request.resource.data.shards is int && request.resource.data.shards <= 6))
           && (!('ticket' in request.resource.data) || request.resource.data.ticket in ['t', 'r'])
           && (!('items' in request.resource.data) || (request.resource.data.items is list && request.resource.data.items.size() <= 3))
@@ -276,7 +353,7 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.g is string && request.resource.data.g.size() <= 30
         && pid == request.auth.uid + '_' + request.resource.data.g
-        && request.resource.data.r in ['SR', 'SSR']
+        && request.resource.data.r in ['SR', 'SSR', 'ROYAL']
         && request.resource.data.name is string && request.resource.data.name.size() <= 20
         && exists(/databases/$(database)/documents/users/$(request.auth.uid)/gacha/$(request.resource.data.g))
         && get(/databases/$(database)/documents/users/$(request.auth.uid)/gacha/$(request.resource.data.g)).data.item == request.resource.data.item
