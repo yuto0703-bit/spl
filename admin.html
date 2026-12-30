@@ -696,7 +696,7 @@ function renderEv() {
   $("ed-when").textContent = (e.ranked ? "⚔️ランクマッチ " : "") + `【${kindOf(e).label}】` + fmtWhen(e.date) + (e.place ? " ・ " + e.place : "") + " ・ " + (ST[e.status] || "") + " ・ 交換上限 " + (capOf(e) ? capOf(e) + " SP" : "なし") + " ／ " + kindText(kindOf(e));
   $("ed-name").textContent = e.name;
   const inN = curEntries.filter(x => x.checkedIn).length;
-  $("ed-cisub").textContent = `受付すると「参加 +${kindOf(e).join} SP」（はじめての人は「はじめての参加 +50 SP」も）が自動で付きます。`;
+  $("ed-cisub").textContent = `受付すると「参加 +${kindOf(e).join} SP」（はじめての人は「はじめての参加 +${(GRANT_PRESETS.find(g => g.key === "first") || {}).sp || 0} SP」も）が自動で付きます。`;
   $("ed-count").textContent = `申込 ${curEntries.length}${e.capacity ? " / 定員 " + e.capacity : ""} ・ 受付済み ${inN}`;
   // 受付リスト
   const ul = $("ed-entries"); ul.textContent = "";
