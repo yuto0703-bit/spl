@@ -6,6 +6,7 @@
    ・持っていないプレートは、プロフィールでは名前も絵も見せない（数だけ）
    ===================================================================== */
 import { tierOf } from "./spl-core.js";
+import { SUIT_ART } from "./spl-art-suits.js";
 
 export const PLATES = [
   // 自動で上がるもの
@@ -28,12 +29,18 @@ export const PLATES = [
   // クリスマスガチャ（SSR・期間限定）
   { id: "snow", name: "スノー", route: "xmas" },
   { id: "illum", name: "イルミネーション", route: "xmas" },
+  // 新春ガチャ（ROYAL・期間限定）：札姫 の4人。絵は spl-art-suits.js
+  { id: "shizuku", name: "スペード 刀祢シズク（正月）", route: "newyear", suit: true },
+  { id: "akane", name: "ハート 心野アカネ（正月）", route: "newyear", suit: true },
+  { id: "mirei", name: "ダイヤ 綺羅ミレイ（正月）", route: "newyear", suit: true },
+  { id: "nono", name: "クラブ 葉山ノノ（正月）", route: "newyear", suit: true },
 ];
 export const plateOf = id => PLATES.find(p => p.id === id);
-export const ROUTE_NAME = { auto: "自動で上がる", special: "特別", daily: "いつものガチャ", xmas: "クリスマスガチャ" };
+export const ROUTE_NAME = { auto: "自動で上がる", special: "特別", daily: "いつものガチャ", xmas: "クリスマスガチャ", newyear: "新春ガチャ" };
 
-/* ガチャの景品IDからプレートのIDへ（いつものガチャ "pl-◯◯"、クリスマスガチャ "xm-pl◯◯"） */
-export const plateFromItem = id => (typeof id !== "string" ? "" : id.startsWith("pl-") ? id.slice(3) : id.startsWith("xm-pl") ? id.slice(5) : "");
+/* ガチャの景品IDからプレートのIDへ（いつものガチャ "pl-◯◯"、期間限定ガチャ "xm-pl◯◯"・"ny-pl◯◯"） */
+export const plateFromItem = id => (typeof id !== "string" ? "" : id.startsWith("pl-") ? id.slice(3) : /^(xm|ny)-pl/.test(id) ? id.slice(5) : "");
+export const suitArt = id => SUIT_ART[id] || null;
 
 /* 段階のあるプレートの、今の段階（0＝まだ、1〜3） */
 export function stepOf(pl, f) {
@@ -75,17 +82,39 @@ export function plateLook(id, f, p) {
 }
 
 /* 行（li など）にプレートの見た目を付ける。look は plateLook の結果。art は spl-art-plates.js の PLATE_ART、girl はサイバーの女の子の絵 */
+// 行の高さに合わせて絵の枠を計算するので、まだ見えていない（高さ0）ときや、あとで高さが変わったときは測り直す
+const plateRO = typeof ResizeObserver === "function" ? new ResizeObserver(es => es.forEach(e => {
+  const el = e.target, st = el._plate; if (!st) return;
+  const h = el.offsetHeight; if (h && h !== st.h) applyPlate(el, st.look, st.art, st.girl);
+})) : null;
 export function applyPlate(el, look, art, girl) {
+  if (plateRO) { if (look && (look.startsWith("art:") || SUIT_ART[look])) { el._plate = { look, art, girl, h: el.offsetHeight }; plateRO.observe(el); } else { el._plate = null; plateRO.unobserve(el); } }
   [...el.classList].filter(c => c === "np" || c.startsWith("np-")).forEach(c => el.classList.remove(c));
   el.querySelectorAll(":scope > .np-girl").forEach(x => x.remove());
+  el.style.removeProperty("--b1"); el.style.removeProperty("--b2");
   el.style.removeProperty("border-image"); el.style.removeProperty("--npr");
   if (!look) return;
   if (look.startsWith("art:")) {
     const a = art && art[look.slice(4)]; if (!a) return;
+    if (a.v2) { // v4.0：札姫と同じ形（右の300pxに飾り）
+      el.classList.add("np", "np-suit", "np-art2");
+      const H = el.offsetHeight || 80, k = H / a.h, T = Math.round(30 * a.h / 160), R = a.r;
+      el.style.setProperty("--b1", a.b || "#000"); el.style.setProperty("--b2", a.b || "#000");
+      el.style.borderImage = `url(${a.src}) ${T} ${R} ${T} ${T} fill / ${(T * k).toFixed(1)}px ${(R * k).toFixed(1)}px ${(T * k).toFixed(1)}px ${(T * k).toFixed(1)}px stretch`;
+      return;
+    }
     const H = el.offsetHeight || 64, k = H / a.h, T = Math.round(a.w * 0.0166), L = Math.round(a.w * 0.046), R = a.r;
     el.classList.add("np", "np-art");
     el.style.borderImage = `url(${a.src}) ${T} ${R} ${T} ${L} fill / ${(T * k).toFixed(1)}px ${(R * k).toFixed(1)}px ${(T * k).toFixed(1)}px ${(L * k).toFixed(1)}px stretch`;
     el.style.setProperty("--npr", Math.round(Math.max(16, (a.d || 0) * k + 10)) + "px"); // RPを右の飾りより左に置く
+    return;
+  }
+  const sa = SUIT_ART[look];
+  if (sa) { // 札姫：金の縁の紺のプレート（右はしに胸から上の絵）を、行の大きさに合わせて伸ばす
+    el.classList.add("np", "np-suit"); // 先にクラスを付けて、行の高さ（80px）が決まってから測る
+    const H = el.offsetHeight || 80, k = H / 160, T = 30, R = 300;
+    el.style.setProperty("--b1", sa.b1); el.style.setProperty("--b2", sa.b2);
+    el.style.borderImage = `url(${sa.row}) ${T} ${R} ${T} ${T} fill / ${(T * k).toFixed(1)}px ${(R * k).toFixed(1)}px ${(T * k).toFixed(1)}px ${(T * k).toFixed(1)}px stretch`;
     return;
   }
   el.classList.add("np", "np-" + look);
