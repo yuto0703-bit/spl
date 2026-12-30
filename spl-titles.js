@@ -4,7 +4,7 @@
    f の中身は factsOf() を見てください。
    ===================================================================== */
 import { statsOf, tierOf, STEPS, levelOf, rpBestOf, RANKED } from "./spl-core.js";
-import { POOL, RARITY, EV_POOL, EVENT_GACHA } from "./spl-gacha.js";
+import { POOL, RARITY, EV_POOLS, EVENT_GACHAS } from "./spl-gacha.js";
 import { LIMITED, cardOf } from "./spl-stamps.js";
 
 const n = (cur, max) => ({ cur: Math.min(cur, max), max });
@@ -16,8 +16,8 @@ function gachaNames(kind) {
 }
 /* 期間限定ガチャの二つ名（期間が終わると、もう手に入らない） */
 function evNames(kind) {
-  const d = new Date(EVENT_GACHA.to * 864e5), end = `${d.getUTCMonth() + 1}/${d.getUTCDate()}`;
-  return EV_POOL.filter(x => x.kind === kind).map(x => ({ id: x.id, name: x.name, cond: `${EVENT_GACHA.name}（${end}まで）で出る（${x.r}）`, p: f => n(f.items.has(x.id) ? 1 : 0, 1), gacha: x.r, show: true, limited: true }));
+  const md = day => { const d = new Date(day * 864e5); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`; };
+  return EVENT_GACHAS.flatMap(E => EV_POOLS[E.id].filter(x => x.kind === kind).map(x => ({ id: x.id, name: x.name, cond: `${E.name}（${md(E.from)}〜${md(E.to)}）で出る（${x.r}）`, p: f => n(f.items.has(x.id) ? 1 : 0, 1), gacha: x.r, show: true, limited: true })));
 }
 /* スタンプカードの期間限定の二つ名 */
 function limitedNames(part) {
