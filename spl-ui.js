@@ -61,5 +61,26 @@ export function profileCard(p, events = []) {
     const c = document.createElement("span"); const b = document.createElement("b"); b.textContent = v; const s2 = document.createElement("small"); s2.textContent = k; c.append(b, s2); st.append(c);
   });
   box.append(st);
+  // 戦績：メダルの数・自己ベスト・最近の結果
+  if (rec.res.length || rec.plays) {
+    const s = statsOf(p), wr = document.createElement("div"); wr.className = "prec";
+    const md = document.createElement("p"); md.className = "prec-md";
+    [`🥇 優勝 ${s.win1}`, `🥈 2位 ${s.win2}`, `🥉 3位 ${s.win3}`, rec.best ? `自己ベスト ${rec.best}位` : ""].filter(Boolean).forEach(t => { const sp = document.createElement("span"); sp.textContent = t; md.append(sp); });
+    wr.append(md);
+    if (rec.res.length) {
+      const ul = document.createElement("ul"); ul.className = "prec-list";
+      rec.res.slice(0, 5).forEach(r => {
+        const li = document.createElement("li");
+        const d = document.createElement("span"); d.className = "prec-d"; d.textContent = (r.date || "").slice(5, 10).replace("-", "/");
+        const n = document.createElement("span"); n.className = "prec-n"; n.textContent = r.ev || "";
+        const pl = document.createElement("b"); pl.className = "prec-p" + (r.place <= 3 ? " m" + r.place : ""); pl.textContent = `${r.place}位` + (r.n ? `/${r.n}人` : "");
+        li.append(d, n, pl);
+        if (typeof r.rp === "number") { const rp = document.createElement("small"); rp.className = "prec-rp " + (r.rp >= 0 ? "up" : "down"); rp.textContent = `${r.rp >= 0 ? "+" : ""}${r.rp}RP`; li.append(rp); }
+        ul.append(li);
+      });
+      wr.append(ul);
+    }
+    box.append(wr);
+  }
   return box;
 }
